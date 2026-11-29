@@ -8,6 +8,11 @@
 - Rooms: a `covers` field (shutters, blinds and curtains), with its section in the Rooms tab and filled by **Discover** from the area's shutters, blinds, curtains, shades and windows.
 - Illustrated header: a window with its shutter for the cover routines.
 
+## 1.8.10 - 2026-11-29
+
+### Fixes
+- Contrast: the panel's cards stand out from the page with a deeper soft shadow (raised cards with a thin edge in a dark theme) and their rows from the cards, as in the other ha-* panels.
+
 ## 1.8.9 - 2026-11-28
 
 ### Fixes
