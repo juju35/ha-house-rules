@@ -82,6 +82,7 @@ async def test_schema():
         {"close": {"at": "21:00"}},  # no cover, no room
         {"covers": ["light.a"], "close": {}},
         {"covers": ["cover.a"], "close": {}, "hot_above": 24},  # no outdoor temperature
+        {"covers": ["cover.a"], "close": {"at": "00:30"}},  # after midnight: not an evening
     ):
         with pytest.raises(vol.Invalid):
             validate_rule({"id": "c", "type": "cover_schedule", **bad})
@@ -326,20 +327,46 @@ async def test_smart_comfort_cover_moved_by_hand(hass: HomeAssistant, calls, mor
 
 async def test_evening_wins_over_smart_comfort(hass: HomeAssistant, calls, morning):
     FROZEN["freezer"].move_to(at(hass, 10, 20))
-    covers(hass, "open")
+    covers(hass, "open", "cover.office")
+    covers(hass, "closed", "cover.kitchen")
+    smart_comfort(hass, {"cover.kitchen": "shade", "cover.office": "restore"})  # the office: restored this afternoon
     await setup(hass, ROUTINE)
     move_to(hass, at(hass, 10, 21, 1))
     await hass.async_block_till_done()
-    assert moved(calls, "close_cover") == ["cover.kitchen", "cover.office"]
-    covers(hass, "closed")
+    assert moved(calls, "close_cover") == ["cover.office"]  # the kitchen is closed already, for the sun
+    covers(hass, "closed", "cover.office")
     await hass.async_block_till_done()
     later(hass, 300)
-    # Smart Comfort puts the kitchen back where it was before the sun: open.
-    smart_comfort(hass, {"cover.kitchen": "restore"})
+    # Smart Comfort puts the kitchen back where it was before the sun (open): the move comes before its sensor says so.
     covers(hass, "open", "cover.kitchen")
     await hass.async_block_till_done()
-    assert moved(calls, "close_cover")[-1] == "cover.kitchen"
-    assert len(calls["cover.close_cover"]) == 3
+    assert len(calls["cover.close_cover"]) == 1
+    smart_comfort(hass, {"cover.kitchen": "restore", "cover.office": "restore"})
+    await hass.async_block_till_done()
+    assert moved(calls, "close_cover") == ["cover.office", "cover.kitchen"]
+    # Once: opened by hand later in the evening, it stays — and so does the office, whose "restore" is old.
+    covers(hass, "closed", "cover.kitchen")
+    await hass.async_block_till_done()
+    later(hass, 300)
+    covers(hass, "open", "cover.kitchen", "cover.office")
+    await hass.async_block_till_done()
+    later(hass, 60)
+    await hass.async_block_till_done()
+    assert len(calls["cover.close_cover"]) == 2
+
+
+async def test_on_wake_without_anything_to_watch(hass: HomeAssistant, calls, morning):
+    covers(hass, "closed", "cover.bedroom")
+    await setup(
+        hass,
+        """
+rules:
+  - {id: bedroom, type: cover_schedule, covers: [cover.bedroom], open: {at: "07:00", on_wake: true}}
+""",
+    )
+    move_to(hass, at(hass, 10, 7, 1))
+    await hass.async_block_till_done()
+    assert moved(calls, "open_cover") == ["cover.bedroom"]
 
 
 async def test_moved_by_hand_in_the_evening_stays(hass: HomeAssistant, calls, morning):

@@ -499,12 +499,12 @@ The daily routine of a room's covers.
 
 - **Evening**: closed at sunset (with an offset), at a time or when it gets dark (the light level below `dark_below`, from noon on), whichever comes first — never before `close.not_before`.
 - **Morning**: opened at sunrise (with an offset) or at a time, whichever comes first — not before `open.not_before` on weekdays and `open.not_before_weekend` on Saturdays and Sundays.
-- **On wake-up** (`open.on_wake`, for bedrooms): from the morning on, the covers open when the room's presence turns off (we got up) or a `wake` entity turns on (an alarm, a `schedule`, an `input_boolean`); at `latest` otherwise.
+- **On wake-up** (`open.on_wake`, for bedrooms): from the morning on, the covers open when the room's presence turns off (we got up) or a `wake` entity turns on (an alarm, a `schedule`, an `input_boolean`); at `latest` otherwise (with no presence sensor nor `wake` entity, at the morning time).
 - **Held**: the opening waits while a `hold_while` entity is on (someone still asleep, do not disturb) or the room has its nap (`rooms[].naps`, shared with Smart Comfort); on a hot morning (`outdoor_temperature` above `hot_above`) the covers stay closed for the day.
 - **Per cover**: each cover has its own switch (`switch.<rule>_routine_<cover>`) to pause the routine for it, and can follow one of your own on/off entities (`auto`). A cover is a list item: its entity id, or `entity_id` with `auto`, `close_position` and `open_position` (a pair of shutters is simply two covers).
 - **Positions**: closed / open, or a position (curtains half open, a shutter at 20 % for the night) — with `set_cover_position` when the cover supports it.
 - **Moved by hand**: a cover moved by hand (not by House Rules or Smart Comfort) is left as it is until the next evening or morning.
-- **With Smart Comfort's solar protection** (2.5.0): a cover Smart Comfort holds closed for the sun or the wind is not opened in the morning, and is opened once Smart Comfort lets it go; in the evening, a closed cover that Smart Comfort puts back after the sun is closed again — the evening wins. House Rules reads what Smart Comfort does from its room sensors (`devices` attribute); `smart_comfort: false` ignores it.
+- **With Smart Comfort's solar protection** (2.5.0): a cover Smart Comfort holds closed for the sun or the wind is not opened in the morning, and is opened once Smart Comfort lets it go; in the evening, a cover Smart Comfort was shading at the closing is closed again once Smart Comfort puts it back after the sun — the evening wins (once: opened by hand afterwards, it stays). House Rules reads what Smart Comfort does from its room sensors (`devices` attribute); `smart_comfort: false` ignores it.
 
 Nothing is caught up when a rule is added: what is already past that day waits for the next day. A restart keeps the routine's progress (an evening missed while Home Assistant was down is caught up the same evening). The panel's **Test** runs the next event now (conditions aside), **Cancel** stops an opening that waits.
 
@@ -512,7 +512,7 @@ Nothing is caught up when a rule is added: what is already past that day waits f
 |---|---|---|
 | `room` | none | A room of the rooms table: its `covers`, `presence` (wake-up), `illuminance` (darkness) and `naps` |
 | `covers` | the room's `covers` | The covers (`cover.*`), as entity ids or `{entity_id, auto, close_position, open_position}`. `covers` or `room` is required |
-| `close` | none | The evening: `sunset` (offset, e.g. `"00:15:00"`, `"-00:30:00"` or minutes), `at` (a time), `dark_below` (lux) with `illuminance` (default: the room's), `not_before`, `position` (`0`). With neither `sunset`, `at` nor `dark_below`: at sunset |
+| `close` | none | The evening: `sunset` (offset, e.g. `"00:15:00"`, `"-00:30:00"` or minutes), `at` (a time, from 12:00), `dark_below` (lux) with `illuminance` (default: the room's), `not_before` (from 12:00), `position` (`0`). With neither `sunset`, `at` nor `dark_below`: at sunset |
 | `open` | none | The morning: `sunrise` (offset), `at`, `not_before`, `not_before_weekend`, `position` (`100`); `on_wake` (`false`), `presence` (default: the room's), `wake` (entities), `latest`. Without `sunrise` or `at`: at sunrise. `close` or `open` is required |
 | `hold_while` | `[]` | Entities that hold the opening while they are on |
 | `hot_above` | none | °C outdoors above which the covers stay closed that morning (needs `outdoor_temperature`) |

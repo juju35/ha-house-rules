@@ -98,14 +98,23 @@ COVER_ITEM = vol.Schema(
     }
 )
 
+
+def _evening(value: Any) -> Any:
+    """A closing time is an evening one: one after midnight would end the day before the morning opening."""
+    value = TIME(value)
+    if value.hour < 12:
+        raise vol.Invalid("an evening time: from 12:00 to 23:59")
+    return value
+
+
 # Evening: at sunset (with an offset), at a time or when it gets dark, whichever comes first; never before not_before.
 COVER_CLOSE = vol.Schema(
     {
         vol.Optional("sunset"): OFFSET,
-        vol.Optional("at"): TIME,
+        vol.Optional("at"): _evening,
         vol.Optional("dark_below"): vol.Coerce(float),
         vol.Optional("illuminance"): cv.entity_id,
-        vol.Optional("not_before"): TIME,
+        vol.Optional("not_before"): _evening,
         vol.Optional("position", default=0): POSITION,
     }
 )

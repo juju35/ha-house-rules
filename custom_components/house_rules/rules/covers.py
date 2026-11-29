@@ -23,7 +23,8 @@ CHECK = 30  # Seconds between two checks of the schedule (the entities it reads 
 SETTLE = 120  # Seconds a cover we moved may take to report its new state (not a move by hand).
 # A closing on darkness only in the second half of the day (a dark morning is not an evening).
 DARK_FROM = time(12, 0)
-# Smart Comfort's targets of a cover: held closed for the sun / the wind, or being put back after it.
+# Smart Comfort's targets of a cover: held closed for the sun / the wind, or put back after it (kept until its next
+# decision, so a "restore" may be hours old).
 SC_PLATFORM = "smart_comfort"
 SC_HOLDING = frozenset({"shade", "shade_open", "wind"})
 SC_RESTORE = "restore"
@@ -53,6 +54,7 @@ class CoverSchedule(Rule):
     def __init__(self, *args: Any) -> None:
         super().__init__(*args)
         self._moved: dict[str, float] = {}
+        self._sc: list[str] = []
         # The checks (every CHECK seconds and on each change it follows) one at a time.
         self._lock = asyncio.Lock()
 
@@ -188,13 +190,28 @@ class CoverSchedule(Rule):
         ]
         self.track(watched, self._on_change)
         self.track(self.covers(), self._on_cover)
-        if self.cfg.get("smart_comfort"):
-            self.track(self._sc_sensors(), self._on_change)
+        self._sc = self._sc_sensors()
+        self._sc_unsub = None
+        self._track_sc()
+        if (self.close_cfg or {}).get("dark_below") is not None and not self.illuminance():
+            _LOGGER.warning("%s: dark_below without a light level sensor (close.illuminance or the room's)", self.id)
         self.every(CHECK, self._tick)
         self.hass.async_create_task(self._check())
 
+    def _track_sc(self) -> None:
+        """Smart Comfort's room sensors, followed at once (they may appear after House Rules starts)."""
+        if self._sc_unsub is not None:
+            self.cancel_later(self._sc_unsub)
+            self._sc_unsub = None
+        if self.cfg.get("smart_comfort") and self._sc:
+            self.track(self._sc, self._on_change)
+            self._sc_unsub = self._unsubs[-1]
+
     @callback
     def _tick(self, _now: datetime) -> None:
+        if self.cfg.get("smart_comfort") and (sensors := self._sc_sensors()) != self._sc:
+            self._sc = sensors
+            self._track_sc()
         self.hass.async_create_task(self._check())
 
     @callback
@@ -223,6 +240,8 @@ class CoverSchedule(Rule):
     async def _check_locked(self) -> None:
         now = dt_util.now()
         today = now.date().isoformat()
+        if self.data.get("phase") == "closed":
+            await self._evening_guard()
         if self.data.get("closed") == today:
             self._set_detail(now)
             return
@@ -257,7 +276,8 @@ class CoverSchedule(Rule):
         today = now.date().isoformat()
         latest = self.latest_time(now.date())
         past_latest = latest is not None and now >= latest
-        if opening.get("on_wake") and self.data.get("woke") != today and not past_latest:
+        watching = self.presence() or opening.get("wake")
+        if opening.get("on_wake") and watching and self.data.get("woke") != today and not past_latest:
             return "wake"
         held = [e for e in self.cfg.get("hold_while") or [] if self.value(e) == "on"]
         if held:
@@ -336,13 +356,35 @@ class CoverSchedule(Rule):
             return  # Paused (snoozed, a condition…): closed once it may act again that evening.
         self._new_event("closed", now.date().isoformat())
         moved = [i["entity_id"] for i in self.cover_items() if self._may_move(i) and await self._move(i, "close")]
+        # Closed while Smart Comfort shades them: it will put them back after the sun, they are closed again then.
+        self._store("sc_shaded", {c for c in self.covers() if self._sc_target(c) in SC_HOLDING})
         self.log("closed", ", ".join(map(self.friendly, moved)) or "-", "ok" if moved else "skipped")
+
+    async def _evening_guard(self) -> None:
+        """The evening wins: a cover Smart Comfort shaded at the closing and has let go since is closed again, once.
+
+        Read from Smart Comfort's state rather than from the cover's move, which may come before Smart Comfort's sensor
+        says it is putting the cover back; and only those covers, so a cover opened by hand later in the evening stays.
+        """
+        shaded = self._set("sc_shaded")
+        released = {c for c in shaded if self._sc_target(c) not in SC_HOLDING}
+        if not released:
+            return
+        self._store("sc_shaded", shaded - released)
+        if not self.active():
+            return
+        items = {i["entity_id"]: i for i in self.cover_items()}
+        manual = self._set("manual")
+        for cover in sorted(released):
+            item = items.get(cover)
+            if item and cover not in manual and self._may_move(item) and await self._move(item, "close"):
+                self.log("closed_again", f"{self.friendly(cover)} · after Smart Comfort", "ok")
 
     def _new_event(self, key: str, today: str) -> None:
         """The evening or the morning: what was moved by hand or held is forgotten."""
         self.data[key] = today
         self.data["phase"] = "closed" if key == "closed" else "open"
-        for k in ("manual", "held_sc", "waiting"):
+        for k in ("manual", "held_sc", "sc_shaded", "waiting"):
             self.data.pop(k, None)
         self.manager.save()
         self.manager.update()
@@ -394,22 +436,14 @@ class CoverSchedule(Rule):
             return
         if dt_util.utcnow().timestamp() - self._moved.get(cover, 0) < SETTLE:
             return
-        target = self._sc_target(cover)
-        if target == SC_RESTORE and self.data.get("phase") == "closed" and cover not in self._set("manual"):
-            # Smart Comfort puts back after the sun a cover the evening closed: the evening wins.
-            self.hass.async_create_task(self._close_again(cover))
-            return
-        if target in SC_HOLDING or target == SC_RESTORE:
+        # Smart Comfort's own moves are not moves by hand (a cover it shaded at the closing: see _evening_guard).
+        if self._sc_target(cover) in (*SC_HOLDING, SC_RESTORE) or cover in self._set("sc_shaded"):
+            self.hass.async_create_task(self._check())
             return
         manual = self._set("manual")
         if cover not in manual:
             self._store("manual", manual | {cover})
             self.log("cover_by_hand", self.friendly(cover), "skipped")
-
-    async def _close_again(self, cover: str) -> None:
-        item = next((i for i in self.cover_items() if i["entity_id"] == cover), None)
-        if item and self.active() and self._may_move(item) and await self._move(item, "close"):
-            self.log("closed_again", f"{self.friendly(cover)} · after Smart Comfort", "ok")
 
     # ---------- Smart Comfort ----------
     def _sc_sensors(self) -> list[str]:
@@ -420,7 +454,7 @@ class CoverSchedule(Rule):
         """What Smart Comfort does with the cover (its room sensors list the devices it drives), None if nothing."""
         if not self.cfg.get("smart_comfort"):
             return None
-        for sensor in self._sc_sensors():
+        for sensor in self._sc:
             st = self.state(sensor)
             devices = st.attributes.get("devices") if st else None
             if isinstance(devices, dict) and isinstance(devices.get(cover), dict):
@@ -442,7 +476,7 @@ class CoverSchedule(Rule):
         kind, when = self._next(now)
         waiting = self.data.get("waiting")
         if waiting and self._morning():
-            detail = waiting.removeprefix("hold:") if waiting.startswith("hold:") else waiting
+            detail = {"wake": "waiting for wake-up", "nap": "nap"}.get(waiting) or waiting.removeprefix("hold:")
         elif when is not None:
             detail = f"{kind} {dt_util.as_local(when).strftime('%H:%M')}"
         else:
