@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Jelenlét-világítás",
   "type.lock_guard": "Zár és riasztó",
   "type.leak_guard": "Vízszivárgás",
+  "type.cover_schedule": "Redőnyrutin",
   "result.ok": "OK",
   "result.skipped": "Kihagyva",
   "result.active": "Folyamatban",

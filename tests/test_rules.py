@@ -32,6 +32,9 @@ SERVICES = [
     ("vacuum", "return_to_base"),
     ("notify", "phone"),
     ("alarm_control_panel", "alarm_disarm"),
+    ("cover", "open_cover"),
+    ("cover", "close_cover"),
+    ("cover", "set_cover_position"),
 ]
 
 

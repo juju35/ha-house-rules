@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Ljus vid närvaro",
   "type.lock_guard": "Lås och larm",
   "type.leak_guard": "Vattenläcka",
+  "type.cover_schedule": "Rullgardinsrutin",
   "result.ok": "OK",
   "result.skipped": "Hoppades över",
   "result.active": "Pågår",

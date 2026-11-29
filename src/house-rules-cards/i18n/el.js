@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Φως με παρουσία",
   "type.lock_guard": "Κλειδαριά και συναγερμός",
   "type.leak_guard": "Διαρροή νερού",
+  "type.cover_schedule": "Ρουτίνα ρολών",
   "result.ok": "OK",
   "result.skipped": "Παραλείφθηκε",
   "result.active": "Σε εξέλιξη",

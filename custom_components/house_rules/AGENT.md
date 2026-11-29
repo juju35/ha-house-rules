@@ -22,7 +22,8 @@ custom_components/house_rules/
 │   ├── alerts.py    #   sensor_flash (Flasher, escalation), sensor_chime (play), leak_guard (blocks appliances)
 │   ├── appliances.py#   appliance_resume (progress -> unavailable < 100 %), cycle_done
 │   ├── rooms.py     #   vacuum_follow, vacuum_guard, presence_light (rooms table)
-│   └── security.py  #   lock_guard
+│   ├── security.py  #   lock_guard
+│   └── covers.py    #   cover_schedule (sun/time/darkness, wake-up, holds, per-cover switches, Smart Comfort)
 ├── importer.py      # proposals from labels and automations.yaml (heuristics)
 ├── websocket.py     # house_rules/subscribe (any user; config for admins), action, timer, rule/save|delete|yaml,
 │                    #   section/save, yaml/enable, reload, import/analyze|apply, vacation

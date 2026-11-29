@@ -54,7 +54,8 @@ def setup_rule_entities(hass, entry, async_add_entities, factory, global_entitie
     from .const import SIGNAL_RULES
 
     manager: HouseRules = entry.runtime_data
-    known: dict[str, list[HouseRulesEntity]] = {}
+    # rule id -> unique id -> entity (a rule may have entities of its own parts: the covers of a routine).
+    known: dict[str, dict[str, HouseRulesEntity]] = {}
 
     @callback
     def sync() -> None:
@@ -68,15 +69,19 @@ def setup_rule_entities(hass, entry, async_add_entities, factory, global_entitie
             if rule and (device.name != rule.name or device.model != rule.type):
                 devices.async_update_device(device.id, name=rule.name, model=rule.type)
         new = []
-        for rid in manager.rules:
-            if rid not in known:
-                known[rid] = list(factory(manager, rid))
-                new.extend(known[rid])
         registry = er.async_get(hass)
+        for rid in manager.rules:
+            have = known.setdefault(rid, {})
+            wanted = {e.unique_id: e for e in factory(manager, rid)}
+            for uid in [u for u in have if u not in wanted]:
+                _remove(registry, have.pop(uid))
+            for uid, entity in wanted.items():
+                if uid not in have:
+                    have[uid] = entity
+                    new.append(entity)
         for rid in [r for r in known if r not in manager.rules]:
-            for entity in known.pop(rid):
-                if entity.entity_id and registry.async_get(entity.entity_id):
-                    registry.async_remove(entity.entity_id)
+            for entity in known.pop(rid).values():
+                _remove(registry, entity)
         if new:
             async_add_entities(new)
 
@@ -84,3 +89,8 @@ def setup_rule_entities(hass, entry, async_add_entities, factory, global_entitie
         async_add_entities(list(global_entities))
     sync()
     entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_RULES, sync))
+
+
+def _remove(registry, entity: HouseRulesEntity) -> None:
+    if entity.entity_id and registry.async_get(entity.entity_id):
+        registry.async_remove(entity.entity_id)

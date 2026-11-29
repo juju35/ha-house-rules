@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Luce su presenza",
   "type.lock_guard": "Serratura e allarme",
   "type.leak_guard": "Perdita d'acqua",
+  "type.cover_schedule": "Routine delle tapparelle",
   "result.ok": "OK",
   "result.skipped": "Saltata",
   "result.active": "In corso",

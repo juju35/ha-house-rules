@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Luč ob prisotnosti",
   "type.lock_guard": "Ključavnica in alarm",
   "type.leak_guard": "Puščanje vode",
+  "type.cover_schedule": "Rutina senčil",
   "result.ok": "OK",
   "result.skipped": "Preskočeno",
   "result.active": "Poteka",

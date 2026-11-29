@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Lys ved tilstedeværelse",
   "type.lock_guard": "Lås og alarm",
   "type.leak_guard": "Vandlæk",
+  "type.cover_schedule": "Rullegardinsrutine",
   "result.ok": "OK",
   "result.skipped": "Sprunget over",
   "result.active": "I gang",

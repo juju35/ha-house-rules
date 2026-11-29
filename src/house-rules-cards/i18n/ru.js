@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Свет по присутствию",
   "type.lock_guard": "Замок и сигнализация",
   "type.leak_guard": "Протечка воды",
+  "type.cover_schedule": "Расписание штор",
   "result.ok": "OK",
   "result.skipped": "Пропущено",
   "result.active": "Выполняется",

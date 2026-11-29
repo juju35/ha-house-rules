@@ -20,7 +20,7 @@ The configuration lives in **`/config/house_rules.yaml`, edited both ways**: in 
 
 ## Features
 
-- **11 rule types** (below), each with its own enabled switch, state sensor and test button
+- **12 rule types** (below), each with its own enabled switch, state sensor and test button
 - **YAML both ways**: the panel rewrites only the block of the rule it saves (found by `id`), comments and layout kept, with a `.bak` copy and an atomic write; changes made in the file are reloaded within seconds and only the rules that changed restart (timers and alerts of the others keep running); a save over a file changed meanwhile is refused and both versions are shown; `!secret`, `!include` and `!include_dir_merge_list` are supported. Without the file, the configuration is stored by the integration and can be switched to YAML in one click
 - **Global conditions** each rule can respect: quiet hours (no light, no sound — notifications only), nobody home, alarm armed, vacation mode
 - **Light arbitration**: a light is turned off only when no rule wants it any more, and never when it was already on before (the vacuum leaving a room where someone switched the light on leaves it on)
@@ -74,7 +74,7 @@ The configuration lives in **`/config/house_rules.yaml`, edited both ways**: in 
 
 ### Illustrated header
 
-The header shows one object per configured family of rules (plugs, lights, robot vacuum, lock, chime, appliances, leak), coloured by the worst state of its rules. Each state is animated:
+The header shows one object per configured family of rules (plugs, lights, robot vacuum, lock, chime, appliances, leak, covers), coloured by the worst state of its rules. Each state is animated:
 
 | State | Light | Dark |
 |---|---|---|
@@ -123,7 +123,7 @@ The cards are added to the dashboard resources automatically (`/house_rules_stat
 |---|---|
 | Activity | Alerts in progress (acknowledge, snooze), running timers (+15 min, turn off), rooms lit by presence (someone there, or the countdown before their lights go off: +15 min, turn off), every rule's state, the latest runs |
 | Rules | Rules by type, filter chips, enable switch, Test, the YAML editor of a rule (as written in the file, comments included), a banner when the file was reloaded |
-| Rooms | As on Smart Comfort: a folding card per room — its live state (someone there, nap, an opening open, an entity unavailable) and the rules that use it in its header; inside, its name and Home Assistant area, then its sections (lights, windows and doors, presence and light level, devices, naps) with Home Assistant's entity pickers, the empty ones offered as **+** chips. **Discover** finds the rooms of the Home Assistant areas with their lights, openings, presence and light level sensors (a room keeps what it has; nothing is saved before **Save**); the areas without a room are offered at the end |
+| Rooms | As on Smart Comfort: a folding card per room — its live state (someone there, nap, an opening open, an entity unavailable) and the rules that use it in its header; inside, its name and Home Assistant area, then its sections (lights, windows and doors, presence and light level, shutters and blinds, devices, naps) with Home Assistant's entity pickers, the empty ones offered as **+** chips. **Discover** finds the rooms of the Home Assistant areas with their lights, openings, presence and light level sensors (a room keeps what it has; nothing is saved before **Save**); the areas without a room are offered at the end |
 | Journal | Every run, by day, filterable and searchable |
 | YAML | The whole `house_rules.yaml`, as written, editable: saving checks the YAML and every rule first, keeps a `.bak`, refuses a file changed meanwhile and restarts only the changed rules. Without the file: the stored configuration as YAML (read only, copy) |
 | Settings | Configuration source (YAML / storage, reload, switch to YAML), global conditions, notification target, import |
@@ -174,8 +174,9 @@ Room names are the ones the vacuum's current-room sensor reports (for `vacuum_fo
 | `light` / `lights` | The room's light(s); two rooms may share a light |
 | `opening` | Door/window `binary_sensor`(s) of the room (`vacuum_guard`) |
 | `climate` | Air conditioner of the room: while it runs, `vacuum_guard` lets the robot clean with the opening open |
-| `presence` | Presence/occupancy `binary_sensor`(s) (`presence_light`): someone is there while one of them is on |
-| `illuminance` | Light level sensor (`dark_below` of `vacuum_follow` / `presence_light`) |
+| `presence` | Presence/occupancy `binary_sensor`(s) (`presence_light`, the wake-up of `cover_schedule`): someone is there while one of them is on |
+| `illuminance` | Light level sensor (`dark_below` of `vacuum_follow` / `presence_light` / `cover_schedule`) |
+| `covers` | The room's shutters, blinds and curtains (`cover_schedule`); the Rooms tab's **Discover** adds the area's shutters, blinds, curtains, shades and windows (not its garage doors, gates or awnings) |
 | `naps` | Naps of the room: slots (`start`, `end` and optionally `days`, `mon` … `sun`, every day when none) and/or on/off entities (a nap while one is on: a `schedule` helper, an `input_boolean`…). While a room of the house has its nap, the rules that respect `nap` are paused and `presence_light` keeps its `not_during_naps` lights off. In the Rooms tab: room → Naps, **+ Nap** (from, until, days) or **+ Nap schedule** (an entity) |
 | `area` | The room's Home Assistant area: the Rooms tab's **Discover** fills the room from it |
 | `aliases` | Other names of the room, e.g. the one the vacuum's current-room sensor reports when it differs (case-insensitive). YAML only |
@@ -490,6 +491,56 @@ A leak sensor turns on: the `cut` entities are turned off and kept from being tu
   sensors: [binary_sensor.sink_leak, binary_sensor.dishwasher_leak]
   cut: [switch.dishwasher_plug]
   lights: [light.hallway_night_light]
+```
+
+#### `cover_schedule` — shutters, blinds and curtains
+
+The daily routine of a room's covers.
+
+- **Evening**: closed at sunset (with an offset), at a time or when it gets dark (the light level below `dark_below`, from noon on), whichever comes first — never before `close.not_before`.
+- **Morning**: opened at sunrise (with an offset) or at a time, whichever comes first — not before `open.not_before` on weekdays and `open.not_before_weekend` on Saturdays and Sundays.
+- **On wake-up** (`open.on_wake`, for bedrooms): from the morning on, the covers open when the room's presence turns off (we got up) or a `wake` entity turns on (an alarm, a `schedule`, an `input_boolean`); at `latest` otherwise.
+- **Held**: the opening waits while a `hold_while` entity is on (someone still asleep, do not disturb) or the room has its nap (`rooms[].naps`, shared with Smart Comfort); on a hot morning (`outdoor_temperature` above `hot_above`) the covers stay closed for the day.
+- **Per cover**: each cover has its own switch (`switch.<rule>_routine_<cover>`) to pause the routine for it, and can follow one of your own on/off entities (`auto`). A cover is a list item: its entity id, or `entity_id` with `auto`, `close_position` and `open_position` (a pair of shutters is simply two covers).
+- **Positions**: closed / open, or a position (curtains half open, a shutter at 20 % for the night) — with `set_cover_position` when the cover supports it.
+- **Moved by hand**: a cover moved by hand (not by House Rules or Smart Comfort) is left as it is until the next evening or morning.
+- **With Smart Comfort's solar protection** (2.5.0): a cover Smart Comfort holds closed for the sun or the wind is not opened in the morning, and is opened once Smart Comfort lets it go; in the evening, a closed cover that Smart Comfort puts back after the sun is closed again — the evening wins. House Rules reads what Smart Comfort does from its room sensors (`devices` attribute); `smart_comfort: false` ignores it.
+
+Nothing is caught up when a rule is added: what is already past that day waits for the next day. A restart keeps the routine's progress (an evening missed while Home Assistant was down is caught up the same evening). The panel's **Test** runs the next event now (conditions aside), **Cancel** stops an opening that waits.
+
+| Option | Default | Description |
+|---|---|---|
+| `room` | none | A room of the rooms table: its `covers`, `presence` (wake-up), `illuminance` (darkness) and `naps` |
+| `covers` | the room's `covers` | The covers (`cover.*`), as entity ids or `{entity_id, auto, close_position, open_position}`. `covers` or `room` is required |
+| `close` | none | The evening: `sunset` (offset, e.g. `"00:15:00"`, `"-00:30:00"` or minutes), `at` (a time), `dark_below` (lux) with `illuminance` (default: the room's), `not_before`, `position` (`0`). With neither `sunset`, `at` nor `dark_below`: at sunset |
+| `open` | none | The morning: `sunrise` (offset), `at`, `not_before`, `not_before_weekend`, `position` (`100`); `on_wake` (`false`), `presence` (default: the room's), `wake` (entities), `latest`. Without `sunrise` or `at`: at sunrise. `close` or `open` is required |
+| `hold_while` | `[]` | Entities that hold the opening while they are on |
+| `hot_above` | none | °C outdoors above which the covers stay closed that morning (needs `outdoor_temperature`) |
+| `outdoor_temperature` | none | A temperature sensor or a `weather` entity |
+| `not_during_naps` | `true` | No opening while the room has its nap |
+| `smart_comfort` | `true` | Work with Smart Comfort's solar protection (above) |
+
+```yaml
+- id: evening_covers
+  type: cover_schedule
+  covers:
+    - {entity_id: cover.kitchen, auto: input_boolean.kitchen_shutter_auto}
+    - {entity_id: cover.office_left, auto: input_boolean.office_shutters_auto}
+    - {entity_id: cover.office_right, auto: input_boolean.office_shutters_auto}
+    - {entity_id: cover.hall_curtains, auto: input_boolean.hall_curtains_auto, open_position: 50}
+  close: {sunset: 0}
+  open: {sunrise: 10}            # 10 min after sunrise
+  hot_above: 24                  # a hot morning: they stay closed for the sun
+  outdoor_temperature: sensor.outdoor_temperature
+
+- id: bedroom_covers
+  type: cover_schedule
+  room: Bedroom                  # its covers, presence sensor and naps
+  close: {sunset: 0}
+  open: {on_wake: true, not_before: "07:00", not_before_weekend: "09:00", latest: "10:30"}
+  hold_while: [input_boolean.do_not_disturb]
+  hot_above: 24
+  outdoor_temperature: sensor.outdoor_temperature
 ```
 
 ### YAML both ways

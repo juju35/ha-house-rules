@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Lumière sur présence",
   "type.lock_guard": "Serrure",
   "type.leak_guard": "Fuite d'eau",
+  "type.cover_schedule": "Routine des volets",
   "result.ok": "OK",
   "result.skipped": "Ignoré",
   "result.active": "En cours",

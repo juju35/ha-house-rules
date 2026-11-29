@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Presence light",
   "type.lock_guard": "Lock guard",
   "type.leak_guard": "Leak guard",
+  "type.cover_schedule": "Cover routine",
   "result.ok": "OK",
   "result.skipped": "Skipped",
   "result.active": "Active",

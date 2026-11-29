@@ -174,6 +174,7 @@ ENTITIES = {
     "binary_sensor.office_motion": ("Office motion", "off"),
     "climate.living_room": ("Living room AC", "off"),
     "climate.bedroom": ("Bedroom AC", "off"),
+    "cover.bedroom_shutter": ("Bedroom shutter", "open"),
     "sensor.hallway_illuminance": ("Hallway illuminance", "12"),
     "sensor.office_illuminance": ("Office illuminance", "240"),
 }
@@ -184,6 +185,7 @@ DEVICE_CLASSES = {
     "binary_sensor.bedroom_window": "window",
     "binary_sensor.hallway_motion": "motion",
     "binary_sensor.office_motion": "motion",
+    "cover.bedroom_shutter": "shutter",
     "sensor.hallway_illuminance": "illuminance",
     "sensor.office_illuminance": "illuminance",
 }
@@ -208,6 +210,7 @@ ROOMS = {
         "light": "light.bedroom",
         "opening": "binary_sensor.bedroom_window",
         "climate": "climate.bedroom",
+        "covers": ["cover.bedroom_shutter"],
         "naps": [{"start": "13:30", "end": "15:00"}],
     },
     "Office": {
@@ -229,6 +232,7 @@ RAW_RULES = [
     {"id": "hallway_presence", "type": "presence_light", "name": "Hallway presence", "room": "Hallway"},
     {"id": "office_presence", "type": "presence_light", "name": "Office presence", "room": "Office"},
     {"id": "garage_chime", "type": "sensor_chime", "name": "Garage door chime", "respect": ["nap"]},
+    {"id": "bedroom_covers", "type": "cover_schedule", "name": "Bedroom shutters", "room": "Bedroom"},
 ]
 
 
@@ -302,11 +306,13 @@ RULES = [
     rule("hallway_presence", "presence_light", "Hallway presence", "active", "Hallway", ago(4)),
     rule("office_presence", "presence_light", "Office presence", "disabled"),
     rule("front_lock", "lock_guard", "Front door lock", "armed", "Locked", ago(70)),
+    rule("bedroom_covers", "cover_schedule", "Bedroom shutters", "armed", "close 21:42", ago(290)),
     LEAK,
 ]
 
 JOURNAL_LINES = [
     (310, "vacuum_guard", "Vacuum guard", "vacuum_guard", "return to base", "Bedroom window open", "ok"),
+    (290, "bedroom_covers", "Bedroom shutters", "cover_schedule", "opened", "Bedroom shutter · on wake-up", "ok"),
     (240, "garage_chime", "Garage door chime", "sensor_chime", "chime", "Garage door opened", "ok"),
     (180, "fridge_plugs", "Fridge & freezer", "keep_on", "turn on", "Freezer plug back on (attempt 1)", "ok"),
     (150, "hallway_presence", "Hallway presence", "presence_light", "turn on", "Presence · 8 lx", "ok"),

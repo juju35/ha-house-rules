@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Светло на присуство",
   "type.lock_guard": "Брава и аларм",
   "type.leak_guard": "Цурење воде",
+  "type.cover_schedule": "Рутина ролетни",
   "result.ok": "OK",
   "result.skipped": "Прескочено",
   "result.active": "У току",

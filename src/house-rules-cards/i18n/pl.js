@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Światło przy obecności",
   "type.lock_guard": "Zamek i alarm",
   "type.leak_guard": "Wyciek wody",
+  "type.cover_schedule": "Harmonogram rolet",
   "result.ok": "OK",
   "result.skipped": "Pominięto",
   "result.active": "W toku",

@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Svetlo na prisustvo",
   "type.lock_guard": "Brava i alarm",
   "type.leak_guard": "Curenje vode",
+  "type.cover_schedule": "Rutina roletni",
   "result.ok": "OK",
   "result.skipped": "Preskočeno",
   "result.active": "U toku",

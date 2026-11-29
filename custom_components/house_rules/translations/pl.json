@@ -15,6 +15,9 @@
       "rule_enabled": {
         "name": "Włączona"
       },
+      "cover_routine": {
+        "name": "Harmonogram {cover}"
+      },
       "vacation": {
         "name": "Tryb urlopowy"
       }

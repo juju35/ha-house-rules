@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.0 - 2026-11-30
+
+### Features
+- New rule type `cover_schedule` (#36): the daily routine of shutters, blinds and curtains. Closed in the evening at sunset (offset), at a time or when it gets dark, whichever comes first, never before `not_before`; opened in the morning at sunrise (offset) or at a time, not before a time on weekdays / weekends — or, for bedrooms, on wake-up (the room's presence turns off, a wake entity turns on, `latest` otherwise). The opening waits while a `hold_while` entity is on or the room has its nap, and a hot morning (`hot_above`, `outdoor_temperature`) keeps the covers closed for the day. Positions (closed / open / a percentage, per cover too), a switch per cover to pause the routine for it (and an optional `auto` entity of your own), covers moved by hand left alone until the next evening or morning, and journal entries.
+- `cover_schedule` works with Smart Comfort's solar protection (2.5.0): a cover Smart Comfort holds closed for the sun or the wind is not opened in the morning but once Smart Comfort lets it go, and in the evening a cover Smart Comfort puts back after the sun is closed again.
+- Rooms: a `covers` field (shutters, blinds and curtains), with its section in the Rooms tab and filled by **Discover** from the area's shutters, blinds, curtains, shades and windows.
+- Illustrated header: a window with its shutter for the cover routines.
+
 ## 1.8.9 - 2026-11-28
 
 ### Fixes

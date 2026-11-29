@@ -1,4 +1,4 @@
-import { HRP_ROOM_FILTERS, HRP_ROOM_LABELS, HRP_ROOM_LISTS, HRP_ROOM_SECTIONS, HRP_WEEKDAYS } from "./constants.js";
+import { HRP_ROOM_COVER_CLASSES, HRP_ROOM_FILTERS, HRP_ROOM_LABELS, HRP_ROOM_LISTS, HRP_ROOM_SECTIONS, HRP_WEEKDAYS } from "./constants.js";
 import { HRP_RESULT_TONE, HRP_TEMPLATES, HRP_TYPES, hrpEsc, hrs } from "./helpers.js";
 import { houseRulesPanelFold } from "./fold.js";
 import { HRP_CSS } from "./styles.js";
@@ -367,7 +367,7 @@ export class HouseRulesPanel extends HTMLElement {
   }
 
   roomEntities(room) {
-    const ids = [...this.roomValues(room, 'lights'), ...this.roomValues(room, 'opening'), ...this.roomValues(room, 'presence')];
+    const ids = [...this.roomValues(room, 'lights'), ...this.roomValues(room, 'opening'), ...this.roomValues(room, 'presence'), ...this.roomValues(room, 'covers')];
     for (const f of ['illuminance', 'climate']) if (room[f]) ids.push(room[f]);
     for (const nap of room.naps || []) if (typeof nap === 'string') ids.push(nap);
     return ids.filter(Boolean);
@@ -377,13 +377,16 @@ export class HouseRulesPanel extends HTMLElement {
     return this.roomEntities(room).filter((e) => ['unavailable', 'unknown', undefined].includes(this._hass.states[e]?.state));
   }
 
-  // The rules that use a room: its presence_light rules, the vacuum rules when it has what they read.
+  // The rules that use a room: its presence_light and cover_schedule rules, the vacuum rules when it has what they read.
   roomUsers(name, room) {
     const rules = this._data.raw?.rules || [];
     const lights = this.roomValues(room, 'lights').length;
     const openings = this.roomValues(room, 'opening').length;
     const users = rules.filter(
-      (r) => (r.type === 'presence_light' && r.room === name) || (r.type === 'vacuum_follow' && lights) || (r.type === 'vacuum_guard' && openings),
+      (r) =>
+        (['presence_light', 'cover_schedule'].includes(r.type) && r.room === name) ||
+        (r.type === 'vacuum_follow' && lights) ||
+        (r.type === 'vacuum_guard' && openings),
     );
     const pausing = (room.naps || []).length ? rules.filter((r) => [].concat(r.respect || []).includes('nap')).length : 0;
     return { users, pausing };
@@ -530,6 +533,7 @@ export class HouseRulesPanel extends HTMLElement {
       const cls = this._hass.states[e]?.attributes?.device_class;
       for (const [f, filter] of Object.entries(HRP_ROOM_FILTERS)) {
         if (f === 'naps') continue;
+        if (f === 'covers' && !HRP_ROOM_COVER_CLASSES.includes(cls)) continue;
         if (!filter.some((x) => x.domain === domain && (!x.device_class || x.device_class.includes(cls)))) continue;
         if (HRP_ROOM_LISTS.includes(f)) add(f, e);
         else room[f] ||= e;

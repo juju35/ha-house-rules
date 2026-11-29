@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Gaisma klātbūtnē",
   "type.lock_guard": "Slēdzene un signalizācija",
   "type.leak_guard": "Ūdens noplūde",
+  "type.cover_schedule": "Žalūziju rutīna",
   "result.ok": "OK",
   "result.skipped": "Izlaists",
   "result.active": "Notiek",

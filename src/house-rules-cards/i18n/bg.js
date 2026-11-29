@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Светлина при присъствие",
   "type.lock_guard": "Брава и аларма",
   "type.leak_guard": "Теч на вода",
+  "type.cover_schedule": "Рутина на щорите",
   "result.ok": "OK",
   "result.skipped": "Пропуснато",
   "result.active": "В ход",

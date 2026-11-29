@@ -13,6 +13,7 @@ export const HRP_TYPES = [
   'presence_light',
   'lock_guard',
   'leak_guard',
+  'cover_schedule',
 ];
 export const HRP_RESULT_TONE = { ok: 'green', skipped: 'grey', active: 'red', failed: 'red' };
 // Templates of a new rule, one per type (YAML, edited before saving).
@@ -34,4 +35,6 @@ export const HRP_TEMPLATES = {
   lock_guard: 'id: front_lock\ntype: lock_guard\nlock: lock.front_door\ndoor: binary_sensor.front_door\nlock_after: "00:00:30"\n',
   leak_guard:
     'id: kitchen_leak\ntype: leak_guard\nsensors: [binary_sensor.sink_leak]\ncut: [switch.dishwasher]\nlights: [light.hall]\n',
+  cover_schedule:
+    'id: living_covers\ntype: cover_schedule\nroom: Living room\nclose:\n  sunset: "00:15:00"\n  not_before: "19:00"\nopen:\n  sunrise: "00:10:00"\n  not_before: "07:00"\n  not_before_weekend: "09:00"\nhot_above: 24\noutdoor_temperature: sensor.outdoor_temperature\n',
 };
