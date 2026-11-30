@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Luz por presença",
   "type.lock_guard": "Fechadura e alarme",
   "type.leak_guard": "Fuga de água",
+  "type.cover_schedule": "Rotina dos estores",
   "result.ok": "OK",
   "result.skipped": "Ignorada",
   "result.active": "Em curso",

@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Світло за присутністю",
   "type.lock_guard": "Замок і сигналізація",
   "type.leak_guard": "Протікання води",
+  "type.cover_schedule": "Розклад штор",
   "result.ok": "OK",
   "result.skipped": "Пропущено",
   "result.active": "Виконується",

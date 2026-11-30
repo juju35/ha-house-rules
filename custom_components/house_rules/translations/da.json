@@ -15,6 +15,9 @@
       "rule_enabled": {
         "name": "Aktiveret"
       },
+      "cover_routine": {
+        "name": "Rutine {cover}"
+      },
       "vacation": {
         "name": "Ferietilstand"
       }

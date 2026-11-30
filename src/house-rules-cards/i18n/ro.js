@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Lumină la prezență",
   "type.lock_guard": "Încuietoare și alarmă",
   "type.leak_guard": "Scurgere de apă",
+  "type.cover_schedule": "Rutina jaluzelelor",
   "result.ok": "OK",
   "result.skipped": "Omisă",
   "result.active": "În curs",

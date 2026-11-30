@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Luz por presencia",
   "type.lock_guard": "Cerradura y alarma",
   "type.leak_guard": "Fuga de agua",
+  "type.cover_schedule": "Rutina de persianas",
   "result.ok": "OK",
   "result.skipped": "Omitida",
   "result.active": "En curso",

@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Licht bei Anwesenheit",
   "type.lock_guard": "Schloss und Alarm",
   "type.leak_guard": "Wasserleck",
+  "type.cover_schedule": "Rollladen-Routine",
   "result.ok": "OK",
   "result.skipped": "Übersprungen",
   "result.active": "Läuft",

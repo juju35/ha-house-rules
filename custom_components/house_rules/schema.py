@@ -13,6 +13,7 @@ from .const import (
     APPLIANCE_RESUME,
     AUTO_OFF,
     CONDITIONS,
+    COVER_SCHEDULE,
     CYCLE_DONE,
     KEEP_ON,
     LEAK_GUARD,
@@ -73,6 +74,76 @@ SLOT = vol.All(
     ),
     _slot_when,
 )
+
+
+POSITION = vol.All(vol.Coerce(int), vol.Range(min=0, max=100))
+# An offset from sunset / sunrise: "00:15:00", "-00:30:00", or minutes.
+OFFSET = vol.Any(vol.All(vol.Coerce(int), lambda m: timedelta(minutes=m)), cv.time_period)
+
+
+def _cover_item(value: Any) -> dict[str, Any]:
+    """A cover of a routine: its entity id, or a mapping with its own `auto` entity and positions."""
+    if isinstance(value, str):
+        value = {"entity_id": value}
+    return COVER_ITEM(value)
+
+
+COVER_ITEM = vol.Schema(
+    {
+        vol.Required("entity_id"): vol.All(cv.entity_id, cv.entity_domain("cover")),
+        # An on/off entity of the user (an "auto" input_boolean): the routine moves the cover only while it is on.
+        vol.Optional("auto"): cv.entity_id,
+        vol.Optional("close_position"): POSITION,
+        vol.Optional("open_position"): POSITION,
+    }
+)
+
+
+def _evening(value: Any) -> Any:
+    """A closing time is an evening one: one after midnight would end the day before the morning opening."""
+    value = TIME(value)
+    if value.hour < 12:
+        raise vol.Invalid("an evening time: from 12:00 to 23:59")
+    return value
+
+
+# Evening: at sunset (with an offset), at a time or when it gets dark, whichever comes first; never before not_before.
+COVER_CLOSE = vol.Schema(
+    {
+        vol.Optional("sunset"): OFFSET,
+        vol.Optional("at"): _evening,
+        vol.Optional("dark_below"): vol.Coerce(float),
+        vol.Optional("illuminance"): cv.entity_id,
+        vol.Optional("not_before"): _evening,
+        vol.Optional("position", default=0): POSITION,
+    }
+)
+
+# Morning: at sunrise (with an offset) or at a time, whichever comes first, not before a time on weekdays / weekends;
+# or on wake-up (the room's presence turns off, a wake entity turns on), at `latest` otherwise.
+COVER_OPEN = vol.Schema(
+    {
+        vol.Optional("sunrise"): OFFSET,
+        vol.Optional("at"): TIME,
+        vol.Optional("not_before"): TIME,
+        vol.Optional("not_before_weekend"): TIME,
+        vol.Optional("on_wake", default=False): cv.boolean,
+        vol.Optional("presence"): ENTITIES,
+        vol.Optional("wake"): ENTITIES,
+        vol.Optional("latest"): TIME,
+        vol.Optional("position", default=100): POSITION,
+    }
+)
+
+
+def _cover_schedule(data: dict[str, Any]) -> dict[str, Any]:
+    if "close" not in data and "open" not in data:
+        raise vol.Invalid("close or open is required")
+    if not data.get("covers") and not data.get("room"):
+        raise vol.Invalid("covers or room is required")
+    if data.get("hot_above") is not None and not data.get("outdoor_temperature"):
+        raise vol.Invalid("hot_above needs outdoor_temperature")
+    return data
 
 
 def rule_id(value: Any) -> str:
@@ -266,6 +337,26 @@ TYPE_SCHEMAS: dict[str, vol.Schema] = {
             vol.Optional("critical", default=True): cv.boolean,
         }
     ),
+    COVER_SCHEDULE: vol.All(
+        vol.Schema(
+            {
+                **COMMON,
+                vol.Optional("room"): cv.string,
+                vol.Optional("covers", default=list): vol.All(cv.ensure_list, [_cover_item]),
+                vol.Optional("close"): vol.Any(None, COVER_CLOSE),
+                vol.Optional("open"): vol.Any(None, COVER_OPEN),
+                # The opening waits while one of these is on (someone asleep, do not disturb…).
+                vol.Optional("hold_while", default=list): ENTITIES,
+                # A hot morning: above this outdoor temperature the covers stay closed for the day.
+                vol.Optional("hot_above"): vol.Coerce(float),
+                vol.Optional("outdoor_temperature"): cv.entity_id,
+                vol.Optional("not_during_naps", default=True): cv.boolean,
+                # A cover Smart Comfort holds closed for the sun is opened once it lets it go.
+                vol.Optional("smart_comfort", default=True): cv.boolean,
+            }
+        ),
+        _cover_schedule,
+    ),
 }
 
 
@@ -285,6 +376,7 @@ ROOM = vol.Schema(
         vol.Optional("lights", default=list): ENTITIES,
         vol.Optional("opening"): ENTITIES,
         vol.Optional("climate"): cv.entity_id,
+        vol.Optional("covers", default=list): vol.All(ENTITIES, [cv.entity_domain("cover")]),
         vol.Optional("presence"): vol.Any(cv.entity_id, ENTITIES),
         vol.Optional("illuminance"): cv.entity_id,
         vol.Optional("naps", default=list): vol.All(cv.ensure_list, [NAP]),

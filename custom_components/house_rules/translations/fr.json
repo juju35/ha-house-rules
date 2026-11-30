@@ -13,6 +13,7 @@
   "entity": {
     "switch": {
       "rule_enabled": { "name": "Activée" },
+      "cover_routine": { "name": "Routine {cover}" },
       "vacation": { "name": "Mode vacances" }
     },
     "sensor": {

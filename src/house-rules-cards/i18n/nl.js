@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Licht bij aanwezigheid",
   "type.lock_guard": "Slot en alarm",
   "type.leak_guard": "Waterlek",
+  "type.cover_schedule": "Rolluikroutine",
   "result.ok": "OK",
   "result.skipped": "Overgeslagen",
   "result.active": "Bezig",

@@ -15,6 +15,9 @@
       "rule_enabled": {
         "name": "Включено"
       },
+      "cover_routine": {
+        "name": "Рутина {cover}"
+      },
       "vacation": {
         "name": "Режим отпуск"
       }

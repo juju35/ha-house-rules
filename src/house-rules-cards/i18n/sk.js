@@ -46,6 +46,7 @@ export default {
   "type.presence_light": "Svetlo pri prítomnosti",
   "type.lock_guard": "Zámok a alarm",
   "type.leak_guard": "Únik vody",
+  "type.cover_schedule": "Rutina roliet",
   "result.ok": "OK",
   "result.skipped": "Preskočené",
   "result.active": "Prebieha",

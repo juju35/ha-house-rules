@@ -15,6 +15,9 @@
       "rule_enabled": {
         "name": "Увімкнено"
       },
+      "cover_routine": {
+        "name": "Розклад {cover}"
+      },
       "vacation": {
         "name": "Режим відпустки"
       }
