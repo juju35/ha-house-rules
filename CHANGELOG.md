@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.1 - 2026-11-30
+
+### Fixes
+- Cover routine: a rule paused at the morning time opens once it may act again, but only until `open.latest` (noon without it) — later, that morning is skipped instead of opening the covers in the afternoon.
+- Cover routine: a cover Smart Comfort shaded at the closing and opened by hand while Smart Comfort still held it is no longer closed again when Smart Comfort lets it go.
+
 ## 1.9.0 - 2026-11-30
 
 ### Features

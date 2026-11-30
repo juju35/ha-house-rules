@@ -29,6 +29,9 @@ SC_PLATFORM = "smart_comfort"
 SC_HOLDING = frozenset({"shade", "shade_open", "wind"})
 SC_RESTORE = "restore"
 MOVING = ("opening", "closing")
+# Smart Comfort's sensor may say it puts a cover back a little after the cover moved: a move of a cover it shades
+# longer than this before it lets it go is a move by hand.
+SC_LAG = 60
 
 
 def _at(day: date, t: time) -> datetime:
@@ -55,6 +58,9 @@ class CoverSchedule(Rule):
         super().__init__(*args)
         self._moved: dict[str, float] = {}
         self._sc: list[str] = []
+        # When a cover Smart Comfort shaded at the closing moved while Smart Comfort still held it (by hand, or its own
+        # restore reported late): told apart once Smart Comfort lets it go (see SC_LAG).
+        self._moved_while_held: dict[str, float] = {}
         # The checks (every CHECK seconds and on each change it follows) one at a time.
         self._lock = asyncio.Lock()
 
@@ -302,9 +308,17 @@ class CoverSchedule(Rule):
             return None
         return value if value > threshold else None
 
+    def _opening_deadline(self, now: datetime) -> datetime:
+        """Until when a paused rule's opening may still happen that day: `open.latest`, else noon."""
+        return self.latest_time(now.date()) or _at(now.date(), DARK_FROM)
+
     async def _morning_check(self, now: datetime) -> None:
         today = now.date().isoformat()
         if not self.active():
+            # Paused (snoozed, a condition…): opened once it may act again — not in the afternoon, though.
+            if now >= self._opening_deadline(now):
+                self._new_event("opened", today)
+                self.log("opened", "rule paused", "skipped")
             return
         if (hot := self._hot()) is not None:
             self._new_event("opened", today)
@@ -371,10 +385,17 @@ class CoverSchedule(Rule):
         if not released:
             return
         self._store("sc_shaded", shaded - released)
+        now = dt_util.utcnow().timestamp()
+        manual = self._set("manual")
+        for cover in sorted(released):
+            moved_at = self._moved_while_held.pop(cover, None)
+            if moved_at is not None and now - moved_at > SC_LAG and cover not in manual:
+                manual.add(cover)  # Moved while Smart Comfort still held it, well before it let it go: by hand.
+                self._store("manual", manual)
+                self.log("cover_by_hand", self.friendly(cover), "skipped")
         if not self.active():
             return
         items = {i["entity_id"]: i for i in self.cover_items()}
-        manual = self._set("manual")
         for cover in sorted(released):
             item = items.get(cover)
             if item and cover not in manual and self._may_move(item) and await self._move(item, "close"):
@@ -386,6 +407,7 @@ class CoverSchedule(Rule):
         self.data["phase"] = "closed" if key == "closed" else "open"
         for k in ("manual", "held_sc", "sc_shaded", "waiting"):
             self.data.pop(k, None)
+        self._moved_while_held.clear()
         self.manager.save()
         self.manager.update()
 
@@ -437,7 +459,13 @@ class CoverSchedule(Rule):
         if dt_util.utcnow().timestamp() - self._moved.get(cover, 0) < SETTLE:
             return
         # Smart Comfort's own moves are not moves by hand (a cover it shaded at the closing: see _evening_guard).
-        if self._sc_target(cover) in (*SC_HOLDING, SC_RESTORE) or cover in self._set("sc_shaded"):
+        target = self._sc_target(cover)
+        if cover in self._set("sc_shaded"):
+            if target in SC_HOLDING:
+                self._moved_while_held.setdefault(cover, dt_util.utcnow().timestamp())
+            self.hass.async_create_task(self._check())
+            return
+        if target in (*SC_HOLDING, SC_RESTORE):
             self.hass.async_create_task(self._check())
             return
         manual = self._set("manual")
