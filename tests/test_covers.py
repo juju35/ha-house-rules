@@ -396,3 +396,46 @@ async def test_paused_evening_closes_once_it_may_act(hass: HomeAssistant, calls,
     later(hass, 60)
     await hass.async_block_till_done()
     assert moved(calls, "close_cover") == ["cover.kitchen", "cover.office"]
+
+
+async def test_opened_by_hand_while_smart_comfort_shades(hass: HomeAssistant, calls, morning):
+    FROZEN["freezer"].move_to(at(hass, 10, 20))
+    covers(hass, "closed", "cover.kitchen")
+    covers(hass, "open", "cover.office")
+    smart_comfort(hass, {"cover.kitchen": "shade"})
+    manager = await setup(hass, ROUTINE)
+    move_to(hass, at(hass, 10, 21, 1))
+    await hass.async_block_till_done()
+    later(hass, 300)
+    covers(hass, "open", "cover.kitchen")  # by hand, Smart Comfort still shading it
+    await hass.async_block_till_done()
+    later(hass, 600)
+    smart_comfort(hass, {"cover.kitchen": "restore"})  # 10 min later: not Smart Comfort's move
+    await hass.async_block_till_done()
+    assert moved(calls, "close_cover") == ["cover.office"]
+    assert manager.journal[-1]["action"] == "cover_by_hand"
+
+
+async def test_paused_morning_opens_until_noon_only(hass: HomeAssistant, calls, morning):
+    manager = await setup(hass, ROUTINE)
+    rule = manager.rules["covers"]
+    rule.snooze(3 * 3600)  # until 09:00
+    move_to(hass, at(hass, 10, 7, 1))
+    await hass.async_block_till_done()
+    assert not calls["cover.open_cover"]
+    move_to(hass, at(hass, 10, 9, 1))
+    await hass.async_block_till_done()
+    assert moved(calls, "open_cover") == ["cover.kitchen", "cover.office"]
+
+
+async def test_paused_morning_skipped_after_noon(hass: HomeAssistant, calls, morning):
+    manager = await setup(hass, ROUTINE)
+    rule = manager.rules["covers"]
+    rule.snooze(7 * 3600)  # until 13:00
+    move_to(hass, at(hass, 10, 12, 1))
+    await hass.async_block_till_done()
+    move_to(hass, at(hass, 10, 13, 1))
+    await hass.async_block_till_done()
+    assert not calls["cover.open_cover"]
+    assert manager.journal[-1]["action"] == "opened"
+    assert manager.journal[-1]["result"] == "skipped"
