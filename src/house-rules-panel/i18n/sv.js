@@ -133,5 +133,8 @@ export default {
   "blocked.vacation": "pausad (semester)",
   "blocked.away": "pausad (ingen hemma)",
   "blocked.alarm": "pausad (larm aktiverat)",
-  "blocked.nap": "pausad (tupplur)"
+  "blocked.nap": "pausad (tupplur)",
+  "button_entity": "Knapp (event-entitet)",
+  "button_presses": "Tryck den skickar – klicka för att lägga till",
+  "button_none": "Ingen event-entitet: skriv button: eller event: i YAML"
 };

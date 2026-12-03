@@ -133,5 +133,8 @@ export default {
   "blocked.vacation": "паузирано (одмор)",
   "blocked.away": "паузирано (нико није код куће)",
   "blocked.alarm": "паузирано (аларм активан)",
-  "blocked.nap": "паузирано (дремка)"
+  "blocked.nap": "паузирано (дремка)",
+  "button_entity": "Тастер (event ентитет)",
+  "button_presses": "Притисци које шаље — кликните да додате",
+  "button_none": "Нема event ентитета: упишите button: или event: у YAML"
 };

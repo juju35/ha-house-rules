@@ -133,5 +133,8 @@ export default {
   "blocked.vacation": "приостановлено (отпуск)",
   "blocked.away": "приостановлено (никого нет дома)",
   "blocked.alarm": "приостановлено (сигнализация включена)",
-  "blocked.nap": "приостановлено (дневной сон)"
+  "blocked.nap": "приостановлено (дневной сон)",
+  "button_entity": "Кнопка (объект event)",
+  "button_presses": "Отправляемые нажатия — нажмите, чтобы добавить",
+  "button_none": "Нет объекта event: укажите button: или event: в YAML"
 };

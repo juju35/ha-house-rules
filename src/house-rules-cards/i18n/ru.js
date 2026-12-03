@@ -47,6 +47,7 @@ export default {
   "type.lock_guard": "Замок и сигнализация",
   "type.leak_guard": "Протечка воды",
   "type.cover_schedule": "Расписание штор",
+  "type.button_press": "Кнопка",
   "result.ok": "OK",
   "result.skipped": "Пропущено",
   "result.active": "Выполняется",

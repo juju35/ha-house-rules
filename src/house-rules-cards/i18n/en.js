@@ -47,6 +47,7 @@ export default {
   "type.lock_guard": "Lock guard",
   "type.leak_guard": "Leak guard",
   "type.cover_schedule": "Cover routine",
+  "type.button_press": "Button",
   "result.ok": "OK",
   "result.skipped": "Skipped",
   "result.active": "Active",

@@ -1,6 +1,6 @@
 import { HR_STRINGS } from "./i18n/strings.js";
 
-export const HR_VERSION = '1.9.2';
+export const HR_VERSION = '1.10.0';
 
 
 export function hrLang(hass) {
@@ -34,6 +34,7 @@ export const HR_ICONS = {
   lock_guard: 'mdi:lock-outline',
   leak_guard: 'mdi:water-alert-outline',
   cover_schedule: 'mdi:window-shutter',
+  button_press: 'mdi:gesture-tap-button',
 };
 export const HR_TYPE_ORDER = Object.keys(HR_ICONS);
 

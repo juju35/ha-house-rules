@@ -47,6 +47,7 @@ export default {
   "type.lock_guard": "Lås och larm",
   "type.leak_guard": "Vattenläcka",
   "type.cover_schedule": "Rullgardinsrutin",
+  "type.button_press": "Knapp",
   "result.ok": "OK",
   "result.skipped": "Hoppades över",
   "result.active": "Pågår",

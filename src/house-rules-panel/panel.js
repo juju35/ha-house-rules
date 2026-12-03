@@ -1,5 +1,5 @@
 import { HRP_ROOM_COVER_CLASSES, HRP_ROOM_FILTERS, HRP_ROOM_LABELS, HRP_ROOM_LISTS, HRP_ROOM_SECTIONS, HRP_WEEKDAYS } from "./constants.js";
-import { HRP_RESULT_TONE, HRP_TEMPLATES, HRP_TYPES, hrpEsc, hrs } from "./helpers.js";
+import { HRP_RESULT_TONE, HRP_TEMPLATES, HRP_TYPES, hrpAddPress, hrpEsc, hrpHasPress, hrpSetButton, hrs } from "./helpers.js";
 import { houseRulesPanelFold } from "./fold.js";
 import { HRP_CSS } from "./styles.js";
 import { HRP_STRINGS } from "./i18n/strings.js";
@@ -351,12 +351,34 @@ export class HouseRulesPanel extends HTMLElement {
     return `<div class="stack">${banner}${errors}<div class="chips">${chips}</div><div class="cols"><div class="main">${groups || `<div class="empty">${this.t('new_rule')} +</div>`}</div>${this.editor()}</div></div>`;
   }
 
+  // button_press: pick the event entity, then add the presses it sends (its event_types) to the YAML.
+  buttonHelper(text) {
+    if (!/^type:\s*button_press\s*$/m.test(text)) return '';
+    const states = this._hass?.states || {};
+    const events = Object.keys(states)
+      .filter((id) => id.startsWith('event.'))
+      .sort();
+    if (!events.length) return `<div class="note">${hrpEsc(this.t('button_none'))}</div>`;
+    const current = (text.match(/^button:\s*(\S+)\s*$/m) || [])[1] || '';
+    const options = ['', ...events]
+      .map((id) => `<option value="${hrpEsc(id)}" ${id === current ? 'selected' : ''}>${hrpEsc(id ? states[id].attributes.friendly_name || id : '—')}</option>`)
+      .join('');
+    const chips = (states[current]?.attributes?.event_types || [])
+      .map((k) => {
+        const has = hrpHasPress(text, k);
+        return `<button class="chip ${has ? 'on' : 'dashed'}" data-press="${hrpEsc(k)}" ${has ? 'disabled' : ''}>${hrpEsc(k)}</button>`;
+      })
+      .join('');
+    return `<label class="field"><span>${hrpEsc(this.t('button_entity'))}</span><select id="hrp-button">${options}</select></label>${chips ? `<div class="field"><span>${hrpEsc(this.t('button_presses'))}</span><div class="chips">${chips}</div></div>` : ''}`;
+  }
+
   editor() {
     const e = this._ui.editing;
     if (!e) return '';
-    const types = HRP_TYPES.map((t) => `<option value="${t}">${hrpEsc(this.t(`type.${t}`))}</option>`).join('');
+    const kind = (e.text.match(/^type:\s*(\w+)/m) || [])[1];
+    const types = HRP_TYPES.map((t) => `<option value="${t}" ${t === kind ? 'selected' : ''}>${hrpEsc(this.t(`type.${t}`))}</option>`).join('');
     const locked = this._data?.source?.error;
-    return `<aside class="card side editor"><div class="row"><div class="grow"><div class="ttl">${hrpEsc(e.previous_id || this.t('new_rule'))}</div><div class="sub">${this.t('rule_yaml')}</div></div><button class="rbtn" data-action="close" aria-label="${this.t('close')}"><ha-icon icon="mdi:close"></ha-icon></button></div>${!e.previous_id ? `<label class="field"><span>Type</span><select id="hrp-type">${types}</select></label>` : ''}<label class="field"><span>YAML</span><textarea id="hrp-yaml" spellcheck="false" ${locked ? 'disabled' : ''}>${hrpEsc(e.text)}</textarea></label>${e.error ? `<div class="note red">${hrpEsc(e.error)}</div>` : ''}<div class="row end">${e.previous_id ? `<button class="btn red" data-action="delete">${this.t('delete')}</button>` : ''}<button class="btn" data-action="close">${this.t('cancel')}</button><button class="btn primary" data-action="save" ${locked ? 'disabled' : ''}>${this.t('save')}</button></div></aside>`;
+    return `<aside class="card side editor"><div class="row"><div class="grow"><div class="ttl">${hrpEsc(e.previous_id || this.t('new_rule'))}</div><div class="sub">${this.t('rule_yaml')}</div></div><button class="rbtn" data-action="close" aria-label="${this.t('close')}"><ha-icon icon="mdi:close"></ha-icon></button></div>${!e.previous_id ? `<label class="field"><span>Type</span><select id="hrp-type">${types}</select></label>` : ''}${locked ? '' : this.buttonHelper(e.text)}<label class="field"><span>YAML</span><textarea id="hrp-yaml" spellcheck="false" ${locked ? 'disabled' : ''}>${hrpEsc(e.text)}</textarea></label>${e.error ? `<div class="note red">${hrpEsc(e.error)}</div>` : ''}<div class="row end">${e.previous_id ? `<button class="btn red" data-action="delete">${this.t('delete')}</button>` : ''}<button class="btn" data-action="close">${this.t('cancel')}</button><button class="btn primary" data-action="save" ${locked ? 'disabled' : ''}>${this.t('save')}</button></div></aside>`;
   }
 
   // ---------- tab: rooms ----------
@@ -772,6 +794,15 @@ export class HouseRulesPanel extends HTMLElement {
     });
     on('#hrp-yaml', 'input', (el) => {
       this._ui.editing.text = el.value;
+    });
+    on('#hrp-button', 'change', (el) => {
+      this._ui.editing.text = hrpSetButton(this._ui.editing.text, el.value);
+      this._render();
+    });
+    on('[data-press]', 'click', (el, ev) => {
+      ev.preventDefault();
+      this._ui.editing.text = hrpAddPress(this._ui.editing.text, el.dataset.press);
+      this._render();
     });
     on('#hrp-type', 'change', (el) => {
       this._ui.editing.text = HRP_TEMPLATES[el.value];

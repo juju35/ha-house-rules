@@ -133,5 +133,8 @@ export default {
   "blocked.vacation": "apturēts (atvaļinājums)",
   "blocked.away": "apturēts (neviena nav mājās)",
   "blocked.alarm": "apturēts (signalizācija aktivizēta)",
-  "blocked.nap": "apturēts (diendusa)"
+  "blocked.nap": "apturēts (diendusa)",
+  "button_entity": "Poga (event entītija)",
+  "button_presses": "Sūtītie spiedieni — noklikšķiniet, lai pievienotu",
+  "button_none": "Nav event entītijas: YAML ierakstiet button: vai event:"
 };

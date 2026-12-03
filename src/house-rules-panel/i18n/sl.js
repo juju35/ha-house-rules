@@ -133,5 +133,8 @@ export default {
   "blocked.vacation": "ustavljeno (dopust)",
   "blocked.away": "ustavljeno (nikogar ni doma)",
   "blocked.alarm": "ustavljeno (alarm vklopljen)",
-  "blocked.nap": "ustavljeno (dremež)"
+  "blocked.nap": "ustavljeno (dremež)",
+  "button_entity": "Gumb (entiteta event)",
+  "button_presses": "Pritiski, ki jih pošilja — kliknite za dodajanje",
+  "button_none": "Ni entitete event: v YAML vpišite button: ali event:"
 };

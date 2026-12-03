@@ -133,5 +133,8 @@ export default {
   "blocked.vacation": "paused (vacation)",
   "blocked.away": "paused (nobody home)",
   "blocked.alarm": "paused (alarm armed)",
-  "blocked.nap": "paused (nap)"
+  "blocked.nap": "paused (nap)",
+  "button_entity": "Button (event entity)",
+  "button_presses": "Presses it sends — click to add",
+  "button_none": "No event entity: write button: or event: in the YAML"
 };

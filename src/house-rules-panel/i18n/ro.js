@@ -133,5 +133,8 @@ export default {
   "blocked.vacation": "în pauză (vacanță)",
   "blocked.away": "în pauză (nimeni acasă)",
   "blocked.alarm": "în pauză (alarmă armată)",
-  "blocked.nap": "în pauză (somn de prânz)"
+  "blocked.nap": "în pauză (somn de prânz)",
+  "button_entity": "Buton (entitate event)",
+  "button_presses": "Apăsări trimise — clic pentru a adăuga",
+  "button_none": "Nicio entitate event: scrieți button: sau event: în YAML"
 };

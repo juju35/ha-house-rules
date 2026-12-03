@@ -47,6 +47,7 @@ export default {
   "type.lock_guard": "Serrure",
   "type.leak_guard": "Fuite d'eau",
   "type.cover_schedule": "Routine des volets",
+  "type.button_press": "Bouton",
   "result.ok": "OK",
   "result.skipped": "Ignoré",
   "result.active": "En cours",

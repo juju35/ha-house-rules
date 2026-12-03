@@ -133,5 +133,8 @@ export default {
   "blocked.vacation": "en pause (vacances)",
   "blocked.away": "en pause (personne à la maison)",
   "blocked.alarm": "en pause (alarme armée)",
-  "blocked.nap": "en pause (sieste)"
+  "blocked.nap": "en pause (sieste)",
+  "button_entity": "Bouton (entité event)",
+  "button_presses": "Appuis envoyés — cliquer pour ajouter",
+  "button_none": "Aucune entité event : écrire button: ou event: dans le YAML"
 };

@@ -47,6 +47,7 @@ export default {
   "type.lock_guard": "Ključavnica in alarm",
   "type.leak_guard": "Puščanje vode",
   "type.cover_schedule": "Rutina senčil",
+  "type.button_press": "Gumb",
   "result.ok": "OK",
   "result.skipped": "Preskočeno",
   "result.active": "Poteka",

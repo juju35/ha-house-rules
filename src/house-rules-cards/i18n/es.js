@@ -47,6 +47,7 @@ export default {
   "type.lock_guard": "Cerradura y alarma",
   "type.leak_guard": "Fuga de agua",
   "type.cover_schedule": "Rutina de persianas",
+  "type.button_press": "Botón",
   "result.ok": "OK",
   "result.skipped": "Omitida",
   "result.active": "En curso",

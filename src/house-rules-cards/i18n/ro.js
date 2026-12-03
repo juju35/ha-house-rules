@@ -47,6 +47,7 @@ export default {
   "type.lock_guard": "Încuietoare și alarmă",
   "type.leak_guard": "Scurgere de apă",
   "type.cover_schedule": "Rutina jaluzelelor",
+  "type.button_press": "Buton",
   "result.ok": "OK",
   "result.skipped": "Omisă",
   "result.active": "În curs",

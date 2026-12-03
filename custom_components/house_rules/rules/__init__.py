@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 from .alerts import LeakGuard, SensorChime, SensorFlash
 from .appliances import ApplianceResume, CycleDone
 from .base import Rule
+from .buttons import ButtonPress
 from .covers import CoverSchedule
 from .plugs import AutoOff, KeepOn
 from .rooms import PresenceLight, VacuumFollow, VacuumGuard
@@ -30,6 +31,7 @@ CLASSES: dict[str, type[Rule]] = {
         LockGuard,
         LeakGuard,
         CoverSchedule,
+        ButtonPress,
     )
 }
 

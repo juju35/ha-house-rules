@@ -47,6 +47,7 @@ export default {
   "type.lock_guard": "Zamek i alarm",
   "type.leak_guard": "Wyciek wody",
   "type.cover_schedule": "Harmonogram rolet",
+  "type.button_press": "Przycisk",
   "result.ok": "OK",
   "result.skipped": "Pominięto",
   "result.active": "W toku",
