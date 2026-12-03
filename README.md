@@ -527,15 +527,16 @@ Runs actions on each press of a physical button — single, double, long press, 
 
 - **The button**: an `event` entity (its `event_type` is the press; the panel's editor lists the presses it sends, from its `event_types`), or any entity whose state is the press (a Zigbee2MQTT `action` sensor). For a remote without entity (ZHA, deCONZ), listen to a bus `event` instead: its `event_data` must match, and the press is its `press_field`.
 - **Press names** are the device's own (`single_push` / `double_push` / `long_push` on Shelly, `single` / `double` / `hold` on Zigbee2MQTT, `remote_button_double_press` on ZHA, `1002` on deCONZ…). A press the rule doesn't list does nothing.
-- **A press** runs, in this order: `toggle` / `turn_on` / `turn_off`, `scene`, `script`, `actions` (Home Assistant actions, with `press`, `button` and `rule` as variables), then House Rules' own actions: `ack` ends the alerts (all of them, or these rules'), `pause` pauses rules for `for` (a press while they are paused resumes them), `nap` starts / ends the nap of a room whose nap is an on/off entity.
+- **A press** runs, in this order: `toggle` / `turn_on` / `turn_off`, `scene`, `script`, `actions` (Home Assistant actions, with `press`, `button`, `rule` and `event_data` — the bus event's data or the event entity's attributes — as variables; pressed again while they still run, they start over), then House Rules' own actions: `ack` ends the alerts (all of them, or these rules'), `pause` pauses rules for `for` (a press while they are paused resumes them), `nap` starts / ends the nap of a room whose nap is an `input_boolean` or a `switch` (a `schedule` helper or a time slot can't be switched: the press is logged as failed).
 - A press is **your own action**: the rules treat what it switches like a hand switch (a light turned on by a button is turned off by `presence_light` once the room is empty).
+- An entity just added, restored at start-up or back from unavailable is not a press.
 - Global conditions and `conditions` apply: a press while the rule is paused is logged as skipped. **Test** runs the first press.
 
 | Option | Default | Description |
 |---|---|---|
 | `button` | — | The button's `event` entity, or an entity whose state is the press |
 | `event` / `event_data` / `press_field` | — / `{}` / `command` | Or a bus event (`zha_event`, `deconz_event`…), the data it must carry, and the field holding the press. `button` or `event` is required |
-| `presses` | required | Press name → actions: `toggle` / `turn_on` / `turn_off` (entities), `scene`, `script`, `actions` (Home Assistant actions), `ack` (`true` or rule ids), `pause` (rule ids) + `for` (`01:00:00`), `nap` (a room) |
+| `presses` | required | Press name → actions: `toggle` / `turn_on` / `turn_off` (entities), `scene`, `script`, `actions` (Home Assistant actions), `ack` (`true` or rule ids), `pause` (rule ids) + `for` (`01:00:00`, only with `pause`), `nap` (a room) |
 
 ### YAML both ways
 

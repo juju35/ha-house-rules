@@ -46,6 +46,8 @@ export const HRP_TEMPLATES = {
 const hrpReEsc = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const hrpHasPress = (text, press) => new RegExp(`^ {2}["']?${hrpReEsc(press)}["']?:`, 'm').test(text);
 export function hrpSetButton(text, entity) {
+  // A button replaces a bus event: drop event:, event_data: (inline or with its indented lines) and press_field:.
+  if (entity) text = text.replace(/^(event|event_data|press_field):.*\n?(?:^[ \t]+.*\n?)*/gm, '');
   if (/^button:.*$/m.test(text)) return entity ? text.replace(/^button:.*$/m, `button: ${entity}`) : text.replace(/^button:.*\n?/m, '');
   return entity ? text.replace(/^(type:.*\n)/m, `$1button: ${entity}\n`) : text;
 }

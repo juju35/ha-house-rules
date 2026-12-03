@@ -1262,6 +1262,7 @@ rules:
     hass.states.async_set("sensor.remote_action", "")
     hass.states.async_set("sensor.remote_action", "single")
     await hass.async_block_till_done()
+    await ticks(lambda: calls["light.turn_on"])
     assert calls["light.turn_on"][-1].data == {"entity_id": ["light.desk"], "brightness_pct": 40}
 
 
@@ -1272,6 +1273,7 @@ rules:
         {"id": "b", "type": "button_press", "button": "event.r", "event": "zha_event", "presses": {"x": {"ack": True}}},
         {"id": "b", "type": "button_press", "button": "event.r", "presses": {"single": {}}},
         {"id": "b", "type": "button_press", "button": "event.r", "presses": {}},
+        {"id": "b", "type": "button_press", "button": "event.r", "presses": {"x": {"ack": True, "for": 60}}},
     ],
 )
 def test_button_press_schema_rejects(rule):
@@ -1287,3 +1289,104 @@ def test_button_press_schema_press_names_are_text():
     cfg = validate_rule({"id": "b", "type": "button_press", "event": "deconz_event", "presses": {1002: {"ack": True}}})
     assert list(cfg["presses"]) == ["1002"]
     assert cfg["press_field"] == "command"
+
+
+async def ticks(done, limit: int = 500) -> None:
+    """Let the loop run (background tasks) until done() or a bounded number of turns."""
+    for _ in range(limit):
+        if done():
+            return
+        await asyncio.sleep(0)
+
+
+ACTION_SENSOR = """
+rules:
+  - id: remote
+    type: button_press
+    button: sensor.remote_action
+    presses:
+      single: {toggle: light.a}
+"""
+
+
+async def test_button_press_ignores_restored_and_unavailable(hass: HomeAssistant, calls):
+    await setup(hass, ACTION_SENSOR)
+    # Added / restored at start-up with an old press: not a press.
+    hass.states.async_set("sensor.remote_action", "single")
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.remote_action", "unavailable")
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.remote_action", "single")
+    await hass.async_block_till_done()
+    assert not calls["homeassistant.toggle"]
+    hass.states.async_set("sensor.remote_action", "")
+    hass.states.async_set("sensor.remote_action", "single")
+    await hass.async_block_till_done()
+    assert len(calls["homeassistant.toggle"]) == 1
+
+
+async def test_button_press_nap_needs_a_switchable_entity(hass: HomeAssistant, calls):
+    hass.states.async_set("event.remote", "2026-12-03T09:00:00", {"event_type": "x"})
+    hass.states.async_set("schedule.bedroom_nap", "off")
+    manager = await setup(
+        hass,
+        """
+rooms:
+  Bedroom: {naps: [schedule.bedroom_nap]}
+rules:
+  - id: remote
+    type: button_press
+    button: event.remote
+    presses:
+      single: {nap: Bedroom}
+      double: {nap: Attic}
+""",
+    )
+    press(hass, "event.remote", "single", "2026-12-03T10:00:00")
+    await hass.async_block_till_done()
+    assert not calls["homeassistant.turn_on"]
+    assert manager.journal[-1]["result"] == "failed"
+    assert "no input_boolean or switch" in manager.journal[-1]["detail"]
+    press(hass, "event.remote", "double", "2026-12-03T10:00:05")
+    await hass.async_block_till_done()
+    assert "no room Attic" in manager.journal[-1]["detail"]
+
+
+async def test_button_press_actions_restart_get_event_data_and_stop(hass: HomeAssistant, calls):
+    hass.states.async_set("event.remote", "2026-12-03T09:00:00", {"event_type": "x"})
+    manager = await setup(
+        hass,
+        """
+rules:
+  - id: remote
+    type: button_press
+    button: event.remote
+    presses:
+      single:
+        actions:
+          - action: light.turn_on
+            target: {entity_id: light.desk}
+            data: {flash: "{{ event_data.event_type }}"}
+          - delay: 60
+          - action: light.turn_off
+            target: {entity_id: light.desk}
+""",
+    )
+    press(hass, "event.remote", "single", "2026-12-03T10:00:00")
+    await hass.async_block_till_done()
+    await ticks(lambda: calls["light.turn_on"])  # the actions run as a background task
+    assert calls["light.turn_on"][-1].data["flash"] == "single"
+    rule = manager.rules["remote"]
+    script = rule._scripts["single"]
+    assert script.is_running
+    # Pressed again while it waits: started over, not dropped.
+    press(hass, "event.remote", "single", "2026-12-03T10:00:05")
+    await hass.async_block_till_done()
+    await ticks(lambda: len(calls["light.turn_on"]) == 2)  # restart stops the first run, then starts again
+    assert len(calls["light.turn_on"]) == 2
+    # The rule stops (edited, reloaded, unloaded): its running actions stop too.
+    await rule.async_stop()
+    assert not script.is_running
+    later(hass, 61)
+    await hass.async_block_till_done()
+    assert not calls["light.turn_off"]

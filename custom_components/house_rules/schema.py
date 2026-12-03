@@ -205,6 +205,8 @@ PRESS_KEYS = ("toggle", "turn_on", "turn_off", "scene", "script", "actions", "ac
 def _press(value: Any) -> dict[str, Any]:
     if not any(key in (value or {}) for key in PRESS_KEYS):
         raise vol.Invalid("a press needs an action: " + ", ".join(PRESS_KEYS))
+    if "for" in value and "pause" not in value:
+        raise vol.Invalid("for goes with pause")
     return value
 
 
@@ -221,7 +223,7 @@ PRESS = vol.All(
             vol.Optional("ack"): vol.Any(cv.boolean, vol.All(cv.ensure_list, [rule_id])),
             # Pause these rules for `for` (1 h by default); a press while they are paused resumes them.
             vol.Optional("pause"): vol.All(cv.ensure_list, [rule_id]),
-            vol.Optional("for", default="01:00:00"): DURATION,
+            vol.Optional("for"): DURATION,
             # Start / end the nap of a room whose nap is an on/off entity (an input_boolean...).
             vol.Optional("nap"): cv.string,
         }
