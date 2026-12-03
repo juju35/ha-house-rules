@@ -32,6 +32,10 @@ The **Journal** shows which rule did it and why. A light already on before a rul
 
 The last valid configuration keeps running and a repair points to the faulty line. Fix the file (or the YAML tab); editing in the panel resumes on its own.
 
+## My button does nothing
+
+The press names must be exactly the ones the device sends: look at the button's `event` entity (attribute `event_type` after a press, the list in `event_types`) — or pick the button in the rule editor, which lists them. For a ZHA remote, listen to `zha_event` and watch its `command` in **Developer tools → Events**. The **Journal** shows each press, and *skipped* when a condition paused the rule. With a Zigbee2MQTT `action` sensor, the same press twice in a row is seen only if the sensor goes back to empty in between (Z2M's default); otherwise prefer the button's `event` entity. A `nap` press only works on a room whose nap is an `input_boolean` or a `switch`.
+
 ## I imported my automations, now what?
 
 They were turned off, not deleted: once the rules do the job, delete the automations yourself. If something is missing, turn the automation back on.

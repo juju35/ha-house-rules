@@ -186,4 +186,41 @@ lock: lock.front_door
 door: binary_sensor.front_door
 ```
 
+## A wall button: light, movie scene, silence the alerts
+
+> Type in the panel: **`button_press`**
+
+One press toggles the living room light, a double press starts the movie scene, a long press stops the alerts ringing or flashing. In the rule editor, pick the button: the presses it sends are listed, click one to add it. The names are your device's own (Shelly here).
+
+```yaml
+id: living_button
+type: button_press
+button: event.living_button
+presses:
+  single_push:
+    toggle: light.living_room
+  double_push:
+    scene: scene.movie
+  long_push:
+    ack: true
+```
+
+## A bedside button for the nap
+
+> Type in the panel: **`button_press`**
+
+A press starts or ends the bedroom's nap (its nap is an `input_boolean` in the Rooms tab); a long press pauses the hall's presence light for the evening, and a second long press brings it back. Here a Zigbee2MQTT remote, whose presses are `single` and `hold`.
+
+```yaml
+id: bedside_button
+type: button_press
+button: event.bedside_remote_action
+presses:
+  single:
+    nap: Bedroom
+  hold:
+    pause: hall_presence
+    for: "04:00:00"
+```
+
 Every option of every type: [the full reference](https://github.com/juju35/ha-house-rules#rule-types).
