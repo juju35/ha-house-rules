@@ -210,7 +210,7 @@ Rooms are used by `presence_light`, `vacuum_follow`, `vacuum_guard` and `cover_s
 | `climate` | Air conditioner: while it runs, `vacuum_guard` lets the robot clean with the window open |
 | `presence` | Presence/occupancy `binary_sensor`(s): someone is there while one is on |
 | `illuminance` | Light level sensor (for `dark_below`) |
-| `covers` | Shutters, blinds and curtains |
+| `covers` | Shutters, blinds and curtains (**Discover** adds the area's shutters, blinds, curtains, shades and windows, not its garage doors, gates or awnings) |
 | `naps` | Nap slots (`start`, `end`, optional `days`) and/or on/off entities (a nap while one is on) |
 | `area` | The Home Assistant area, used by **Discover** |
 | `aliases` | Other names of the room, case-insensitive (YAML only) |
@@ -242,7 +242,7 @@ rooms:
 | `conditions` | none | Home Assistant conditions, as in an automation: the rule acts only while they all hold |
 | `notify` / `quiet_notify` | from `settings` | Notification targets of this rule |
 | `message` | per type | Notification text; may be a template (`{{ rule }}`, `{{ detail }}` and the type's variables) |
-| `image` / `icon` / `url` | none / none / the panel | Notification picture (`/local/…`), icon (`mdi:…`, Android), page opened on tap |
+| `image` / `icon` / `url` | none / none / the panel | Notification picture (`/local/…`, sent as `image` for Android and `attachment` for iOS), icon (`mdi:…`, Android), page opened on tap |
 | `data` | none | Extra notification data, merged as is (e.g. `push: {sound: {volume: 0}}`) |
 
 Template variables: `sensor_flash` → `entity`, `level`; `leak_guard` → `sensors`; `vacuum_guard` → `room`, `openings`; `appliance_resume` → `entity`, `progress`, `attempt`.
@@ -270,7 +270,7 @@ Turns the entities back on `delay` after they go off. After `max_attempts` withi
 
 #### `auto_off` — turn off after a while
 
-Turns the entities off `duration` after they were turned on. Timers survive restarts; **+15 min** pushes the end back.
+Turns the entities off `duration` after they were turned on. Timers survive restarts; turned back on, an entity starts a new timer; **+15 min** pushes the end back.
 
 ```yaml
 - id: kettle
@@ -329,7 +329,7 @@ Plays a sound when the sensor turns on (from `off`, so a sensor coming back onli
 |---|---|---|
 | `trigger` | required | `entity_id`, `to` (`on`), `from` (`off`) |
 | `media_player` | required | The player |
-| `media` / `script` | — | What to play (`media-source://…`, URL), or a script to run instead |
+| `media` / `script` | — | What to play (`media-source://…`, URL), or a script to run instead (started without waiting) |
 | `volume` / `duration` | none / `00:00:20` | Volume (0–1) set for the sound, restored after `duration` |
 | `windows` | always | Time windows |
 
@@ -350,7 +350,7 @@ If the appliance's progress becomes unavailable (or its plug turns off) mid-prog
 | `switch` | required | The appliance's plug |
 | `progress` | — | Programme progress sensor (%) |
 | `delay` | `00:00:05` | Wait before powering back on |
-| `max_attempts` | `2` | Per programme |
+| `max_attempts` | `2` | Per programme (reset when the progress reaches 0 or 100 %) |
 | `power_on_at` | none | Also turn the plug on every day at this time |
 
 #### `cycle_done` — end of a cycle
@@ -377,7 +377,7 @@ Detects the end of a cycle by power (above `start_above`, then below `done_below
 
 #### `vacuum_follow` — lights follow the vacuum
 
-While the robot cleans, the lights of its current room turn on and those of the room it left turn off — unless they were already on, or another rule still needs them. At the dock, its lights go off.
+While the robot cleans, the lights of its current room turn on and those of the room it left turn off — unless they were already on, or another rule still needs them; between two rooms sharing a light, nothing changes. At the dock, its lights go off.
 
 ```yaml
 - id: vacuum_lights
@@ -392,7 +392,7 @@ While the robot cleans, the lights of its current room turn on and those of the 
 | `transition` | `10` | Seconds |
 | `dark_below` | none | Lux: only when the room is darker |
 | `off_at_dock` | `true` | Turn its lights off at the dock |
-| `on_dock` | none | Actions (as in a script) run when the robot is back after a run (YAML only) |
+| `on_dock` | none | Actions (as in a script) run when the robot is back after a run — not after a restart (YAML only) |
 
 #### `vacuum_guard` — back to base when the room is open
 
@@ -482,18 +482,19 @@ Closes the covers in the evening and opens them in the morning.
   outdoor_temperature: sensor.outdoor_temperature
 ```
 
-- **Evening**: at sunset (± offset), at a time or when it gets dark, whichever comes first — never before `close.not_before`.
+- **Evening**: at sunset (± offset), at a time or when it gets dark (from noon on), whichever comes first — never before `close.not_before`.
 - **Morning**: at sunrise (± offset) or at a time, whichever comes first — not before `not_before` (weekdays) / `not_before_weekend`.
 - **Wake-up** (`on_wake`, for bedrooms): opens when the room's presence turns off or a `wake` entity turns on, at `latest` otherwise.
 - **Held** while a `hold_while` entity is on or the room has its nap; kept closed all day on a hot morning (`hot_above`).
-- **Per cover**: its own pause switch (`switch.<rule>_routine_<cover>`), an optional `auto` entity it follows, its own positions. A cover moved by hand is left alone until the next evening or morning.
-- **Smart Comfort**: covers held closed by its solar protection aren't opened, and are closed again in the evening once it releases them (`smart_comfort: false` to ignore it).
-- Nothing is caught up the day a rule is added; after a pause or a restart, a missed event is run if still in time (opening until `latest`, noon by default).
+- **Per cover**: its own pause switch (`switch.<rule>_routine_<cover>`), an optional `auto` entity it follows, its own positions (set with `set_cover_position` when the cover supports it). A cover moved by hand (not by House Rules or Smart Comfort) is left alone until the next evening or morning.
+- **Smart Comfort** (2.5.0): a cover its solar protection holds closed is not opened in the morning, and is opened once Smart Comfort lets it go; a cover it was shading at closing time is closed again once it puts it back — the evening wins, once (opened by hand afterwards, it stays). Read from Smart Comfort's room sensors; `smart_comfort: false` ignores it.
+- Nothing is caught up the day a rule is added; after a pause or a restart, a missed event is run if still in time (opening until `latest`, noon by default; closing the same evening).
+- **Test** on the panel runs the next event now (conditions aside); **Cancel** stops an opening that waits.
 
 | Option | Default | Description |
 |---|---|---|
 | `room` / `covers` | — | A room (its covers, presence, light level, naps) and/or covers: entity ids or `{entity_id, auto, close_position, open_position}`; one is required |
-| `close` | at sunset | `sunset` (offset), `at`, `dark_below` + `illuminance`, `not_before`, `position` (`0`) |
+| `close` | at sunset | `sunset` (offset: `"00:15:00"`, `"-00:30:00"` or minutes), `at` (from 12:00), `dark_below` + `illuminance` (default: the room's), `not_before` (from 12:00), `position` (`0`) |
 | `open` | at sunrise | `sunrise` (offset), `at`, `not_before`, `not_before_weekend`, `position` (`100`), `on_wake`, `presence`, `wake`, `latest`. `close` or `open` is required |
 | `hold_while` | `[]` | Entities holding the opening while on |
 | `hot_above` / `outdoor_temperature` | none | °C above which covers stay closed, and the sensor or `weather` entity to read |
@@ -502,10 +503,10 @@ Closes the covers in the evening and opens them in the morning.
 
 ### YAML both ways
 
-- **Panel → file**: only the saved rule's block is rewritten (found by `id`), comments kept. The previous file is kept as `house_rules.yaml.bak`, the new one written atomically.
+- **Panel → file**: only the saved rule's block is rewritten (found by `id`, in the file it comes from), comments kept, `!secret` values left as they are unless changed. The previous file is kept as `house_rules.yaml.bak`, the new one written atomically.
 - **File → panel**: changes are picked up within 5 seconds (or with `house_rules.reload`); only the changed rules restart, the others keep their timers and alerts.
 - **Conflict**: a save over a file changed meanwhile is refused and both versions are shown.
-- **Invalid file**: the last valid configuration keeps running and a repair points to the line; an invalid rule alone is skipped.
+- **Invalid file**: the last valid configuration keeps running, a repair points to the line and editing in the panel is paused until the file is fixed; an invalid rule alone is skipped (repair listing it).
 - Runtime state (timers, attempts, snoozes, journal) is never written to the YAML.
 
 ### Global conditions
@@ -527,6 +528,18 @@ The rule's state shows why it is paused.
 - the labels `Rallumer Prise` / `keep on` (→ `keep_on`) and `Extinction automatique` / `auto off` (→ `auto_off`, durations from the `duree_*` labels);
 - automations of `automations.yaml` that look like a light alert, lights following the vacuum, a vacuum guard, an appliance resume, a lock after the door closed or a chime — with the rooms found in them;
 - the presence lights of [Smart Comfort](https://github.com/juju35/ha-smart-comfort): one `presence_light` per room, with its lights, sensors and naps. Remove `presence:` from Smart Comfort afterwards so only one acts.
+
+| Smart Comfort (`rooms[].presence`) | House Rules |
+|---|---|
+| `sensors`, `lux` | room `presence`, `illuminance` |
+| `lights` | rule `lights` (default: the room's) |
+| `max_lux` | `dark_below` |
+| `on_after` (seconds), `off_after` (minutes) | `on_after`, `off_delay` |
+| `transition`, `not_during_naps` | the same |
+| `slots` (`off_after` in minutes, `during_naps`) | `slots` (`off_delay`, `during_naps`) |
+| `rooms[].naps` | `rooms.<room>.naps` |
+
+Smart Comfort follows the brightness of the moment (adaptive lighting); House Rules uses the slot or rule `brightness`, else the light's own.
 
 Pick what to import: rules are added, rooms merged, and imported automations **turned off, never deleted**.
 
@@ -555,10 +568,10 @@ One device per rule, plus the House Rules device:
 | Entity | Description |
 |---|---|
 | `switch.<rule>_enabled` | Rule on/off (writes `enabled`) |
-| `sensor.<rule>_state` | `disabled`, `snoozed`, `idle`, `armed`, `active`, `alert`, `waiting`, `failed` — attributes: `detail`, `blocked_by`, `snoozed_until`, `last_run` and the type's own |
+| `sensor.<rule>_state` | `disabled`, `snoozed`, `idle`, `armed`, `active`, `alert`, `waiting`, `failed` — attributes: `rule_id`, `rule_type`, `detail`, `blocked_by`, `snoozed_until`, `last_run` and the type's own |
 | `button.<rule>_test` | Runs the rule's action once |
 | `switch.house_rules_vacation_mode` | Vacation mode |
-| `sensor.house_rules_active_alerts` | Rules in alert |
+| `sensor.house_rules_active_alerts` | Rules in alert (`house_rules_alerts` attribute: which) |
 | `sensor.house_rules_running_timers` | Running timers (`timers` attribute) |
 | `button.house_rules_acknowledge_alerts` | Ends every alert |
 
@@ -571,7 +584,7 @@ One device per rule, plus the House Rules device:
 | `house_rules.cancel` | `rule` | Stop what a rule is doing, or forget its failures |
 | `house_rules.acknowledge` | `rule` (optional) | End alerts (all without `rule`) |
 | `house_rules.extend_timer` | `entity_id`, `minutes` (15) | Move timer ends (negative: sooner) |
-| `house_rules.reload` | — | Reload `house_rules.yaml` |
+| `house_rules.reload` | — | Reload `house_rules.yaml`; returns the reloaded rules |
 | `house_rules.export_yaml` | — | Return the configuration as YAML |
 
 ### Events
