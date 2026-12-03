@@ -31,6 +31,8 @@ tag yet; `ci`/`docs`/`test`/`chore`/`refactor` merges publish nothing. Other bum
 for the next feat/fix, or run the Release workflow by hand (`gh workflow run release.yml`). The notes
 gather the CHANGELOG sections of every version since the previous tag.
 **Never create a tag by hand.**
+Each published release also republishes the user manual on GitHub Pages (the `pages` job of release.yml calls
+`pages.yml`); `gh workflow run pages.yml` republishes it without a release. Settings → Pages → Source: **GitHub Actions**.
 
 The `Version consistency` check (validate.yml) requires the **same version in every place**,
 or the release fails.
@@ -54,11 +56,34 @@ carries the new version, updated together in one commit:
 - **Brand logos**: right after the own logo, a centered `<p align="center">` row of the
   vendor logo(s) this integration targets
   (`images/*.png|svg`), each linking to the brand site where relevant.
+- Right under the logos: the **user manual** badge and the "New to House Rules?" tip linking to
+  https://juju35.github.io/ha-house-rules/ — keep them.
 - Keep image `width`/`height` bounded so it doesn't render oversized (HACS/Marketplace).
 - The README is consumed by the **homeassistant-projects** showcase site at build — keep its
   structure intact. Keep the **Marketplace** install section (badge/button, "Settings →
   Marketplace → Add from link", `/local/community/` resources) and the **Buy Me a Coffee**
   link; the public description must not mention the author's city.
+
+## Documentation — keep the README and the user manual in sync, in the same PR
+Two documents describe the integration, and **every change users can see updates both, in the PR that makes the
+change** (never left for later): a new or renamed option, rule type, default, state, action, event, entity, panel tab or
+button, card or card option, import source, or a changed behaviour.
+- **README.md** is the full reference (every option of every rule type, entities, actions, events). Keep its layout:
+  per rule type one sentence, an example, then its options table.
+- **docs/index.html** is the user manual, published on GitHub Pages (https://juju35.github.io/ha-house-rules/) and
+  linked at the top of the README: getting started, key ideas, recipes, panel and card tour, everyday use,
+  troubleshooting. Plain words, task first, no option tables — it links to the README for the reference.
+  - Hand-written static HTML, one file, in the look of the showcase site (its tokens and components, light/dark,
+    theme switch); icons from an inline MDI `<symbol>` sprite. No build step, no external script.
+  - A **recipe** is one rule as a YAML mapping (no leading `- `): users paste it into the panel's rule editor, which
+    takes one rule. One recipe per rule type at least; each `<details>` has an `id="r-<rule id>"`.
+  - New panel tab or card: add it to the tour with its light/dark captures (raw URLs of `screenshots/`). A new
+    question users ask, or a pitfall met in an issue: add it to Troubleshooting.
+- `tests/test_docs.py` checks both: every recipe and README rule example passes the rule schema (read with ruamel,
+  like the integration), every rule type has a recipe and a README section, the manual's links resolve and its
+  captures exist. Run `pytest tests/test_docs.py` after any doc or schema change.
+- Documentation-only changes are `docs:` — no bump, no CHANGELOG entry. The online manual follows the next release
+  (or `gh workflow run pages.yml`).
 
 ## Supported integrations
 This is a **standalone integration** (its own integration, panel and cards): it acts on any Home Assistant entity, not on top of a specific integration, so it has **no** `## Supported integrations` section.
