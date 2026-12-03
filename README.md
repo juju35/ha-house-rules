@@ -10,6 +10,11 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/custom_components/house_rules/brand/icon.png" alt="House Rules" width="120"></p>
 
+<p align="center"><a href="https://juju35.github.io/ha-house-rules/"><img src="https://img.shields.io/badge/User%20manual-Start%20here-4f46e5?style=for-the-badge&logo=bookstack&logoColor=white" alt="User manual — start here" height="36"></a></p>
+
+> [!TIP]
+> **New to House Rules?** The **[user manual](https://juju35.github.io/ha-house-rules/)** takes you from installation to your first rule in ten minutes, with ready-to-use recipes (keep a plug on, turn the kettle off, flash a light on an open door, lights following the vacuum…). This README is the full reference.
+
 Home Assistant integration for the **small reflexes of your home**, without writing one automation per reflex: keep a plug on, turn the kettle off after 5 minutes, flash a light while a door stays open, light the rooms the robot vacuum goes through, power an appliance back on after a power cut, remind you when the washing machine is done…
 
 Each reflex is a **rule**. Rules survive restarts (timers included), share the same conditions (quiet hours, nobody home, alarm armed, vacation, naps), never fight over a light, and log everything they do. They are managed from a **sidebar panel** or from **`/config/house_rules.yaml`** — both stay in sync — and shown on **Lovelace cards**.
