@@ -10,6 +10,7 @@ export const HR_FAMILY = {
   appliance: ['appliance_resume', 'cycle_done'],
   drop: ['leak_guard'],
   shutter: ['cover_schedule'],
+  remote: ['button_press'],
 };
 export const HR_SCENE_MAX = 4;
 export const HR_COLOR = { red: '#EF4444', amber: '#F59E0B', blue: '#3B82F6', green: '#16A34A', grey: '#9AA3B1' };
@@ -45,8 +46,11 @@ export function hrScene(rules, night) {
     // A window with its shutter: down (closed, grey/idle) or half up.
     shutter: (c, t) =>
       `<rect x="0" y="48" width="28" height="37" rx="2" fill="${fill}" stroke="${line}" stroke-width="1.5"/><rect x="2" y="50" width="24" height="${t === 'grey' ? 33 : 15}" fill="${c}" opacity=".85"/>${[0, 1, 2, 3].map((k) => `<line x1="2" x2="26" y1="${54 + k * (t === 'grey' ? 8 : 3.5)}" y2="${54 + k * (t === 'grey' ? 8 : 3.5)}" stroke="${fill}" stroke-width="1"/>`).join('')}`,
+    // A wall remote: two buttons, the top one lit in the family's colour.
+    remote: (c) =>
+      `<rect x="0" y="52" width="20" height="33" rx="5" fill="${fill}" stroke="${line}" stroke-width="1.5"/><rect x="4" y="57" width="12" height="10" rx="3" fill="${c}"/><rect x="4" y="70" width="12" height="10" rx="3" fill="none" stroke="${line}" stroke-width="1.2"/>`,
   };
-  const width = { plug: 26, lamp: 28, robot: 36, lock: 22, bell: 26, appliance: 30, drop: 24, shutter: 28 };
+  const width = { plug: 26, lamp: 28, robot: 36, lock: 22, bell: 26, appliance: 30, drop: 24, shutter: 28, remote: 20 };
   // At most HR_SCENE_MAX objects, so the scene never runs under the title: the most urgent families (red first, then
   // amber, blue, green, grey; ties in the usual order), drawn in the usual order so an object keeps its place.
   const families = Object.keys(HR_FAMILY);

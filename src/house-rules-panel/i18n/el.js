@@ -133,5 +133,8 @@ export default {
   "blocked.vacation": "σε παύση (διακοπές)",
   "blocked.away": "σε παύση (κανείς στο σπίτι)",
   "blocked.alarm": "σε παύση (ο συναγερμός είναι οπλισμένος)",
-  "blocked.nap": "σε παύση (μεσημεριανός ύπνος)"
+  "blocked.nap": "σε παύση (μεσημεριανός ύπνος)",
+  "button_entity": "Κουμπί (οντότητα event)",
+  "button_presses": "Πατήματα που στέλνει — κάντε κλικ για προσθήκη",
+  "button_none": "Καμία οντότητα event: γράψτε button: ή event: στο YAML"
 };

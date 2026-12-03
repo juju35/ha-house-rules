@@ -47,6 +47,7 @@ export default {
   "type.lock_guard": "Slēdzene un signalizācija",
   "type.leak_guard": "Ūdens noplūde",
   "type.cover_schedule": "Žalūziju rutīna",
+  "type.button_press": "Poga",
   "result.ok": "OK",
   "result.skipped": "Izlaists",
   "result.active": "Notiek",

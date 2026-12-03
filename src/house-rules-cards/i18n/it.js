@@ -47,6 +47,7 @@ export default {
   "type.lock_guard": "Serratura e allarme",
   "type.leak_guard": "Perdita d'acqua",
   "type.cover_schedule": "Routine delle tapparelle",
+  "type.button_press": "Pulsante",
   "result.ok": "OK",
   "result.skipped": "Saltata",
   "result.active": "In corso",

@@ -41,6 +41,7 @@ Each reflex is a **rule**. Rules survive restarts (timers included), share the s
 | [`lock_guard`](#lock_guard--lock-and-alarm) | Locks the door after it closes or when the alarm is armed |
 | [`leak_guard`](#leak_guard--water-leak) | On a water leak: cuts appliances, flashes lights, rings, notifies |
 | [`cover_schedule`](#cover_schedule--shutters-blinds-and-curtains) | Daily routine of shutters, blinds and curtains |
+| [`button_press`](#button_press--physical-buttons) | What each press of a physical button does: single, double, long… |
 
 And around the rules:
 
@@ -507,6 +508,35 @@ Closes the covers in the evening and opens them in the morning.
 | `not_during_naps` | `true` | No opening during the room's nap |
 | `smart_comfort` | `true` | Follow Smart Comfort's solar protection |
 
+#### `button_press` — physical buttons
+
+Runs actions on each press of a physical button — single, double, long press, as the device names them. One rule per button.
+
+```yaml
+- id: living_button
+  type: button_press
+  button: event.living_button      # an event entity (Hue, Shelly, Zigbee2MQTT, Matter…)
+  presses:
+    single_push:
+      toggle: light.living_room
+    double_push:
+      scene: scene.movie
+    long_push:
+      ack: true                    # stop the alerts running now
+```
+
+- **The button**: an `event` entity (its `event_type` is the press; the panel's editor lists the presses it sends, from its `event_types`), or any entity whose state is the press (a Zigbee2MQTT `action` sensor). For a remote without entity (ZHA, deCONZ), listen to a bus `event` instead: its `event_data` must match, and the press is its `press_field`.
+- **Press names** are the device's own (`single_push` / `double_push` / `long_push` on Shelly, `single` / `double` / `hold` on Zigbee2MQTT, `remote_button_double_press` on ZHA, `1002` on deCONZ…). A press the rule doesn't list does nothing.
+- **A press** runs, in this order: `toggle` / `turn_on` / `turn_off`, `scene`, `script`, `actions` (Home Assistant actions, with `press`, `button` and `rule` as variables), then House Rules' own actions: `ack` ends the alerts (all of them, or these rules'), `pause` pauses rules for `for` (a press while they are paused resumes them), `nap` starts / ends the nap of a room whose nap is an on/off entity.
+- A press is **your own action**: the rules treat what it switches like a hand switch (a light turned on by a button is turned off by `presence_light` once the room is empty).
+- Global conditions and `conditions` apply: a press while the rule is paused is logged as skipped. **Test** runs the first press.
+
+| Option | Default | Description |
+|---|---|---|
+| `button` | — | The button's `event` entity, or an entity whose state is the press |
+| `event` / `event_data` / `press_field` | — / `{}` / `command` | Or a bus event (`zha_event`, `deconz_event`…), the data it must carry, and the field holding the press. `button` or `event` is required |
+| `presses` | required | Press name → actions: `toggle` / `turn_on` / `turn_off` (entities), `scene`, `script`, `actions` (Home Assistant actions), `ack` (`true` or rule ids), `pause` (rule ids) + `for` (`01:00:00`), `nap` (a room) |
+
 ### YAML both ways
 
 - **Panel → file**: only the saved rule's block is rewritten (found by `id`, in the file it comes from), comments kept, `!secret` values left as they are unless changed. The previous file is kept as `house_rules.yaml.bak`, the new one written atomically.
@@ -595,7 +625,7 @@ One device per rule, plus the House Rules device:
 
 ### Events
 
-`house_rules_fired` on every run, with `rule`, `type`, `name`, `action` (`turned_on`, `turned_off`, `alert`, `escalation`, `cleared`, `chime`, `resumed`, `done`, `light_on`, `light_off`, `returned`, `locked`, `leak`…), `detail` and `result` (`ok`, `skipped`, `active`, `failed`).
+`house_rules_fired` on every run, with `rule`, `type`, `name`, `action` (`turned_on`, `turned_off`, `alert`, `escalation`, `cleared`, `chime`, `resumed`, `done`, `light_on`, `light_off`, `returned`, `locked`, `leak`, `pressed`…), `detail` and `result` (`ok`, `skipped`, `active`, `failed`).
 
 ### Diagnostics
 

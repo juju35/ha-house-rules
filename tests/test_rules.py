@@ -26,6 +26,8 @@ SERVICES = [
     ("switch", "turn_off"),
     ("homeassistant", "turn_on"),
     ("homeassistant", "turn_off"),
+    ("homeassistant", "toggle"),
+    ("scene", "turn_on"),
     ("light", "turn_on"),
     ("light", "turn_off"),
     ("lock", "lock"),
@@ -1133,3 +1135,155 @@ async def test_chime_skips_player_that_stays_unavailable(hass: HomeAssistant, ca
     await hass.async_block_till_done()
     assert not volume
     assert not play
+
+
+BUTTON = """
+rooms:
+  Bedroom: {naps: [input_boolean.bedroom_nap]}
+rules:
+  - id: hall
+    type: presence_light
+    room: Bedroom
+  - id: remote
+    type: button_press
+    button: event.remote
+    presses:
+      single_push: {toggle: light.living}
+      double_push: {scene: scene.movie, turn_off: switch.tv}
+      long_push: {pause: hall, for: "00:30:00"}
+      triple_push: {nap: Bedroom}
+"""
+
+
+def press(hass: HomeAssistant, entity: str, kind: str, ts: str) -> None:
+    hass.states.async_set(entity, ts, {"event_type": kind, "event_types": ["single_push", "double_push"]})
+
+
+async def test_button_press_event_entity(hass: HomeAssistant, calls):
+    hass.states.async_set("event.remote", "unknown")
+    hass.states.async_set("input_boolean.bedroom_nap", "off")
+    manager = await setup(hass, BUTTON)
+    # The first state after unknown (a restart restoring it) is not a press.
+    press(hass, "event.remote", "single_push", "2026-12-03T10:00:00")
+    await hass.async_block_till_done()
+    assert not calls["homeassistant.toggle"]
+    press(hass, "event.remote", "single_push", "2026-12-03T10:00:05")
+    await hass.async_block_till_done()
+    assert calls["homeassistant.toggle"][-1].data["entity_id"] == ["light.living"]
+    # The press is the user's: not a context of ours.
+    assert not manager.ours(calls["homeassistant.toggle"][-1].context)
+    press(hass, "event.remote", "double_push", "2026-12-03T10:00:09")
+    await hass.async_block_till_done()
+    assert calls["scene.turn_on"][-1].data["entity_id"] == "scene.movie"
+    assert calls["homeassistant.turn_off"][-1].data["entity_id"] == ["switch.tv"]
+    assert manager.rules["remote"].status()["attributes"]["last_press"] == "double_push"
+    # A press it does not know does nothing.
+    press(hass, "event.remote", "quadruple_push", "2026-12-03T10:00:12")
+    await hass.async_block_till_done()
+    assert manager.rules["remote"].status()["attributes"]["last_press"] == "double_push"
+
+
+async def test_button_press_pause_and_nap(hass: HomeAssistant, calls):
+    hass.states.async_set("event.remote", "2026-12-03T09:00:00", {"event_type": "single_push"})
+    hass.states.async_set("input_boolean.bedroom_nap", "off")
+    manager = await setup(hass, BUTTON)
+    press(hass, "event.remote", "long_push", "2026-12-03T10:00:00")
+    await hass.async_block_till_done()
+    until = manager.rules["hall"].snoozed_until
+    assert until and 1790 < until - dt_util.utcnow().timestamp() <= 1800
+    # Pressed again while paused: resumed.
+    press(hass, "event.remote", "long_push", "2026-12-03T10:00:05")
+    await hass.async_block_till_done()
+    assert manager.rules["hall"].snoozed_until is None
+    press(hass, "event.remote", "triple_push", "2026-12-03T10:00:09")
+    await hass.async_block_till_done()
+    assert calls["homeassistant.turn_on"][-1].data["entity_id"] == "input_boolean.bedroom_nap"
+
+
+async def test_button_press_bus_event_and_gates(hass: HomeAssistant, calls):
+    manager = await setup(
+        hass,
+        """
+settings: {quiet_hours: null}
+rules:
+  - id: zha_remote
+    type: button_press
+    event: zha_event
+    event_data: {device_ieee: "00:11"}
+    respect: [vacation]
+    presses:
+      remote_button_double_press: {turn_on: light.kitchen}
+""",
+    )
+    hass.bus.async_fire("zha_event", {"device_ieee": "99:99", "command": "remote_button_double_press"})
+    await hass.async_block_till_done()
+    assert not calls["homeassistant.turn_on"]
+    hass.bus.async_fire("zha_event", {"device_ieee": "00:11", "command": "remote_button_double_press"})
+    await hass.async_block_till_done()
+    assert calls["homeassistant.turn_on"][-1].data["entity_id"] == ["light.kitchen"]
+    await manager.async_set_vacation(True)
+    hass.bus.async_fire("zha_event", {"device_ieee": "00:11", "command": "remote_button_double_press"})
+    await hass.async_block_till_done()
+    assert len(calls["homeassistant.turn_on"]) == 1
+    assert manager.journal[-1]["result"] == "skipped"
+
+
+async def test_button_press_ack_and_actions(hass: HomeAssistant, calls):
+    hass.states.async_set("sensor.remote_action", "")
+    hass.states.async_set("binary_sensor.door", "off")
+    manager = await setup(
+        hass,
+        """
+rules:
+  - id: door
+    type: sensor_flash
+    trigger: {entity_id: binary_sensor.door}
+    lights: light.hall
+  - id: remote
+    type: button_press
+    button: sensor.remote_action
+    presses:
+      hold: {ack: true}
+      single:
+        actions:
+          - action: light.turn_on
+            target: {entity_id: light.desk}
+            data: {brightness_pct: 40}
+""",
+    )
+    hass.states.async_set("binary_sensor.door", "on")
+    await hass.async_block_till_done()
+    later(hass, 1)
+    await hass.async_block_till_done()
+    assert [a["id"] for a in manager.alerts()] == ["door"]
+    hass.states.async_set("sensor.remote_action", "hold")
+    await hass.async_block_till_done()
+    assert manager.alerts() == []
+    hass.states.async_set("sensor.remote_action", "")
+    hass.states.async_set("sensor.remote_action", "single")
+    await hass.async_block_till_done()
+    assert calls["light.turn_on"][-1].data == {"entity_id": ["light.desk"], "brightness_pct": 40}
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        {"id": "b", "type": "button_press", "presses": {"single": {"toggle": "light.a"}}},
+        {"id": "b", "type": "button_press", "button": "event.r", "event": "zha_event", "presses": {"x": {"ack": True}}},
+        {"id": "b", "type": "button_press", "button": "event.r", "presses": {"single": {}}},
+        {"id": "b", "type": "button_press", "button": "event.r", "presses": {}},
+    ],
+)
+def test_button_press_schema_rejects(rule):
+    from custom_components.house_rules.schema import validate_rule
+
+    with pytest.raises(vol.Invalid):
+        validate_rule(rule)
+
+
+def test_button_press_schema_press_names_are_text():
+    from custom_components.house_rules.schema import validate_rule
+
+    cfg = validate_rule({"id": "b", "type": "button_press", "event": "deconz_event", "presses": {1002: {"ack": True}}})
+    assert list(cfg["presses"]) == ["1002"]
+    assert cfg["press_field"] == "command"

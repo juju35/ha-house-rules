@@ -47,6 +47,7 @@ export default {
   "type.lock_guard": "Zámok a alarm",
   "type.leak_guard": "Únik vody",
   "type.cover_schedule": "Rutina roliet",
+  "type.button_press": "Tlačidlo",
   "result.ok": "OK",
   "result.skipped": "Preskočené",
   "result.active": "Prebieha",

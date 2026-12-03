@@ -133,5 +133,8 @@ export default {
   "blocked.vacation": "på pause (ferie)",
   "blocked.away": "på pause (ingen hjemme)",
   "blocked.alarm": "på pause (alarm tilkoblet)",
-  "blocked.nap": "sat på pause (lur)"
+  "blocked.nap": "sat på pause (lur)",
+  "button_entity": "Knap (event-entitet)",
+  "button_presses": "Tryk den sender — klik for at tilføje",
+  "button_none": "Ingen event-entitet: skriv button: eller event: i YAML"
 };

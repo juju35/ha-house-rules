@@ -47,6 +47,7 @@ export default {
   "type.lock_guard": "Schloss und Alarm",
   "type.leak_guard": "Wasserleck",
   "type.cover_schedule": "Rollladen-Routine",
+  "type.button_press": "Taster",
   "result.ok": "OK",
   "result.skipped": "Übersprungen",
   "result.active": "Läuft",

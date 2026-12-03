@@ -14,6 +14,7 @@ export const HRP_TYPES = [
   'lock_guard',
   'leak_guard',
   'cover_schedule',
+  'button_press',
 ];
 export const HRP_RESULT_TONE = { ok: 'green', skipped: 'grey', active: 'red', failed: 'red' };
 // Templates of a new rule, one per type (YAML, edited before saving).
@@ -37,4 +38,20 @@ export const HRP_TEMPLATES = {
     'id: kitchen_leak\ntype: leak_guard\nsensors: [binary_sensor.sink_leak]\ncut: [switch.dishwasher]\nlights: [light.hall]\n',
   cover_schedule:
     'id: living_covers\ntype: cover_schedule\nroom: Living room\nclose:\n  sunset: "00:15:00"\n  not_before: "19:00"\nopen:\n  sunrise: "00:10:00"\n  not_before: "07:00"\n  not_before_weekend: "09:00"\nhot_above: 24\noutdoor_temperature: sensor.outdoor_temperature\n',
+  button_press:
+    'id: living_button\ntype: button_press\nbutton: event.living_button\npresses:\n  single_push:\n    toggle: light.living_room\n  long_push:\n    ack: true\n',
 };
+
+// ---------- button_press editor helpers: small edits of the rule's YAML text ----------
+const hrpReEsc = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export const hrpHasPress = (text, press) => new RegExp(`^ {2}["']?${hrpReEsc(press)}["']?:`, 'm').test(text);
+export function hrpSetButton(text, entity) {
+  if (/^button:.*$/m.test(text)) return entity ? text.replace(/^button:.*$/m, `button: ${entity}`) : text.replace(/^button:.*\n?/m, '');
+  return entity ? text.replace(/^(type:.*\n)/m, `$1button: ${entity}\n`) : text;
+}
+export function hrpAddPress(text, press) {
+  if (hrpHasPress(text, press)) return text;
+  const entry = `  ${/^[\w-]+$/.test(press) ? press : JSON.stringify(press)}:\n    toggle: light.my_light\n`;
+  if (/^presses:\s*$/m.test(text)) return text.replace(/^(presses:\s*\n)/m, `$1${entry}`);
+  return `${text.replace(/\n*$/, '\n')}presses:\n${entry}`;
+}

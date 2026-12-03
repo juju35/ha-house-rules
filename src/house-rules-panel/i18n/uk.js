@@ -133,5 +133,8 @@ export default {
   "blocked.vacation": "призупинено (відпустка)",
   "blocked.away": "призупинено (нікого вдома)",
   "blocked.alarm": "призупинено (сигналізацію ввімкнено)",
-  "blocked.nap": "призупинено (денний сон)"
+  "blocked.nap": "призупинено (денний сон)",
+  "button_entity": "Кнопка (сутність event)",
+  "button_presses": "Натискання, які вона надсилає — клацніть, щоб додати",
+  "button_none": "Немає сутності event: вкажіть button: або event: у YAML"
 };

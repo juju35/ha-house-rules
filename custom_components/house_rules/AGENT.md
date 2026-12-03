@@ -2,7 +2,7 @@
 
 ## Purpose
 Home Assistant custom integration replacing reflex automations (plugs kept on / timed off, light alerts, lights
-following the vacuum, appliance resume, chimes, end of cycle, leak guard, presence lights, lock guard) with rules
+following the vacuum, appliance resume, chimes, end of cycle, leak guard, presence lights, lock guard, physical buttons) with rules
 that keep their state, share global conditions, arbitrate the lights and log what they do.
 
 ## Architecture
@@ -23,7 +23,8 @@ custom_components/house_rules/
 │   ├── appliances.py#   appliance_resume (progress -> unavailable < 100 %), cycle_done
 │   ├── rooms.py     #   vacuum_follow, vacuum_guard, presence_light (rooms table)
 │   ├── security.py  #   lock_guard
-│   └── covers.py    #   cover_schedule (sun/time/darkness, wake-up, holds, per-cover switches, Smart Comfort)
+│   ├── covers.py    #   cover_schedule (sun/time/darkness, wake-up, holds, per-cover switches, Smart Comfort)
+│   └── buttons.py   #   button_press (event entity / action sensor / bus event -> shortcuts, HA actions, ack/pause/nap)
 ├── importer.py      # proposals from labels and automations.yaml (heuristics)
 ├── websocket.py     # house_rules/subscribe (any user; config for admins), action, timer, rule/save|delete|yaml,
 │                    #   section/save, yaml/enable, reload, import/analyze|apply, vacation

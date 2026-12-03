@@ -133,5 +133,8 @@ export default {
   "blocked.vacation": "wstrzymana (urlop)",
   "blocked.away": "wstrzymana (nikogo w domu)",
   "blocked.alarm": "wstrzymana (alarm uzbrojony)",
-  "blocked.nap": "wstrzymane (drzemka)"
+  "blocked.nap": "wstrzymane (drzemka)",
+  "button_entity": "Przycisk (encja event)",
+  "button_presses": "Wysyłane naciśnięcia — kliknij, aby dodać",
+  "button_none": "Brak encji event: wpisz button: lub event: w YAML"
 };

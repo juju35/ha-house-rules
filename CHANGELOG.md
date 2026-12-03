@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.0 - 2026-12-03
+
+### Features
+- New rule type `button_press`: what each press of a physical button does (single, double, long… as the device names them). The button is an `event` entity, an action sensor, or a bus event (`zha_event`, `deconz_event`…) with its `event_data`.
+- A press runs shortcuts (`toggle`, `turn_on`, `turn_off`, `scene`, `script`), Home Assistant `actions`, and House Rules' own actions: `ack` (end the alerts), `pause` (pause rules for a while, a second press resumes them) and `nap` (start / end a room's nap).
+- Panel: the rule editor lists the button's presses (its `event_types`) to add them in one click; a remote joins the illustrated header.
+
 ## 1.9.2 - 2026-12-03
 
 ### Maintenance

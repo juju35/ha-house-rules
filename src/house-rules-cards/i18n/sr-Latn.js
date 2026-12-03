@@ -47,6 +47,7 @@ export default {
   "type.lock_guard": "Brava i alarm",
   "type.leak_guard": "Curenje vode",
   "type.cover_schedule": "Rutina roletni",
+  "type.button_press": "Taster",
   "result.ok": "OK",
   "result.skipped": "Preskočeno",
   "result.active": "U toku",

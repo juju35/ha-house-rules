@@ -47,6 +47,7 @@ export default {
   "type.lock_guard": "Брава и аларм",
   "type.leak_guard": "Цурење воде",
   "type.cover_schedule": "Рутина ролетни",
+  "type.button_press": "Тастер",
   "result.ok": "OK",
   "result.skipped": "Прескочено",
   "result.active": "У току",

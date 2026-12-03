@@ -12,6 +12,7 @@ from homeassistant.helpers import config_validation as cv
 from .const import (
     APPLIANCE_RESUME,
     AUTO_OFF,
+    BUTTON_PRESS,
     CONDITIONS,
     COVER_SCHEDULE,
     CYCLE_DONE,
@@ -197,6 +198,51 @@ COMMON = {
     vol.Optional("conditions"): cv.CONDITIONS_SCHEMA,
 }
 
+# What one press of a button does: shortcuts, Home Assistant actions and House Rules' own actions, run in this order.
+PRESS_KEYS = ("toggle", "turn_on", "turn_off", "scene", "script", "actions", "ack", "pause", "nap")
+
+
+def _press(value: Any) -> dict[str, Any]:
+    if not any(key in (value or {}) for key in PRESS_KEYS):
+        raise vol.Invalid("a press needs an action: " + ", ".join(PRESS_KEYS))
+    return value
+
+
+PRESS = vol.All(
+    vol.Schema(
+        {
+            vol.Optional("toggle"): ENTITIES,
+            vol.Optional("turn_on"): ENTITIES,
+            vol.Optional("turn_off"): ENTITIES,
+            vol.Optional("scene"): vol.All(cv.entity_id, cv.entity_domain("scene")),
+            vol.Optional("script"): vol.All(cv.entity_id, cv.entity_domain("script")),
+            vol.Optional("actions"): cv.SCRIPT_SCHEMA,
+            # Stop the alerts running now (flashing, chimes, escalations) - all of them, or these rules'.
+            vol.Optional("ack"): vol.Any(cv.boolean, vol.All(cv.ensure_list, [rule_id])),
+            # Pause these rules for `for` (1 h by default); a press while they are paused resumes them.
+            vol.Optional("pause"): vol.All(cv.ensure_list, [rule_id]),
+            vol.Optional("for", default="01:00:00"): DURATION,
+            # Start / end the nap of a room whose nap is an on/off entity (an input_boolean...).
+            vol.Optional("nap"): cv.string,
+        }
+    ),
+    _press,
+)
+
+
+def _presses(value: Any) -> dict[str, Any]:
+    """Press names as the device sends them (`double_push`, `1002`...): kept as text."""
+    if not isinstance(value, dict) or not value:
+        raise vol.Invalid("presses: at least one press")
+    return {str(name): PRESS(press) for name, press in value.items()}
+
+
+def _button_source(data: dict[str, Any]) -> dict[str, Any]:
+    if bool(data.get("button")) == bool(data.get("event")):
+        raise vol.Invalid("button or event is required (not both)")
+    return data
+
+
 TYPE_SCHEMAS: dict[str, vol.Schema] = {
     KEEP_ON: vol.All(
         vol.Schema(
@@ -356,6 +402,23 @@ TYPE_SCHEMAS: dict[str, vol.Schema] = {
             }
         ),
         _cover_schedule,
+    ),
+    BUTTON_PRESS: vol.All(
+        vol.Schema(
+            {
+                **COMMON,
+                # An event entity (its event_type is the press) or any entity whose state is the press (an action
+                # sensor)...
+                vol.Optional("button"): cv.entity_id,
+                # ... or an event of the bus (zha_event, deconz_event...): its `event_data` must match, the press is
+                # its `press_field`.
+                vol.Optional("event"): cv.string,
+                vol.Optional("event_data", default=dict): dict,
+                vol.Optional("press_field", default="command"): cv.string,
+                vol.Required("presses"): _presses,
+            }
+        ),
+        _button_source,
     ),
 }
 

@@ -47,6 +47,7 @@ export default {
   "type.lock_guard": "Zár és riasztó",
   "type.leak_guard": "Vízszivárgás",
   "type.cover_schedule": "Redőnyrutin",
+  "type.button_press": "Gomb",
   "result.ok": "OK",
   "result.skipped": "Kihagyva",
   "result.active": "Folyamatban",

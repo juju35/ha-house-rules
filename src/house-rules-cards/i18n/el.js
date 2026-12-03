@@ -47,6 +47,7 @@ export default {
   "type.lock_guard": "Κλειδαριά και συναγερμός",
   "type.leak_guard": "Διαρροή νερού",
   "type.cover_schedule": "Ρουτίνα ρολών",
+  "type.button_press": "Κουμπί",
   "result.ok": "OK",
   "result.skipped": "Παραλείφθηκε",
   "result.active": "Σε εξέλιξη",

@@ -133,5 +133,8 @@ export default {
   "blocked.vacation": "gepauzeerd (vakantie)",
   "blocked.away": "gepauzeerd (niemand thuis)",
   "blocked.alarm": "gepauzeerd (alarm ingeschakeld)",
-  "blocked.nap": "gepauzeerd (dutje)"
+  "blocked.nap": "gepauzeerd (dutje)",
+  "button_entity": "Knop (event-entiteit)",
+  "button_presses": "Drukken die hij stuurt — klik om toe te voegen",
+  "button_none": "Geen event-entiteit: schrijf button: of event: in de YAML"
 };

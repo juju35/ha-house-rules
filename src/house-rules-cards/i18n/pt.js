@@ -47,6 +47,7 @@ export default {
   "type.lock_guard": "Fechadura e alarme",
   "type.leak_guard": "Fuga de água",
   "type.cover_schedule": "Rotina dos estores",
+  "type.button_press": "Botão",
   "result.ok": "OK",
   "result.skipped": "Ignorada",
   "result.active": "Em curso",

@@ -30,6 +30,7 @@ PRESENCE_LIGHT: Final = "presence_light"
 LOCK_GUARD: Final = "lock_guard"
 LEAK_GUARD: Final = "leak_guard"
 COVER_SCHEDULE: Final = "cover_schedule"
+BUTTON_PRESS: Final = "button_press"
 
 RULE_TYPES: Final = (
     KEEP_ON,
@@ -44,6 +45,7 @@ RULE_TYPES: Final = (
     LOCK_GUARD,
     LEAK_GUARD,
     COVER_SCHEDULE,
+    BUTTON_PRESS,
 )
 
 # Global conditions a rule may respect.

@@ -47,6 +47,7 @@ export default {
   "type.lock_guard": "Slot en alarm",
   "type.leak_guard": "Waterlek",
   "type.cover_schedule": "Rolluikroutine",
+  "type.button_press": "Knop",
   "result.ok": "OK",
   "result.skipped": "Overgeslagen",
   "result.active": "Bezig",

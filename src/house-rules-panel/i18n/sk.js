@@ -133,5 +133,8 @@ export default {
   "blocked.vacation": "pozastavené (dovolenka)",
   "blocked.away": "pozastavené (nikto doma)",
   "blocked.alarm": "pozastavené (alarm aktívny)",
-  "blocked.nap": "pozastavené (spánok cez deň)"
+  "blocked.nap": "pozastavené (spánok cez deň)",
+  "button_entity": "Tlačidlo (entita event)",
+  "button_presses": "Odosielané stlačenia — kliknutím pridáte",
+  "button_none": "Žiadna entita event: zadajte button: alebo event: v YAML"
 };

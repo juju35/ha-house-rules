@@ -47,6 +47,7 @@ export default {
   "type.lock_guard": "Брава и аларма",
   "type.leak_guard": "Теч на вода",
   "type.cover_schedule": "Рутина на щорите",
+  "type.button_press": "Бутон",
   "result.ok": "OK",
   "result.skipped": "Пропуснато",
   "result.active": "В ход",

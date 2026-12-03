@@ -133,5 +133,8 @@ export default {
   "blocked.vacation": "pausiert (Urlaub)",
   "blocked.away": "pausiert (niemand zu Hause)",
   "blocked.alarm": "pausiert (Alarm scharf)",
-  "blocked.nap": "pausiert (Mittagsschlaf)"
+  "blocked.nap": "pausiert (Mittagsschlaf)",
+  "button_entity": "Taster (Event-Entität)",
+  "button_presses": "Gesendete Tastendrücke – zum Hinzufügen klicken",
+  "button_none": "Keine Event-Entität: button: oder event: im YAML angeben"
 };

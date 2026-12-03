@@ -133,5 +133,8 @@ export default {
   "blocked.vacation": "szünetel (szabadság)",
   "blocked.away": "szünetel (senki sincs otthon)",
   "blocked.alarm": "szünetel (riasztó élesítve)",
-  "blocked.nap": "szüneteltetve (délutáni alvás)"
+  "blocked.nap": "szüneteltetve (délutáni alvás)",
+  "button_entity": "Gomb (event entitás)",
+  "button_presses": "Küldött gombnyomások – kattintson a hozzáadáshoz",
+  "button_none": "Nincs event entitás: írja be a button: vagy event: kulcsot a YAML-be"
 };
