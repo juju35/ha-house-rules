@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.2 - 2026-12-03
+
+### Maintenance
+- A user manual, published on GitHub Pages (https://juju35.github.io/ha-house-rules/) and linked at the top of the README: getting started in five steps, key ideas, a recipe for every rule type, a tour of the panel and the cards, everyday use and troubleshooting.
+- README rewritten to be easier to follow (a table of the rule types, a quick start, one sentence, an example and the options for each type); the parts only useful on GitHub are hidden in the Marketplace.
+
 ## 1.9.1 - 2026-11-30
 
 ### Fixes
