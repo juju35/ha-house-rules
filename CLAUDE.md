@@ -70,20 +70,24 @@ change** (never left for later): a new or renamed option, rule type, default, st
 button, card or card option, import source, or a changed behaviour.
 - **README.md** is the full reference (every option of every rule type, entities, actions, events). Keep its layout:
   per rule type one sentence, an example, then its options table.
-- **docs/index.html** is the user manual, published on GitHub Pages (https://juju35.github.io/ha-house-rules/) and
-  linked at the top of the README: getting started, key ideas, recipes, panel and card tour, everyday use,
+- **docs/content/*.md** is the user manual, published on GitHub Pages (https://juju35.github.io/ha-house-rules/) and
+  linked at the top of the README: getting started, key ideas, recipes, panel and card tour, everyday use, words used,
   troubleshooting. Plain words, task first, no option tables — it links to the README for the reference.
-  - Hand-written static HTML, one file, in the look of the showcase site (its tokens and components, light/dark,
-    theme switch); icons from an inline MDI `<symbol>` sprite. No build step, no external script.
-  - A **recipe** is one rule as a YAML mapping (no leading `- `): users paste it into the panel's rule editor, which
-    takes one rule. One recipe per rule type at least; each `<details>` has an `id="r-<rule id>"`.
-  - New panel tab or card: add it to the tour with its light/dark captures (raw URLs of `screenshots/`). A new
-    question users ask, or a pitfall met in an issue: add it to Troubleshooting.
+  - Built with Astro (`cd docs && npm ci && npm run build`, into `docs/dist/`, not committed) by `pages.yml`, with the
+    layout shared by every ha-* user guide (`docs/src/`, shared: change only `docs/guide.config.mjs` and
+    `docs/content/` here; see `docs/README.md` for the front matter and the Markdown it understands).
+  - Each page opens with `> [!SUMMARY]` (in short), each feature gets a `> [!EXAMPLE]`; callouts `> [!TIP]` /
+    `> [!NOTE]` / `> [!WARNING]`; captures `![alt](shot:<name>|<width>)` (dark twin switched with the theme).
+  - A **recipe** (`recipes.md`) is one `## title`, the type, a sentence, then one rule as a ```` ```yaml ```` mapping
+    (no leading `- `): users paste it into the panel's rule editor, which takes one rule. One recipe per rule type
+    at least.
+  - New panel tab or card: add it to `panel.md` / `cards.md` with its capture. A new question users ask, or a pitfall
+    met in an issue: add it to `troubleshooting.md`.
 - `tests/test_docs.py` checks both: every recipe and README rule example passes the rule schema (read with ruamel,
-  like the integration), every rule type has a recipe and a README section, the manual's links resolve and its
-  captures exist. Run `pytest tests/test_docs.py` after any doc or schema change.
-- Documentation-only changes are `docs:` — no bump, no CHANGELOG entry. The online manual follows the next release
-  (or `gh workflow run pages.yml`).
+  like the integration), every rule type has a recipe and a README section, the manual's links between pages resolve
+  and its captures exist. Run `pytest tests/test_docs.py` after any doc or schema change.
+- Documentation-only changes are `docs:` — no bump, no CHANGELOG entry. The online manual is republished at each merge on
+  `main` that touches `docs/` and at each release (or `gh workflow run pages.yml`).
 
 ## Supported integrations
 This is a **standalone integration** (its own integration, panel and cards): it acts on any Home Assistant entity, not on top of a specific integration, so it has **no** `## Supported integrations` section.
