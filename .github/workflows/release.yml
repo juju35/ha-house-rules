@@ -40,6 +40,8 @@ jobs:
   release:
     needs: [lint, validate, hacs]
     runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.version.outputs.exists == 'false' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -84,3 +86,13 @@ jobs:
           files: house_rules.zip
           body_path: notes.md
           make_latest: true
+
+  # The user manual (docs/) is republished with each release, so the online manual matches it.
+  pages:
+    needs: release
+    if: ${{ needs.release.outputs.published == 'true' }}
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
