@@ -1,5 +1,6 @@
 # ha-house-rules
 
+<!-- ha-marketplace:exclude-start -->
 [![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
 [![HACS Validation](https://github.com/juju35/ha-house-rules/actions/workflows/hacs.yml/badge.svg)](https://github.com/juju35/ha-house-rules/actions/workflows/hacs.yml)
 [![Validate](https://github.com/juju35/ha-house-rules/actions/workflows/validate.yml/badge.svg)](https://github.com/juju35/ha-house-rules/actions/workflows/validate.yml)
@@ -7,6 +8,7 @@
 [![Release](https://img.shields.io/github/v/release/juju35/ha-house-rules)](https://github.com/juju35/ha-house-rules/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/juju35/ha-house-rules/blob/main/LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
+<!-- ha-marketplace:exclude-end -->
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/custom_components/house_rules/brand/icon.png" alt="House Rules" width="120"></p>
 
@@ -19,7 +21,9 @@ Home Assistant integration for the **small reflexes of your home**, without writ
 
 Each reflex is a **rule**. Rules survive restarts (timers included), share the same conditions (quiet hours, nobody home, alarm armed, vacation, naps), never fight over a light, and log everything they do. They are managed from a **sidebar panel** or from **`/config/house_rules.yaml`** — both stay in sync — and shown on **Lovelace cards**.
 
+<!-- ha-marketplace:exclude-start -->
 [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-house-rules&category=integration)
+<!-- ha-marketplace:exclude-end -->
 
 ## Features
 
@@ -108,6 +112,7 @@ The screenshots are generated with mock data by `scripts/screenshots.py`; the Sc
 - Home Assistant 2024.12 or newer
 - A notify action for the notifications (the [Companion app](https://companion.home-assistant.io/) for critical alerts)
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Via the Marketplace (recommended)
@@ -128,6 +133,7 @@ Or manually:
 ### Manual
 
 Copy `custom_components/house_rules/` to `/config/custom_components/house_rules/`, then restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
