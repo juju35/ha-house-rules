@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.1 - 2026-12-04
+
+- Turn a plug back on (`keep_on`): a plug given up on that stays on for a minute — turned on by hand, or back after a restart — leaves the `failed` state by itself. The repair names every plug still given up on (not only the last one) and goes with the last one. The rule no longer stays *failed* until **Cancel** while every plug is on; a plug that keeps cutting out still stays failed.
+- Turn a plug back on (`keep_on`): a plug given up on that stays on again for a minute, or `delay` if longer (turned on by hand, or back after a restart), leaves the `failed` state by itself — a plug that keeps cutting out stays failed, and the repair goes with the last one — the rule no longer stays *failed* until **Cancel** while every plug is on.
+
 ## 1.10.0 - 2026-12-03
 
 ### Features

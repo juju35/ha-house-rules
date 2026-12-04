@@ -16,6 +16,8 @@ from homeassistant.util import dt as dt_util
 from ..const import AUTO_OFF, DOMAIN, KEEP_ON, ST_ACTIVE, ST_ARMED, ST_FAILED, ST_IDLE, TICK
 from .base import UNAVAILABLE, Rule, changed
 
+RECOVER_AFTER = 60  # seconds an entity given up on stays on before it leaves the failures
+
 
 class KeepOn(Rule):
     """Turns the target entities back on when they go off (after `delay`), at most `max_attempts` per `window`."""
@@ -34,10 +36,44 @@ class KeepOn(Rule):
 
     async def _tick(self, _now: datetime) -> None:
         delay = self.cfg["delay"].total_seconds()
+        now = dt_util.utcnow().timestamp()
         for entity in self.targets():
             st = self.state(entity)
-            if st and st.state == "off" and dt_util.utcnow().timestamp() - st.last_changed.timestamp() >= delay:
+            if not st:
+                continue
+            since = now - st.last_changed.timestamp()
+            if st.state == "on" and since >= RECOVER_AFTER:
+                self._recovered(entity)
+            elif st.state == "off" and since >= delay:
                 await self._turn_on(entity)
+
+    def _recovered(self, entity: str) -> None:
+        """An entity given up on stayed on: it leaves the failures (the repair goes with the last one).
+
+        Only once it stays on (not at each flap), so a plug that keeps cutting out does not loop failed / recovered.
+        """
+        failed = self.data.get("failed", [])
+        if entity not in failed:
+            return
+        failed.remove(entity)
+        self.log("recovered", self.friendly(entity), "ok")
+        self._sync_issue()
+
+    def _sync_issue(self) -> None:
+        """The repair names the entities still given up on, and goes with the last one."""
+        failed = self._failed()
+        if not failed:
+            ir.async_delete_issue(self.hass, DOMAIN, f"keep_on_failed_{self.id}")
+        elif self.manager.settings.get("repairs", True):
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                f"keep_on_failed_{self.id}",
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="keep_on_failed",
+                translation_placeholders={"rule": self.name, "entity": ", ".join(map(self.friendly, failed))},
+            )
 
     async def _delayed(self, entity: str, _now: datetime) -> None:
         await self._check(entity)
@@ -65,16 +101,7 @@ class KeepOn(Rule):
         if len(attempts) >= self.cfg["max_attempts"]:
             self.data.setdefault("failed", []).append(entity)
             self.log("gave_up", f"{self.friendly(entity)}: {len(attempts)} attempts", "failed")
-            if self.manager.settings.get("repairs", True):
-                ir.async_create_issue(
-                    self.hass,
-                    DOMAIN,
-                    f"keep_on_failed_{self.id}",
-                    is_fixable=False,
-                    severity=ir.IssueSeverity.WARNING,
-                    translation_key="keep_on_failed",
-                    translation_placeholders={"rule": self.name, "entity": self.friendly(entity)},
-                )
+            self._sync_issue()
             return
         attempts.append(dt_util.utcnow().timestamp())
         domain = entity.split(".", 1)[0]

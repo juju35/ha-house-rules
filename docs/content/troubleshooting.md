@@ -18,7 +18,7 @@ The rule respects `quiet_hours`: during those hours it only notifies. Change the
 
 ## A rule is in the *failed* state
 
-It gave up after too many attempts (a plug that keeps cutting out, an appliance that won't restart) and created a repair. Fix the cause, then **Cancel** on the rule makes it try again.
+It gave up after too many attempts (a plug that keeps cutting out, an appliance that won't restart) and created a repair. Fix the cause, then **Cancel** on the rule makes it try again. For a plug rule, a plug that stays on again for a minute (turned on by hand, or back after a restart) leaves the *failed* state by itself.
 
 ## The vacuum's lights don't follow it
 
