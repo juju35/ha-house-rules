@@ -11,6 +11,7 @@ from unittest.mock import patch
 import pytest
 import voluptuous as vol
 from homeassistant.core import CoreState, HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -173,6 +174,50 @@ async def test_keep_on_failed_clears_on_tick(hass: HomeAssistant, calls):
     later(hass, 120)
     await hass.async_block_till_done()
     assert rule.status()["state"] == "armed"
+
+
+async def test_keep_on_failed_long_delay_recovers_after_a_minute(hass: HomeAssistant, calls):
+    """The minute on does not wait for a long `delay`."""
+    hass.states.async_set("switch.box", "on")
+    manager = await setup(hass, "rules:\n  - id: box\n    type: keep_on\n    entity_id: switch.box\n    delay: 3600\n")
+    rule = manager.rules["box"]
+    rule.data["failed"] = ["switch.box"]
+    later(hass, 75)
+    await hass.async_block_till_done()
+    assert rule.status()["state"] == "armed"
+
+
+async def test_keep_on_repair_names_the_failed_entities(hass: HomeAssistant, calls):
+    hass.states.async_set("switch.a", "on", {"friendly_name": "Plug A"})
+    hass.states.async_set("switch.b", "on", {"friendly_name": "Plug B"})
+    manager = await setup(
+        hass,
+        "rules:\n  - id: box\n    type: keep_on\n    entity_id: [switch.a, switch.b]\n"
+        "    delay: 1\n    max_attempts: 1\n",
+    )
+    rule = manager.rules["box"]
+    issues = ir.async_get(hass)
+    for entity in ("switch.a", "switch.b"):
+        for _ in range(2):
+            hass.states.async_set(entity, "on", hass.states.get(entity).attributes)
+            hass.states.async_set(entity, "off", hass.states.get(entity).attributes)
+            await hass.async_block_till_done()
+            later(hass, 2)
+            await hass.async_block_till_done()
+    issue = issues.async_get_issue(DOMAIN, "keep_on_failed_box")
+    assert issue.translation_placeholders["entity"] == "Plug A, Plug B"
+    hass.states.async_set("switch.a", "on", {"friendly_name": "Plug A"})
+    await hass.async_block_till_done()
+    later(hass, 75)
+    await hass.async_block_till_done()
+    assert rule.data["failed"] == ["switch.b"]
+    issue = issues.async_get_issue(DOMAIN, "keep_on_failed_box")
+    assert issue.translation_placeholders["entity"] == "Plug B"
+    hass.states.async_set("switch.b", "on", {"friendly_name": "Plug B"})
+    await hass.async_block_till_done()
+    later(hass, 75)
+    await hass.async_block_till_done()
+    assert issues.async_get_issue(DOMAIN, "keep_on_failed_box") is None
 
 
 async def test_auto_off_timer(hass: HomeAssistant, calls):

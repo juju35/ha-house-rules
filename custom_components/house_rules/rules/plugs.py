@@ -42,7 +42,7 @@ class KeepOn(Rule):
             if not st:
                 continue
             since = now - st.last_changed.timestamp()
-            if st.state == "on" and since >= max(delay, RECOVER_AFTER):
+            if st.state == "on" and since >= RECOVER_AFTER:
                 self._recovered(entity)
             elif st.state == "off" and since >= delay:
                 await self._turn_on(entity)
@@ -57,8 +57,23 @@ class KeepOn(Rule):
             return
         failed.remove(entity)
         self.log("recovered", self.friendly(entity), "ok")
+        self._sync_issue()
+
+    def _sync_issue(self) -> None:
+        """The repair names the entities still given up on, and goes with the last one."""
+        failed = self._failed()
         if not failed:
             ir.async_delete_issue(self.hass, DOMAIN, f"keep_on_failed_{self.id}")
+        elif self.manager.settings.get("repairs", True):
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                f"keep_on_failed_{self.id}",
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="keep_on_failed",
+                translation_placeholders={"rule": self.name, "entity": ", ".join(map(self.friendly, failed))},
+            )
 
     async def _delayed(self, entity: str, _now: datetime) -> None:
         await self._check(entity)
@@ -86,16 +101,7 @@ class KeepOn(Rule):
         if len(attempts) >= self.cfg["max_attempts"]:
             self.data.setdefault("failed", []).append(entity)
             self.log("gave_up", f"{self.friendly(entity)}: {len(attempts)} attempts", "failed")
-            if self.manager.settings.get("repairs", True):
-                ir.async_create_issue(
-                    self.hass,
-                    DOMAIN,
-                    f"keep_on_failed_{self.id}",
-                    is_fixable=False,
-                    severity=ir.IssueSeverity.WARNING,
-                    translation_key="keep_on_failed",
-                    translation_placeholders={"rule": self.name, "entity": self.friendly(entity)},
-                )
+            self._sync_issue()
             return
         attempts.append(dt_util.utcnow().timestamp())
         domain = entity.split(".", 1)[0]
