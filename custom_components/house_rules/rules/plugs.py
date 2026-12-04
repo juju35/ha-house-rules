@@ -16,6 +16,8 @@ from homeassistant.util import dt as dt_util
 from ..const import AUTO_OFF, DOMAIN, KEEP_ON, ST_ACTIVE, ST_ARMED, ST_FAILED, ST_IDLE, TICK
 from .base import UNAVAILABLE, Rule, changed
 
+RECOVER_AFTER = 60  # seconds an entity given up on stays on before it leaves the failures
+
 
 class KeepOn(Rule):
     """Turns the target entities back on when they go off (after `delay`), at most `max_attempts` per `window`."""
@@ -31,20 +33,25 @@ class KeepOn(Rule):
         _, new = changed(event)
         if new and new.state == "off":
             self.later(self.cfg["delay"].total_seconds(), partial(self._delayed, new.entity_id))
-        elif new and new.state == "on":
-            self._recovered(new.entity_id)
 
     async def _tick(self, _now: datetime) -> None:
         delay = self.cfg["delay"].total_seconds()
+        now = dt_util.utcnow().timestamp()
         for entity in self.targets():
             st = self.state(entity)
-            if st and st.state == "on":
+            if not st:
+                continue
+            since = now - st.last_changed.timestamp()
+            if st.state == "on" and since >= max(delay, RECOVER_AFTER):
                 self._recovered(entity)
-            elif st and st.state == "off" and dt_util.utcnow().timestamp() - st.last_changed.timestamp() >= delay:
+            elif st.state == "off" and since >= delay:
                 await self._turn_on(entity)
 
     def _recovered(self, entity: str) -> None:
-        """An entity given up on is on again: it leaves the failures (the repair goes with the last one)."""
+        """An entity given up on stayed on: it leaves the failures (the repair goes with the last one).
+
+        Only once it stays on (not at each flap), so a plug that keeps cutting out does not loop failed / recovered.
+        """
         failed = self.data.get("failed", [])
         if entity not in failed:
             return
