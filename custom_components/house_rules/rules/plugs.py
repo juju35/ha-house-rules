@@ -31,13 +31,27 @@ class KeepOn(Rule):
         _, new = changed(event)
         if new and new.state == "off":
             self.later(self.cfg["delay"].total_seconds(), partial(self._delayed, new.entity_id))
+        elif new and new.state == "on":
+            self._recovered(new.entity_id)
 
     async def _tick(self, _now: datetime) -> None:
         delay = self.cfg["delay"].total_seconds()
         for entity in self.targets():
             st = self.state(entity)
-            if st and st.state == "off" and dt_util.utcnow().timestamp() - st.last_changed.timestamp() >= delay:
+            if st and st.state == "on":
+                self._recovered(entity)
+            elif st and st.state == "off" and dt_util.utcnow().timestamp() - st.last_changed.timestamp() >= delay:
                 await self._turn_on(entity)
+
+    def _recovered(self, entity: str) -> None:
+        """An entity given up on is on again: it leaves the failures (the repair goes with the last one)."""
+        failed = self.data.get("failed", [])
+        if entity not in failed:
+            return
+        failed.remove(entity)
+        self.log("recovered", self.friendly(entity), "ok")
+        if not failed:
+            ir.async_delete_issue(self.hass, DOMAIN, f"keep_on_failed_{self.id}")
 
     async def _delayed(self, entity: str, _now: datetime) -> None:
         await self._check(entity)

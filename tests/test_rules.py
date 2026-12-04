@@ -116,6 +116,38 @@ async def test_keep_on_gives_up(hass: HomeAssistant, calls):
     assert manager.rules["box"].status()["state"] == "failed"
 
 
+async def test_keep_on_failed_clears_when_back_on(hass: HomeAssistant, calls):
+    hass.states.async_set("switch.box", "on")
+    manager = await setup(
+        hass, "rules:\n  - id: box\n    type: keep_on\n    entity_id: switch.box\n    delay: 1\n    max_attempts: 1\n"
+    )
+    rule = manager.rules["box"]
+    for _ in range(2):
+        hass.states.async_set("switch.box", "off")
+        await hass.async_block_till_done()
+        later(hass, 2)
+        await hass.async_block_till_done()
+        if rule.status()["state"] != "failed":
+            hass.states.async_set("switch.box", "on")
+            await hass.async_block_till_done()
+    assert rule.status()["state"] == "failed"
+    hass.states.async_set("switch.box", "on")
+    await hass.async_block_till_done()
+    assert rule.status()["state"] == "armed"
+    assert rule.data.get("failed") == []
+
+
+async def test_keep_on_failed_clears_on_tick(hass: HomeAssistant, calls):
+    """Restored on after a restart (no state change seen): the next tick clears the failure."""
+    hass.states.async_set("switch.box", "on")
+    manager = await setup(hass, "rules:\n  - id: box\n    type: keep_on\n    entity_id: switch.box\n")
+    rule = manager.rules["box"]
+    rule.data["failed"] = ["switch.box"]
+    later(hass, 120)
+    await hass.async_block_till_done()
+    assert rule.status()["state"] == "armed"
+
+
 async def test_auto_off_timer(hass: HomeAssistant, calls):
     hass.states.async_set("switch.kettle", "off")
     manager = await setup(

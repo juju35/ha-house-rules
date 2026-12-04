@@ -260,7 +260,7 @@ Template variables: `sensor_flash` → `entity`, `level`; `leak_guard` → `sens
 
 #### `keep_on` — keep entities on
 
-Turns the entities back on `delay` after they go off. After `max_attempts` within `window`, the rule gives up on that entity (state `failed`, repair); **Cancel** makes it try again. An entity cut by `leak_guard` stays off.
+Turns the entities back on `delay` after they go off. After `max_attempts` within `window`, the rule gives up on that entity (state `failed`, repair); **Cancel** makes it try again, and an entity that is on again leaves the failures by itself (the repair goes with the last one). An entity cut by `leak_guard` stays off.
 
 ```yaml
 - id: fridge_plug
@@ -626,7 +626,7 @@ One device per rule, plus the House Rules device:
 
 ### Events
 
-`house_rules_fired` on every run, with `rule`, `type`, `name`, `action` (`turned_on`, `turned_off`, `alert`, `escalation`, `cleared`, `chime`, `resumed`, `done`, `light_on`, `light_off`, `returned`, `locked`, `leak`, `pressed`…), `detail` and `result` (`ok`, `skipped`, `active`, `failed`).
+`house_rules_fired` on every run, with `rule`, `type`, `name`, `action` (`turned_on`, `turned_off`, `alert`, `escalation`, `cleared`, `chime`, `resumed`, `recovered`, `done`, `light_on`, `light_off`, `returned`, `locked`, `leak`, `pressed`…), `detail` and `result` (`ok`, `skipped`, `active`, `failed`).
 
 ### Diagnostics
 
