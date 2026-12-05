@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.11.2 - 2026-12-05
+
+### Fixes
+- `load_shedding`: a load that fails to turn off no longer blocks the shedding — it is left alone for a minute while the next load is cut; a load that fails to turn back on stays cut (and blocked) and is tried again a minute later instead of being left off and forgotten.
+- `load_shedding`: **Fix it** or **Cancel** while `during` matches (a red day) leaves the restored loads on until `during` ends, instead of shedding them again and notifying a few seconds later.
+- Dry run: the Activity tab's **Turn off** and **+15 min**, buttons and rings now run in dry run too (a plug was really cut); what a rule in dry run would have done stays on paper and is dropped when the dry run ends, so leaving it on a red day sheds for real, and putting a rule into dry run first gives back the loads it shed.
+- Dry run: a flashing alert writes one journal entry instead of two a second.
+- `presence_sim`: the lights it turned on are remembered across a restart, and still turned off at the end of their period.
+- Notification buttons: a button acts only if the rule's notifications carry it and its alert is still on; **Snooze** and **Fix it** need an administrator (as on the panel), and `departure_check`'s **Fix it** does nothing once someone is home.
+- `standby_cut`: a power sensor in kW is converted to W (2 kW is no longer read as 2 W and cut while running).
+- `auto_off`: the energy saved counts its `power_entity` once, not once per target turned off.
+
 ## 1.11.1 - 2026-12-05
 
 ### Fixes

@@ -260,7 +260,7 @@ rooms:
 | `enabled` | `true` | `false` pauses the rule (the rule's switch writes it) |
 | `respect` | `[]` | [Global conditions](#global-conditions) to respect: `quiet_hours`, `away`, `alarm`, `vacation`, `nap`, `calendar` |
 | `conditions` | none | Home Assistant conditions, as in an automation: the rule acts only while they all hold |
-| `dry_run` | `false` | The rule does nothing: it logs what it would do in the journal (result `dry`), and its statistics don't count it. **Test** runs in dry run too |
+| `dry_run` | `false` | The rule does nothing: it logs what it would do in the journal (result `dry`), and its statistics don't count it. **Test** and the Activity tab's buttons run in dry run too. What it would have done (a load shed, a plug cut) stays on paper and is forgotten when the dry run ends; switched into dry run, it first gives back what it holds (`load_shedding` turns its cut loads back on) |
 | `notify_actions` | `true` | `false`: no buttons on this rule's notifications |
 | `notify` / `quiet_notify` | from `settings` | Notification targets of this rule |
 | `message` | per type | Notification text; may be a template (`{{ rule }}`, `{{ detail }}` and the type's variables) |
@@ -575,7 +575,7 @@ Turns a plug off once it draws less than `below` watts for `for` (a TV, a games 
 | Option | Default | Description |
 |---|---|---|
 | `plugs` | required | `entity_id` (the plug) and `power` (its power sensor, W), optionally its own `below` |
-| `below` | `5` | Watts under which a plug is in standby |
+| `below` | `5` | Watts under which a plug is in standby (a sensor in kW is converted) |
 | `for` | `00:15:00` | How long in standby before it is turned off |
 | `turn_on_at` | none | Time of day the plugs it turned off are turned back on |
 | `on_arrival` | `false` | Turn them back on when someone comes home |
@@ -584,7 +584,7 @@ The energy a plug drew in standby counts as saved until it is back on (at most 2
 
 #### `load_shedding` — too much power at once
 
-Above `max_power` for `shed_after`, the next load of the list is turned off (and the next one `shed_after` later, while it is still too much); once the house draws less than `restore_below` for `restore_after`, the last load cut is turned back on, then the one before. While `during` matches (a red Tempo day, a peak tariff…), every load is shed. A load already off is left alone and never turned on; one turned back on by someone else is no longer the rule's (while `during` matches, it is left on until `during` ends). `keep_on` doesn't turn a shed load back on. The start of a shedding is notified, with a button that restores everything.
+Above `max_power` for `shed_after`, the next load of the list is turned off (and the next one `shed_after` later, while it is still too much); once the house draws less than `restore_below` for `restore_after`, the last load cut is turned back on, then the one before. While `during` matches (a red Tempo day, a peak tariff…), every load is shed. A load already off is left alone and never turned on; one turned back on by someone else is no longer the rule's (while `during` matches, it is left on until `during` ends, as are the loads restored by **Cancel** or **Fix it**). A load that fails to turn off is left alone for a minute while the next one is cut; one that fails to turn back on stays cut and is tried again a minute later. `keep_on` doesn't turn a shed load back on. The start of a shedding is notified, with a button that restores everything.
 
 ```yaml
 - id: load_shedding
@@ -739,13 +739,13 @@ The rule's state shows why it is paused.
 
 ### Notification buttons
 
-Alert notifications carry buttons on the Companion app: **Acknowledge** and **Snooze 15 min** (acknowledge, then pause the rule) on `sensor_flash` and `cold_guard`; **Acknowledge** on `leak_guard` (stops the flashing; the appliances stay cut while it is wet) and `cycle_done` (no more reminders); **Fix it** and **Acknowledge** on `departure_check` (the check runs when the house becomes empty, not when someone already away moves between zones); **Fix it** (restore every load) on `load_shedding`. Their titles follow Home Assistant's language. `settings.notify_actions: false` removes them everywhere, a rule's `notify_actions: false` from that rule.
+Alert notifications carry buttons on the Companion app: **Acknowledge** and **Snooze 15 min** (acknowledge, then pause the rule) on `sensor_flash` and `cold_guard`; **Acknowledge** on `leak_guard` (stops the flashing; the appliances stay cut while it is wet) and `cycle_done` (no more reminders); **Fix it** and **Acknowledge** on `departure_check` (the check runs when the house becomes empty, not when someone already away moves between zones); **Fix it** (restore every load) on `load_shedding`. Their titles follow Home Assistant's language. A button works only while its alert is still on (a late tap does nothing, and **Fix it** of `departure_check` does nothing once someone is home); **Acknowledge** is anyone's, while **Snooze** and **Fix it** need the phone's Companion app to be signed in with an administrator, as on the panel — a refused tap is journaled as `skipped`. `settings.notify_actions: false` removes them everywhere, a rule's `notify_actions: false` from that rule.
 
 The buttons send `house_rules:<ack|snooze|fix>:<rule id>` as the `mobile_app_notification_action` event's `action`: an automation can react to them too.
 
 ### Statistics
 
-Each rule counts what it did (journal entries that are actions — not tests, skips or dry runs), shown on its row in the Rules tab and as the `actions` and `energy_saved` attributes of its state sensor. `standby_cut` and `auto_off` (with `power_entity`) also count the energy a plug would have drawn: what it drew when cut, until it is back on, at most 24 h per cut — an estimate. `sensor.house_rules_energy_saved` (kWh, total increasing) adds it all up and can go on the Energy dashboard; the Journal tab shows both totals.
+Each rule counts what it did (journal entries that are actions — not tests, skips or dry runs), shown on its row in the Rules tab and as the `actions` and `energy_saved` attributes of its state sensor. `standby_cut` and `auto_off` (with `power_entity`) also count the energy a plug would have drawn: what it drew when cut, until it is back on, at most 24 h per cut — an estimate (`auto_off` counts its one `power_entity` once, not once per target). `sensor.house_rules_energy_saved` (kWh, total increasing) adds it all up and can go on the Energy dashboard; the Journal tab shows both totals.
 
 ### Notify Hub
 

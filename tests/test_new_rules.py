@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import pytest
 import voluptuous as vol
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Context, HomeAssistant
 from pytest_homeassistant_custom_component.common import async_mock_service
 
 from custom_components.house_rules.schema import validate_config, validate_rule
@@ -324,7 +324,7 @@ rules:
 """
 
 
-async def test_departure_check_lists_and_fixes(hass: HomeAssistant, calls):
+async def test_departure_check_lists_and_fixes(hass: HomeAssistant, calls, hass_admin_user):
     for entity, state in (
         ("person.a", "home"),
         ("person.b", "not_home"),
@@ -345,7 +345,8 @@ async def test_departure_check_lists_and_fixes(hass: HomeAssistant, calls):
     assert sent["message"] == "Iron, Window, Front"
     assert sent["data"]["actions"][0]["action"] == "house_rules:fix:leaving"
     # The phone's "fix" button.
-    hass.bus.async_fire("mobile_app_notification_action", {"action": "house_rules:fix:leaving"})
+    admin = Context(user_id=hass_admin_user.id)
+    hass.bus.async_fire("mobile_app_notification_action", {"action": "house_rules:fix:leaving"}, context=admin)
     await hass.async_block_till_done()
     assert entities(calls["homeassistant.turn_off"]) == ["switch.iron"]
     assert entities(calls["lock.lock"]) == ["lock.front"]
@@ -480,14 +481,15 @@ rules:
 
 
 # ---------- notification buttons ----------
-async def test_notification_buttons_ack_snooze_and_setting(hass: HomeAssistant, calls):
+async def test_notification_buttons_ack_snooze_and_setting(hass: HomeAssistant, calls, hass_admin_user):
     hass.states.async_set("sensor.freezer", "-20")
     manager = await start(hass, COLD, calls)
     rule = manager.rules["freezer"]
     hass.states.async_set("sensor.freezer", "0")
     await tick(hass, 620)
     assert rule.current_state() == "alert"
-    hass.bus.async_fire("mobile_app_notification_action", {"action": "house_rules:snooze:freezer"})
+    admin = Context(user_id=hass_admin_user.id)
+    hass.bus.async_fire("mobile_app_notification_action", {"action": "house_rules:snooze:freezer"}, context=admin)
     hass.bus.async_fire("mobile_app_notification_action", {"action": "other:thing"})
     hass.bus.async_fire("mobile_app_notification_action", {"action": "house_rules:ack:gone"})
     await hass.async_block_till_done()
@@ -664,7 +666,7 @@ async def test_load_shedding_during_leaves_a_load_taken_back(hass: HomeAssistant
     assert entities(calls["homeassistant.turn_off"]) == ["switch.water_heater", "climate.office"]
     hass.states.async_set("sensor.tempo", "blue")
     await tick(hass, 6)
-    assert manager.rules["shed"].kept == set()
+    assert manager.rules["shed"]._kept() == []
 
 
 # ---------- coverage of the main paths ----------

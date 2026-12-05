@@ -26,7 +26,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.template import Template
 from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN, RESULT_DRY, SAVING_CAP, ST_ARMED, ST_DISABLED, ST_SNOOZED
+from ..const import DOMAIN, RESULT_DRY, SAVING_CAP, ST_ALERT, ST_ARMED, ST_DISABLED, ST_SNOOZED
 
 if TYPE_CHECKING:
     from ..manager import HouseRules
@@ -34,6 +34,8 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 UNAVAILABLE = ("unavailable", "unknown")
+# Key of a rule's persisted state holding its dry-run state (see Rule.data).
+DRY_DATA = "dry_run_state"
 
 # The rule in dry run whose code runs now: the manager logs its service calls instead of making them. Set by the
 # rule's listeners, timers and entry points (see Rule._scope); copied into the tasks they start.
@@ -56,6 +58,8 @@ NOT_COUNTED = (
     "notify_fix",
 )
 # The rule's own entry points, run in its dry-run scope (async_stop too: what it puts back on stop is not done).
+# Every method the panel, the services or a notification button call goes here, or it would really act in dry run
+# (the Activity tab's "Turn off" and "+15 min", a button pressed, a ring).
 ENTRY_POINTS = (
     "async_start",
     "async_stop",
@@ -64,6 +68,10 @@ ENTRY_POINTS = (
     "async_cancel",
     "async_acknowledge",
     "async_fix",
+    "async_turn_off",
+    "extend",
+    "async_press",
+    "async_ring",
 )
 
 
@@ -87,14 +95,29 @@ class Rule:
         self.detail = ""
         self._conditions: Callable[[Any], bool] | None = None
         self.dry_run: bool = bool(cfg.get("dry_run"))
+        # A dry run starts from a blank page, and its page goes when it ends.
+        if self.dry_run:
+            self.shared[DRY_DATA] = {}
+        else:
+            self.shared.pop(DRY_DATA, None)
         if self.dry_run:
             for name in ENTRY_POINTS:
-                setattr(self, name, self._scope(getattr(self, name)))
+                if hasattr(self, name):
+                    setattr(self, name, self._scope(getattr(self, name)))
 
     # ---------- persistent per-rule state ----------
     @property
-    def data(self) -> dict[str, Any]:
+    def shared(self) -> dict[str, Any]:
+        """What the rule keeps whatever its mode: statistics, snooze, energy savings."""
         return self.manager.state.setdefault(self.id, {})
+
+    @property
+    def data(self) -> dict[str, Any]:
+        """The rule's working state (what it cut, its timers...). In dry run, a state of its own on paper: what it
+        would have done never mixes with what it really did, and is dropped when the dry run ends."""
+        if self.dry_run:
+            return self.shared.setdefault(DRY_DATA, {})
+        return self.shared
 
     @property
     def enabled(self) -> bool:
@@ -102,16 +125,16 @@ class Rule:
 
     @property
     def snoozed_until(self) -> float | None:
-        until = self.data.get("snoozed_until")
+        until = self.shared.get("snoozed_until")
         if until and until > dt_util.utcnow().timestamp():
             return until
         return None
 
     def snooze(self, seconds: float | None) -> None:
         if seconds:
-            self.data["snoozed_until"] = dt_util.utcnow().timestamp() + seconds
+            self.shared["snoozed_until"] = dt_util.utcnow().timestamp() + seconds
         else:
-            self.data.pop("snoozed_until", None)
+            self.shared.pop("snoozed_until", None)
         self.manager.save()
         self.manager.update()
 
@@ -287,7 +310,7 @@ class Rule:
     # ---------- statistics ----------
     def stats(self) -> dict[str, Any]:
         """How many times the rule acted, and the energy it kept from being used (kWh, an estimate), since `since`."""
-        stats = self.data.setdefault("stats", {})
+        stats = self.shared.setdefault("stats", {})
         stats.setdefault("count", 0)
         stats.setdefault("kwh", 0.0)
         stats.setdefault("since", dt_util.utcnow().timestamp())
@@ -297,11 +320,11 @@ class Rule:
         """`entity` was cut while drawing `watts`: the energy it does not use from now on counts as saved."""
         if watts is None or watts <= 0 or self.dry_run:
             return
-        self.data.setdefault("savings", {})[entity] = {"ts": dt_util.utcnow().timestamp(), "watts": watts}
+        self.shared.setdefault("savings", {})[entity] = {"ts": dt_util.utcnow().timestamp(), "watts": watts}
 
     def saving_end(self, entity: str, now: float | None = None) -> None:
         """`entity` is back on (or the cut lasted SAVING_CAP): what it did not use goes to the statistics."""
-        cut = self.data.get("savings", {}).pop(entity, None)
+        cut = self.shared.get("savings", {}).pop(entity, None)
         if not cut:
             return
         now = now or dt_util.utcnow().timestamp()
@@ -313,7 +336,7 @@ class Rule:
     def savings_tick(self) -> None:
         """Close the cuts that reached SAVING_CAP, and those whose entity is back on."""
         now = dt_util.utcnow().timestamp()
-        for entity, cut in list(self.data.get("savings", {}).items()):
+        for entity, cut in list(self.shared.get("savings", {}).items()):
             if now - cut["ts"] >= SAVING_CAP or self.value(entity) == "on":
                 self.saving_end(entity, now)
 
@@ -324,13 +347,25 @@ class Rule:
     # Buttons of the rule's notifications (Companion app), when the settings' and the rule's notify_actions allow.
     notify_buttons: tuple[str, ...] = ()
 
+    def buttons(self) -> tuple[str, ...]:
+        """The buttons the rule's notifications carry (none when the rule's notify_actions is off)."""
+        return self.notify_buttons if self.cfg.get("notify_actions", True) else ()
+
+    def alert_active(self) -> bool:
+        """A notification of the rule still calls for an answer: its buttons do nothing otherwise (a late tap)."""
+        return self.current_state() == ST_ALERT
+
+    def can_fix(self) -> bool:
+        """The notification's "fix" may run now (departure_check: only while the house is still empty)."""
+        return True
+
     async def notify(
         self, title: str | None, message: str, critical: bool = False, *, image: str | None = None, **variables: Any
     ) -> bool:
         """Notify with the rule's target, picture (or `image`), icon and link; `message` may be a template."""
         message = self.render(message, variables)
         quiet = self.cfg.get("quiet_notify") if self.manager.quiet() else None
-        buttons = self.notify_buttons if self.cfg.get("notify_actions", True) else ()
+        buttons = self.buttons()
         return await self.manager.notify(
             quiet or self.cfg.get("notify"),
             title or self.name,
@@ -405,7 +440,7 @@ class Rule:
             "detail": self.detail,
             "blocked": self.manager.blocked_by(self.respect),
             "snoozed_until": self.snoozed_until,
-            "last_run": self.last_run or self.data.get("last_run"),
+            "last_run": self.last_run or self.shared.get("last_run"),
             "dry_run": self.dry_run,
             "stats": dict(self.stats()),
             "attributes": self.attributes(),

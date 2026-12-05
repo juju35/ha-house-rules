@@ -36,7 +36,7 @@ The **calendar** condition reads the calendars chosen in Settings: while one of 
 
 ## Try a rule without risk
 
-Add `dry_run: true` to a rule: it does nothing, but the **Journal** shows what it would have done, marked *Dry run*. Once you're happy, remove the line.
+Add `dry_run: true` to a rule: it does nothing, but the **Journal** shows what it would have done, marked *Dry run*. Once you're happy, remove the line: the rule starts afresh and acts for real (what it would have done is forgotten). A rule put in dry run first gives back what it holds, such as the loads it shed.
 
 > [!EXAMPLE]
 > You just imported your automations. Set the new load-shedding rule in dry run for a few days: the Journal shows when it would have cut the water heater, and nothing is cut.

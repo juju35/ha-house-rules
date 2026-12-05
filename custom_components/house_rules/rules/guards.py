@@ -129,6 +129,9 @@ class ColdGuard(Rule):
         self.reason, self.level, self.acknowledged, self.detail = None, 0, False, ""
         self.manager.update()
 
+    def alert_active(self) -> bool:
+        return self.reason is not None
+
     async def async_acknowledge(self) -> None:
         """Stop the light, the sound and the escalation; the rule alerts again only once it is back to normal."""
         if self.reason is None:

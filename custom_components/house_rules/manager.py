@@ -226,6 +226,10 @@ class HouseRules:
             if unchanged and (not current.depends_on_rooms or current.rooms_snapshot == self.rooms):
                 continue
             if current is not None:
+                if cfg.get("dry_run") and not current.dry_run:
+                    # Into dry run, the rule no longer acts: it gives back what it holds for real (load_shedding's
+                    # cut loads), as when it is deleted, rather than leave it off with nothing to restore it.
+                    await current.async_removed()
                 await current.async_stop()
             rule = build_rule(self, cfg, raw_by_id.get(rid, cfg))
             self.rules[rid] = rule
@@ -484,13 +488,28 @@ class HouseRules:
         ]
 
     async def _on_notify_action(self, event: Event) -> None:
-        """A button of one of our notifications was pressed on a phone."""
+        """A button of one of our notifications was pressed on a phone.
+
+        Only a button the rule's notifications carry, while its alert is still on. Acknowledge is anyone's (as on
+        the panel); Snooze and Fix it pause the rule or act on the house, so they take an administrator (the user
+        the Companion app is signed in with), as the panel's snooze and cancel do."""
         action = str(event.data.get("action") or "")
         if not action.startswith(NOTIFY_ACTION_PREFIX):
             return
         kind, _, rid = action.removeprefix(NOTIFY_ACTION_PREFIX).partition(":")
         rule = self.rules.get(rid)
-        if rule is None or kind not in NOTIFY_ACTIONS:
+        if rule is None or kind not in NOTIFY_ACTIONS or kind not in rule.buttons():
+            return
+        refused = None
+        if not rule.alert_active():
+            refused = "no alert"
+        elif kind != "ack" and not await self._admin(event.context.user_id):
+            refused = "not an administrator"
+        elif kind == "fix" and not rule.can_fix():
+            refused = "no longer needed"
+        if refused:
+            _LOGGER.debug("%s: notification button %s ignored: %s", rid, kind, refused)
+            self.log(rule, f"notify_{kind}", refused, "skipped")
             return
         if kind == "fix":
             await rule.async_fix()
@@ -499,6 +518,10 @@ class HouseRules:
             if kind == "snooze":
                 rule.snooze(NOTIFY_SNOOZE)
         self.log(rule, f"notify_{kind}", "", "ok")
+
+    async def _admin(self, user_id: str | None) -> bool:
+        user = await self.hass.auth.async_get_user(user_id) if user_id else None
+        return bool(user and user.is_active and user.is_admin)
 
     # ---------- statistics ----------
     def add_saving(self, kwh: float) -> None:
