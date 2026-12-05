@@ -52,6 +52,8 @@ custom_components/house_rules/
 - Dry run (`dry_run: true`): `Rule._scope` sets the `DRY_RUN` context variable around the rule's listeners, timers
   and entry points (`track`, `every`, `later`, `at`, `listen`, test/cancel/acknowledge/fix); `manager.call` then logs
   `would_call` instead of calling. Register listeners through those helpers, never `async_track_*` directly.
+- `every` never runs an action twice at once (a run still waiting skips the next); `later` drops its handle once
+  fired. Both expect a coroutine function (or a partial of one) or a `@callback`.
 - Notification buttons: a rule's `notify_buttons` (`ack`, `snooze`, `fix`) become Companion actions
   `house_rules:<kind>:<rule>`, handled by the manager's `mobile_app_notification_action` listener (`async_fix`).
 - Statistics: `Rule.log` counts actions; `saving_start` / `saving_end` estimate the kWh a cut plug did not use

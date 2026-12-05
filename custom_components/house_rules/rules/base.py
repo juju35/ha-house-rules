@@ -148,10 +148,7 @@ class Rule:
         """`action` run as this rule in dry run (no-op when the rule is not): keeps it a callback or a coroutine."""
         if not self.dry_run:
             return action
-        target = action
-        while isinstance(target, partial):
-            target = target.func
-        if inspect.iscoroutinefunction(target):
+        if _is_coroutine(action):
 
             async def run(*args: Any, **kwargs: Any) -> Any:
                 token = DRY_RUN.set(self)
@@ -185,10 +182,7 @@ class Rule:
     def every(self, seconds: float, action: Callable[[datetime], Any]) -> None:
         """`action` every `seconds`. Home Assistant does not wait for a run to end before the next one: a run still
         going (a slow device answering a service call) makes the next one skip, so two runs never act at once."""
-        target = action
-        while isinstance(target, partial):
-            target = target.func
-        if inspect.iscoroutinefunction(target):
+        if _is_coroutine(action):
             running = False
 
             async def exclusive(now: datetime) -> None:
@@ -207,7 +201,30 @@ class Rule:
         self._unsubs.append(async_track_time_interval(self.hass, self._scope(job), timedelta(seconds=seconds)))
 
     def later(self, seconds: float, action: Callable[[datetime], Any]) -> CALLBACK_TYPE:
-        unsub = async_call_later(self.hass, seconds, self._scope(action))
+        """`action` once, in `seconds`. Once it has run, it leaves the rule's listeners (a busy rule would pile them
+        up for as long as Home Assistant runs)."""
+        scoped = self._scope(action)
+        handle: list[CALLBACK_TYPE] = []
+
+        def forget() -> None:
+            if handle and handle[0] in self._unsubs:
+                self._unsubs.remove(handle[0])
+
+        if _is_coroutine(action):
+
+            async def fire(now: datetime) -> Any:
+                forget()
+                return await scoped(now)
+
+        else:
+
+            @callback
+            def fire(now: datetime) -> Any:
+                forget()
+                return scoped(now)
+
+        unsub = async_call_later(self.hass, seconds, fire)
+        handle.append(unsub)
         self._unsubs.append(unsub)
         return unsub
 
@@ -411,6 +428,13 @@ class Rule:
     async def async_fix(self) -> None:
         """The "fix" button of a notification: put things right (departure_check turns off what was left on)."""
         await self.async_acknowledge()
+
+
+def _is_coroutine(action: Callable[..., Any]) -> bool:
+    """A coroutine function, also behind functools.partial."""
+    while isinstance(action, partial):
+        action = action.func
+    return inspect.iscoroutinefunction(action)
 
 
 @callback
