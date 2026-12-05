@@ -95,12 +95,11 @@ class Rule:
         self.detail = ""
         self._conditions: Callable[[Any], bool] | None = None
         self.dry_run: bool = bool(cfg.get("dry_run"))
-        # A dry run starts from a blank page, and its page goes when it ends.
-        if self.dry_run:
-            self.shared[DRY_DATA] = {}
-        else:
+        # A dry run's page goes when it ends. It is kept while the rule is rebuilt in dry run (an edit, its rooms
+        # changed, a restart); the manager gives it a blank one as the rule goes into dry run.
+        if not self.dry_run:
             self.shared.pop(DRY_DATA, None)
-        if self.dry_run:
+        else:
             for name in ENTRY_POINTS:
                 if hasattr(self, name):
                     setattr(self, name, self._scope(getattr(self, name)))

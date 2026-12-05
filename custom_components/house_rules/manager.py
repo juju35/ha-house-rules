@@ -186,6 +186,7 @@ class HouseRules:
     async def _apply(self, raw: dict[str, Any], initial: bool = False) -> list[str]:
         """Validate and run a raw configuration; restart only the rules whose definition changed."""
         from .rules import build_rule
+        from .rules.base import DRY_DATA
 
         self.raw = copy.deepcopy(raw)
         errors: dict[str, str] = {}
@@ -218,6 +219,8 @@ class HouseRules:
             # Deleted (or renamed): it puts back what it still holds (load_shedding's cut loads).
             await gone.async_removed()
             await gone.async_stop()
+            # What it would have done goes with it (a rule of the same id later starts from a blank page).
+            gone.shared.pop(DRY_DATA, None)
             changed.append(rid)
         for cfg in rules:
             rid = cfg["id"]
@@ -230,6 +233,8 @@ class HouseRules:
                     # Into dry run, the rule no longer acts: it gives back what it holds for real (load_shedding's
                     # cut loads), as when it is deleted, rather than leave it off with nothing to restore it.
                     await current.async_removed()
+                    # A dry run starts from a blank page.
+                    current.shared.pop(DRY_DATA, None)
                 await current.async_stop()
             rule = build_rule(self, cfg, raw_by_id.get(rid, cfg))
             self.rules[rid] = rule

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.3 - 2026-12-05
+
+### Fixes
+- Dry run: editing a rule in dry run (or a restart) keeps what it would have done, instead of logging it all again; deleting a rule drops its dry run's state.
+- `auto_off`: with one `power_entity` for several targets, each target turned off saves only the drop its own cut made, so no watt is counted twice and a target still off goes on saving once another is back on.
+
 ## 1.11.2 - 2026-12-05
 
 ### Fixes
