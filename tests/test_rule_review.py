@@ -4,14 +4,30 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+import pytest
 from homeassistant.core import Context, HomeAssistant
 
 from custom_components.house_rules.const import STORAGE_KEY, STORAGE_VERSION
 from custom_components.house_rules.rules.house import PresenceSim
 
-from .test_new_rules import SHEDDING, _freeze, calls, entities, start, tick  # noqa: F401 - fixtures
+from .test_new_rules import SHEDDING, entities, start, tick
+from .test_rules import FROZEN
 
 W = {"unit_of_measurement": "W"}
+
+
+@pytest.fixture
+def calls(hass: HomeAssistant) -> dict[str, list]:
+    """Filled by start(): the mocked services."""
+    hass.data["test_calls"] = out = {}
+    return out
+
+
+@pytest.fixture(autouse=True)
+def _clock(freezer):
+    FROZEN["freezer"] = freezer
+    yield
+    FROZEN.clear()
 
 
 def _fail(hass: HomeAssistant, domain: str, service: str, seen: list[str]) -> None:
@@ -82,7 +98,7 @@ async def test_load_shedding_keeps_a_load_whose_restore_failed(hass: HomeAssista
 
 
 async def test_load_shedding_fix_on_a_red_day_keeps_the_loads_on(hass: HomeAssistant, calls):
-    """"Fix it" (or Cancel) while `during` matches: the loads stay on until it ends, no new shedding nor notification."""
+    """Fix it (or Cancel) while `during` matches: the loads stay on until it ends, no new shedding nor notification."""
     hass.states.async_set("sensor.house_power", "1000")
     hass.states.async_set("switch.water_heater", "on")
     hass.states.async_set("climate.office", "heat")
@@ -207,7 +223,11 @@ async def test_presence_sim_turns_off_a_light_it_lit_before_a_restart(hass: Home
             hass,
             """
 rules:
-  - {id: sim, type: presence_sim, lights: [light.living, light.hall], windows: [{start: "00:00", end: "23:59"}], jitter: 0}
+  - id: sim
+    type: presence_sim
+    lights: [light.living, light.hall]
+    windows: [{start: "00:00", end: "23:59"}]
+    jitter: 0
 """,
             calls,
         )
