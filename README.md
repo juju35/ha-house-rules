@@ -374,6 +374,7 @@ If the appliance's progress becomes unavailable (or its plug turns off) mid-prog
 | `delay` | `00:00:05` | Wait before powering back on |
 | `max_attempts` | `2` | Per programme (reset when the progress reaches 0 or 100 %) |
 | `power_on_at` | none | Also turn the plug on every day at this time |
+| `message` | the appliance | Notification text (template: `entity`, `progress`, `attempt`) |
 
 #### `cycle_done` — end of a cycle
 
@@ -634,6 +635,7 @@ When the doorbell rings: the players that are playing are paused (and resumed af
 | `color` / `flash_for` | `[0, 120, 255]` / `00:00:10` | Flash colour and length |
 | `chime` / `media` / `script` / `volume` | none | Sound, as for `sensor_chime` (`chime` needs `media` or `script`) |
 | `camera` | none | Its picture goes with the notification |
+| `message` | the doorbell's name | Notification text |
 | `cooldown` | `00:00:30` | Rings ignored after a ring |
 
 #### `cold_guard` — fridge and freezer
@@ -662,6 +664,7 @@ Alerts when the temperature stays above `above` for `for`, or the door stays ope
 | `door` / `door_for` | none / `00:02:00` | The door sensor, and how long open before alerting |
 | `lights` / `color` | `[]` / `[0, 120, 255]` | Lights flashed |
 | `chime` / `media` | none | Sound played (with `media`) |
+| `message` | what is wrong | Notification text (template: `reason`, `temperature`) |
 | `critical` | `true` | Critical notification for the temperature (never for the door) |
 | `escalation` | `[]` | Steps, as for `sensor_flash` |
 
@@ -710,6 +713,7 @@ Once everyone has left (the `people`, or every person) for `delay`, checks the `
 | `fix` | every watched entity that can be | What **Fix it** puts right |
 | `auto_fix` | `false` | Put right at once |
 | `delay` | `00:02:00` | How long everyone must be gone |
+| `message` | what was left on | Notification text (template: `left`, `fixed`) |
 | `critical` | `false` | Critical notification |
 
 ### YAML both ways

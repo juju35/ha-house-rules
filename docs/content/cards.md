@@ -39,7 +39,7 @@ type: custom:house-rules-mini-card
 
 ## Timers
 
-A ring per running timer, with **+15** and turn off.
+A ring per running timer, with **+15** and turn off — plugs in standby counting down to their cut too (**+15** gives the TV more time, turn off cuts it now).
 
 ![Timers card](shot:card-timers|368)
 
