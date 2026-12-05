@@ -104,3 +104,33 @@ async def test_load_shedding_fix_on_a_red_day_keeps_the_loads_on(hass: HomeAssis
     hass.states.async_set("sensor.tempo", "blue")
     await tick(hass, 6)
     assert rule._kept() == []
+
+
+# ---------- dry run ----------
+async def test_dry_run_activity_turn_off_does_not_act(hass: HomeAssistant, calls):
+    """The Activity tab's Turn off (standby_cut, auto_off) only writes what it would do for a rule in dry run."""
+    hass.states.async_set("switch.tv", "on")
+    hass.states.async_set("sensor.tv_power", "3")
+    hass.states.async_set("switch.kettle", "off")
+    manager = await start(
+        hass,
+        """
+rules:
+  - id: tv
+    type: standby_cut
+    dry_run: true
+    plugs: [{entity_id: switch.tv, power: sensor.tv_power}]
+  - {id: kettle, type: auto_off, entity_id: switch.kettle, duration: 600, dry_run: true}
+""",
+        calls,
+    )
+    hass.states.async_set("switch.kettle", "on")
+    await tick(hass, 16)
+    assert {t["entity_id"] for t in manager.timers()} == {"switch.tv", "switch.kettle"}
+    manager.rules["kettle"].extend("switch.kettle", 15)
+    await manager.rules["tv"].async_turn_off("switch.tv")
+    await manager.rules["kettle"].async_turn_off("switch.kettle")
+    assert not calls["switch.turn_off"]
+    would = [e["detail"] for e in manager.journal if e["action"] == "would_call"]
+    assert any("switch.tv" in d for d in would)
+    assert any("switch.kettle" in d for d in would)

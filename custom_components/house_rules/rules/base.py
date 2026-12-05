@@ -56,6 +56,8 @@ NOT_COUNTED = (
     "notify_fix",
 )
 # The rule's own entry points, run in its dry-run scope (async_stop too: what it puts back on stop is not done).
+# Every method the panel, the services or a notification button call goes here, or it would really act in dry run
+# (the Activity tab's "Turn off" and "+15 min", a button pressed, a ring).
 ENTRY_POINTS = (
     "async_start",
     "async_stop",
@@ -64,6 +66,10 @@ ENTRY_POINTS = (
     "async_cancel",
     "async_acknowledge",
     "async_fix",
+    "async_turn_off",
+    "extend",
+    "async_press",
+    "async_ring",
 )
 
 
@@ -89,7 +95,8 @@ class Rule:
         self.dry_run: bool = bool(cfg.get("dry_run"))
         if self.dry_run:
             for name in ENTRY_POINTS:
-                setattr(self, name, self._scope(getattr(self, name)))
+                if hasattr(self, name):
+                    setattr(self, name, self._scope(getattr(self, name)))
 
     # ---------- persistent per-rule state ----------
     @property
