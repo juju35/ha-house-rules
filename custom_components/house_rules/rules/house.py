@@ -183,12 +183,22 @@ class PresenceSim(Rule):
 
     def __init__(self, *args: Any) -> None:
         super().__init__(*args)
-        self.lit: set[str] = set()
         self.plan: dict[str, list[tuple[float, float]]] = {}  # light -> on periods, seconds since midnight
         self.plan_day: str | None = None
         self.source = ""  # "history" / "random"
 
+    @property
+    def lit(self) -> list[str]:
+        """The lights the simulation turned on (persisted: after a restart it still turns them off)."""
+        return self.data.setdefault("lit", [])
+
     async def async_start(self) -> None:
+        for light in list(self.lit):
+            if self.value(light) == "on":
+                # Still on from before the restart: the rule's again, turned off when its period ends.
+                self.manager.arbiter.adopt(self.id, light)
+            else:
+                self.lit.remove(light)
         self.every(60, self._tick)
 
     async def async_stop(self) -> None:
@@ -212,11 +222,13 @@ class PresenceSim(Rule):
         for light in self.cfg["lights"]:
             wanted = any(start <= seconds < end for start, end in self.plan.get(light, []))
             if wanted and light not in self.lit:
-                self.lit.add(light)
+                self.lit.append(light)
+                self.manager.save()
                 await self.manager.arbiter.claim(self.id, light)
                 self.log("sim_on", self.friendly(light), "ok")
             elif not wanted and light in self.lit:
-                self.lit.discard(light)
+                self.lit.remove(light)
+                self.manager.save()
                 await self.manager.arbiter.release(self.id, light)
                 self.log("sim_off", self.friendly(light), "ok")
         self.manager.update()
@@ -225,6 +237,7 @@ class PresenceSim(Rule):
         for light in list(self.lit):
             await self.manager.arbiter.release(self.id, light)
         self.lit.clear()
+        self.manager.save()
 
     async def _make_plan(self, now: datetime) -> None:
         """Today's on periods of each light: its history `days_back` days ago, else random ones within the windows."""

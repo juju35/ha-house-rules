@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+from unittest.mock import patch
+
 from homeassistant.core import HomeAssistant
+
+from custom_components.house_rules.const import STORAGE_KEY, STORAGE_VERSION
+from custom_components.house_rules.rules.house import PresenceSim
 
 from .test_new_rules import SHEDDING, _freeze, calls, entities, start, tick  # noqa: F401 - fixtures
 
@@ -180,3 +185,36 @@ async def test_entering_dry_run_gives_back_what_the_rule_holds(hass: HomeAssista
     assert manager.state["shed"]["shed"] == []
     await tick(hass, 30)
     assert len(calls["homeassistant.turn_off"]) == 2  # the dry run cuts nothing
+
+
+# ---------- presence_sim: restart ----------
+async def test_presence_sim_turns_off_a_light_it_lit_before_a_restart(hass: HomeAssistant, calls, hass_storage):
+    """The lights the simulation lit are persisted: after a restart, the one still on goes off when its period ends."""
+    hass_storage[STORAGE_KEY] = {
+        "version": STORAGE_VERSION,
+        "key": STORAGE_KEY,
+        "data": {"vacation": True, "state": {"sim": {"lit": ["light.living", "light.hall"]}}},
+    }
+    hass.states.async_set("light.living", "on")  # still on from before the restart
+    hass.states.async_set("light.hall", "off")  # turned off meanwhile
+
+    async def no_period(self, now):
+        self.plan = {}
+        self.plan_day = now.date().isoformat()
+
+    with patch.object(PresenceSim, "_make_plan", no_period):
+        manager = await start(
+            hass,
+            """
+rules:
+  - {id: sim, type: presence_sim, lights: [light.living, light.hall], windows: [{start: "00:00", end: "23:59"}], jitter: 0}
+""",
+            calls,
+        )
+        rule = manager.rules["sim"]
+        assert rule.lit == ["light.living"]
+        assert manager.arbiter.holders("light.living") == {"sim"}
+        await tick(hass, 61)
+    assert entities(calls["light.turn_off"]) == ["light.living"]
+    assert rule.lit == []
+    assert manager.state["sim"]["lit"] == []
