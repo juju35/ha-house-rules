@@ -584,7 +584,7 @@ The energy a plug drew in standby counts as saved until it is back on (at most 2
 
 #### `load_shedding` — too much power at once
 
-Above `max_power` for `shed_after`, the next load of the list is turned off (and the next one `shed_after` later, while it is still too much); once the house draws less than `restore_below` for `restore_after`, the last load cut is turned back on, then the one before. While `during` matches (a red Tempo day, a peak tariff…), every load is shed. A load already off is left alone and never turned on; one turned back on by someone else is no longer the rule's (while `during` matches, it is left on until `during` ends). `keep_on` doesn't turn a shed load back on. The start of a shedding is notified, with a button that restores everything.
+Above `max_power` for `shed_after`, the next load of the list is turned off (and the next one `shed_after` later, while it is still too much); once the house draws less than `restore_below` for `restore_after`, the last load cut is turned back on, then the one before. While `during` matches (a red Tempo day, a peak tariff…), every load is shed. A load already off is left alone and never turned on; one turned back on by someone else is no longer the rule's (while `during` matches, it is left on until `during` ends, as are the loads restored by **Cancel** or **Fix it**). A load that fails to turn off is left alone for a minute while the next one is cut; one that fails to turn back on stays cut and is tried again a minute later. `keep_on` doesn't turn a shed load back on. The start of a shedding is notified, with a button that restores everything.
 
 ```yaml
 - id: load_shedding

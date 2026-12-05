@@ -74,3 +74,33 @@ async def test_load_shedding_keeps_a_load_whose_restore_failed(hass: HomeAssista
     assert rule._shed() == []
     assert not manager.is_blocked("switch.water_heater")
     assert entities(ok_calls) == ["switch.water_heater"]
+
+
+async def test_load_shedding_fix_on_a_red_day_keeps_the_loads_on(hass: HomeAssistant, calls):
+    """"Fix it" (or Cancel) while `during` matches: the loads stay on until it ends, no new shedding nor notification."""
+    hass.states.async_set("sensor.house_power", "1000")
+    hass.states.async_set("switch.water_heater", "on")
+    hass.states.async_set("climate.office", "heat")
+    hass.states.async_set("sensor.tempo", "red")
+    manager = await start(hass, SHEDDING, calls)
+    rule = manager.rules["shed"]
+    await tick(hass, 6)
+    assert len(calls["homeassistant.turn_off"]) == 2
+    assert len(calls["notify.phone"]) == 1
+    hass.states.async_set("switch.water_heater", "off")
+    hass.states.async_set("climate.office", "off")
+    await hass.async_block_till_done()
+    await rule.async_fix()
+    assert entities(calls["homeassistant.turn_on"]) == ["climate.office", "switch.water_heater"]
+    # The loads come back on with our own context (not "taken back" by someone else).
+    for call in calls["homeassistant.turn_on"]:
+        hass.states.async_set(call.data["entity_id"], "on", context=call.context)
+    await hass.async_block_till_done()
+    await tick(hass, 30)
+    assert len(calls["homeassistant.turn_off"]) == 2
+    assert len(calls["notify.phone"]) == 1
+    assert sorted(rule.attributes()["kept"]) == ["climate.office", "switch.water_heater"]
+    # `during` ends: the loads are managed again as usual.
+    hass.states.async_set("sensor.tempo", "blue")
+    await tick(hass, 6)
+    assert rule._kept() == []

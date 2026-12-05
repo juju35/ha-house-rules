@@ -185,8 +185,6 @@ class LoadShedding(Rule):
         super().__init__(*args)
         self.above_since: float | None = None
         self.below_since: float | None = None
-        # Loads turned back on by hand while `during` matches: left on until it ends.
-        self.kept: set[str] = set()
         # Load -> when it may be tried again: its last turn_off / turn_on failed (an offline device).
         self.failed: dict[str, float] = {}
 
@@ -205,6 +203,11 @@ class LoadShedding(Rule):
         """The loads cut, in the order they were cut (persisted: a restart restores them as usual)."""
         return self.data.setdefault("shed", [])
 
+    def _kept(self) -> list[str]:
+        """Loads turned back on while `during` matches (by hand, or by Cancel / Fix it): left on until it ends
+        (persisted: a restart on a red day does not shed them again)."""
+        return self.data.setdefault("kept", [])
+
     def _give_back_list(self) -> list[str]:
         """Cut loads to turn back on whatever the power (Cancel, Fix it, switched off): a load whose turn_on failed
         stays cut, blocked, and listed here until it comes back."""
@@ -216,9 +219,11 @@ class LoadShedding(Rule):
 
     async def _give_back(self, force: bool) -> None:
         """Turn back on the loads to give back, last cut first (`force`: even those failing just now)."""
+        # Switched off, it only lets go of them; otherwise the user asked for them (Cancel / Fix it).
+        why = "cancel" if self.enabled else "disabled"
         for entity in reversed(list(self._shed())):
             if entity in self._give_back_list() and (force or not self._waiting(entity)):
-                await self._restore(entity, "cancel")
+                await self._restore(entity, why)
 
     def power(self) -> float | None:
         """The house's power, in W (a kW sensor converted)."""
@@ -253,8 +258,8 @@ class LoadShedding(Rule):
             if new.entity_id in self._give_back_list():
                 self._give_back_list().remove(new.entity_id)
             self.manager.unblock(new.entity_id, self.id)
-            if self.forced():
-                self.kept.add(new.entity_id)
+            if self.forced() and new.entity_id not in self._kept():
+                self._kept().append(new.entity_id)
             self.log("taken_back", self.friendly(new.entity_id), "skipped")
             self.manager.save()
 
@@ -271,11 +276,13 @@ class LoadShedding(Rule):
         now = dt_util.utcnow().timestamp()
         if self.forced():
             # One pass (a load that fails to turn off waits RETRY_AFTER before it is tried again).
-            for entity in [e for e in self.cfg["loads"] if self._can_cut(e) and e not in self.kept]:
+            for entity in [e for e in self.cfg["loads"] if self._can_cut(e) and e not in self._kept()]:
                 await self._cut(entity, "during")
             self.above_since = self.below_since = None
             return
-        self.kept.clear()
+        if self._kept():
+            self._kept().clear()
+            self.manager.save()
         watts = self.power()
         if watts is None:
             return
@@ -344,6 +351,9 @@ class LoadShedding(Rule):
                 if entity in held:
                     held.remove(entity)
             self.manager.unblock(entity, self.id)
+            if why == "cancel" and self.forced() and entity not in self._kept():
+                # Cancel / Fix it during `during`: what the user put back stays on until `during` ends.
+                self._kept().append(entity)
         else:
             self.failed[entity] = dt_util.utcnow().timestamp() + RETRY_AFTER
         self.detail = ", ".join(self.friendly(e) for e in self._shed())
@@ -387,5 +397,6 @@ class LoadShedding(Rule):
             "restore_below": self.restore_below(),
             "loads": self.cfg["loads"],
             "shed": list(self._shed()),
+            "kept": list(self._kept()),
             "forced": self.forced(),
         }

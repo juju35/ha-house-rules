@@ -664,7 +664,7 @@ async def test_load_shedding_during_leaves_a_load_taken_back(hass: HomeAssistant
     assert entities(calls["homeassistant.turn_off"]) == ["switch.water_heater", "climate.office"]
     hass.states.async_set("sensor.tempo", "blue")
     await tick(hass, 6)
-    assert manager.rules["shed"].kept == set()
+    assert manager.rules["shed"]._kept() == []
 
 
 # ---------- coverage of the main paths ----------
