@@ -748,7 +748,10 @@ def main():
 
     (ROOT / "screenshots").mkdir(exist_ok=True)
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
+        # --disable-partial-raster: repaints redraw whole tiles, so anti-aliased edges never depend on earlier frames.
+        browser = p.chromium.launch(
+            executable_path=os.environ.get("CHROMIUM_PATH") or None, args=["--disable-partial-raster"]
+        )
         for shot in SHOTS:
             for theme in THEMES:
                 render_panel(browser, shot, theme)
