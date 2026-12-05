@@ -79,7 +79,9 @@ class LightArbiter:
         return bool(self.claims.get(light))
 
     async def claim(self, owner: str, light: str, **params: Any) -> bool:
-        """`owner` wants `light` on. True when this call turned it on."""
+        """`owner` wants `light` on. True when this call turned it on (a rule in dry run claims nothing)."""
+        if _dry(f"light.turn_on · {light}"):
+            return True
         hass = self.manager.hass
         holders = self.claims.setdefault(light, set())
         first = not holders
@@ -94,6 +96,8 @@ class LightArbiter:
 
     async def release(self, owner: str, light: str, **params: Any) -> bool:
         """`owner` no longer wants `light`. True when the light was turned off."""
+        if _dry(f"light.turn_off · {light}"):
+            return True
         holders = self.claims.get(light)
         if not holders or owner not in holders:
             return False
@@ -111,6 +115,8 @@ class LightArbiter:
 
     def adopt(self, owner: str, light: str) -> None:
         """`owner` takes over `light`, already on by hand: it goes off once no rule wants it any more."""
+        if _dry(""):
+            return
         holders = self.claims.setdefault(light, set())
         if not holders:
             self.was_on[light] = False
@@ -398,11 +404,8 @@ class HouseRules:
 
     async def call(self, domain: str, service: str, data: dict[str, Any], blocking: bool = True) -> bool:
         """A service call with our own context; False (logged) when it fails. A rule in dry run only logs it."""
-        from .rules.base import DRY_RUN
-
-        if (rule := DRY_RUN.get()) is not None:
-            target = data.get("entity_id") or data.get("message") or ""
-            rule.would(f"{domain}.{service}", ", ".join(target) if isinstance(target, list) else str(target))
+        target = data.get("entity_id") or data.get("message") or ""
+        if _dry(f"{domain}.{service} · {', '.join(target) if isinstance(target, list) else target}"):
             return True
         try:
             await self.hass.services.async_call(domain, service, data, blocking=blocking, context=self.context())
@@ -526,6 +529,9 @@ class HouseRules:
 
     # ---------- leak guard blocking ----------
     def block(self, entity: str, rid: str) -> None:
+        """`rid` keeps `entity` off (keep_on leaves it); a rule in dry run blocks nothing."""
+        if _dry(""):
+            return
         self.blocked.setdefault(entity, set()).add(rid)
 
     def unblock(self, entity: str, rid: str) -> None:
@@ -573,6 +579,16 @@ class HouseRules:
             "claims": {k: sorted(v) for k, v in self.arbiter.claims.items() if v},
             "stats": self.stats(),
         }
+
+
+def _dry(what: str) -> bool:
+    """A rule in dry run is running: True (and `what` it would do in its journal, when given)."""
+    from .rules.base import DRY_RUN
+
+    rule = DRY_RUN.get()
+    if rule is not None and what:
+        rule.would(what)
+    return rule is not None
 
 
 def _as_time(value: Any) -> Any:

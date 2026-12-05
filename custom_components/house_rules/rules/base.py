@@ -40,9 +40,23 @@ UNAVAILABLE = ("unavailable", "unknown")
 DRY_RUN: ContextVar[Rule | None] = ContextVar("house_rules_dry_run", default=None)
 
 # Journal entries that are not something the rule did (not counted in its statistics).
-NOT_COUNTED = ("test", "skipped", "would_call", "recovered", "cleared", "dry")
-# The rule's own entry points, run in its dry-run scope.
-ENTRY_POINTS = ("async_start", "async_test", "async_cancel", "async_acknowledge", "async_fix")
+NOT_COUNTED = (
+    "test",
+    "skipped",
+    "would_call",
+    "recovered",
+    "cleared",
+    "acknowledged",
+    "escalation",
+    "checked",
+    "back_home",
+    "all_off",
+    "notify_ack",
+    "notify_snooze",
+    "notify_fix",
+)
+# The rule's own entry points, run in its dry-run scope (async_stop too: what it puts back on stop is not done).
+ENTRY_POINTS = ("async_start", "async_stop", "async_test", "async_cancel", "async_acknowledge", "async_fix")
 
 
 class Rule:

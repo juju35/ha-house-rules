@@ -177,7 +177,8 @@ class Doorbell(Rule):
 
     def __init__(self, *args: Any) -> None:
         super().__init__(*args)
-        self.trigger = Trigger(self.cfg["trigger"])
+        # From off by default: a doorbell restored "on" at start-up is not a ring (as for sensor_chime).
+        self.trigger = Trigger({"from": "off", **self.cfg["trigger"]})
         self.event_entity = self.trigger.entity.startswith("event.")
         self.last_ring: float | None = None
         self.paused: list[str] = []

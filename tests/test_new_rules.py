@@ -536,3 +536,132 @@ async def test_notify_hub_by_default_with_its_keys(hass: HomeAssistant, calls):
     assert data["topic"] == "Freezer"
     assert data["priority"] == "critical"
     assert manager.rules["freezer"].current_state() == "alert"
+
+
+# ---------- found in review ----------
+async def test_dry_run_claims_and_blocks_nothing(hass: HomeAssistant, calls):
+    hass.states.async_set("binary_sensor.leak", "off")
+    hass.states.async_set("switch.washer", "on")
+    manager = await start(
+        hass,
+        """
+rules:
+  - {id: leak, type: leak_guard, sensors: [binary_sensor.leak], cut: [switch.washer], dry_run: true}
+  - {id: washer_on, type: keep_on, entity_id: switch.washer, delay: 1}
+""",
+        calls,
+    )
+    hass.states.async_set("binary_sensor.leak", "on")
+    await hass.async_block_till_done()
+    assert not manager.is_blocked("switch.washer")  # a dry-run leak guard keeps nothing off
+    rule = manager.rules["leak"]
+    from custom_components.house_rules.rules.base import DRY_RUN
+
+    token = DRY_RUN.set(rule)
+    try:
+        assert await manager.arbiter.claim("leak", "light.hall")
+    finally:
+        DRY_RUN.reset(token)
+    assert not manager.arbiter.wanted("light.hall")  # no claim left to hold a shared light on
+    await rule.async_stop()  # stopping it puts nothing back for real either
+    assert not calls["homeassistant.turn_off"]
+    assert not calls["light.turn_off"]
+
+
+async def test_standby_countdown_buttons(hass: HomeAssistant, calls):
+    hass.states.async_set("switch.tv", "on")
+    hass.states.async_set("sensor.tv_power", "6")
+    manager = await start(hass, STANDBY, calls)
+    rule = manager.rules["tv"]
+    await tick(hass, 20)
+    ends = manager.timers()[0]["ends"]
+    await hass.services.async_call(
+        "house_rules", "extend_timer", {"entity_id": "switch.tv", "minutes": 15}, blocking=True
+    )
+    assert manager.timers()[0]["ends"] == ends + 900
+    await rule.async_turn_off("switch.tv")
+    assert entities(calls["switch.turn_off"]) == ["switch.tv"]
+
+
+async def test_standby_kept_on_is_not_counted_down(hass: HomeAssistant, calls):
+    hass.states.async_set("switch.box", "on")
+    hass.states.async_set("sensor.box_power", "2")
+    manager = await start(
+        hass,
+        """
+rules:
+  - {id: sb, type: standby_cut, plugs: [{entity_id: switch.box, power: sensor.box_power}], for: 60}
+  - {id: box_on, type: keep_on, entity_id: switch.box}
+""",
+        calls,
+    )
+    await tick(hass, 200)
+    assert not manager.timers()
+    assert not [e for e in manager.journal if e["rule"] == "sb"]
+    assert manager.rules["sb"].attributes()["kept_on"] == ["switch.box"]
+
+
+async def test_doorbell_restored_on_is_not_a_ring(hass: HomeAssistant, calls):
+    hass.states.async_set("binary_sensor.doorbell", "on")
+    manager = await start(
+        hass,
+        """
+settings: {notify: notify.phone}
+rules:
+  - {id: bell, type: doorbell, trigger: {entity_id: binary_sensor.doorbell}}
+""",
+        calls,
+    )
+    await manager.async_reload()
+    hass.states.async_remove("binary_sensor.doorbell")
+    hass.states.async_set("binary_sensor.doorbell", "on")
+    await hass.async_block_till_done()
+    assert not calls["notify.phone"]
+    hass.states.async_set("binary_sensor.doorbell", "off")
+    hass.states.async_set("binary_sensor.doorbell", "on")
+    await hass.async_block_till_done()
+    assert len(calls["notify.phone"]) == 1
+
+
+async def test_departure_check_ignores_zone_changes(hass: HomeAssistant, calls):
+    hass.states.async_set("person.a", "home")
+    hass.states.async_set("switch.iron", "on")
+    manager = await start(hass, DEPARTURE, calls)
+    hass.states.async_set("person.a", "not_home")
+    await tick(hass, 65)
+    assert len(calls["notify.phone"]) == 1
+    await manager.rules["leaving"].async_acknowledge()
+    hass.states.async_set("person.a", "Work")  # still away, another zone: no new check
+    await tick(hass, 65)
+    assert len(calls["notify.phone"]) == 1
+
+
+async def test_stats_count_actions_only(hass: HomeAssistant, calls):
+    hass.states.async_set("sensor.freezer", "-20")
+    manager = await start(hass, COLD, calls)
+    rule = manager.rules["freezer"]
+    hass.states.async_set("sensor.freezer", "0")
+    await tick(hass, 620)
+    await rule.async_acknowledge()
+    hass.bus.async_fire("mobile_app_notification_action", {"action": "house_rules:ack:freezer"})
+    await hass.async_block_till_done()
+    assert rule.stats()["count"] == 1  # the alert; not the acknowledgements
+
+
+async def test_load_shedding_during_leaves_a_load_taken_back(hass: HomeAssistant, calls):
+    hass.states.async_set("sensor.house_power", "1000")
+    hass.states.async_set("switch.water_heater", "on")
+    hass.states.async_set("climate.office", "heat")
+    hass.states.async_set("sensor.tempo", "red")
+    manager = await start(hass, SHEDDING, calls)
+    await tick(hass, 6)
+    assert entities(calls["homeassistant.turn_off"]) == ["switch.water_heater", "climate.office"]
+    assert len(calls["notify.phone"]) == 1  # the start of the shedding, once
+    hass.states.async_set("switch.water_heater", "off")
+    await hass.async_block_till_done()
+    hass.states.async_set("switch.water_heater", "on")  # by hand, on a red day
+    await tick(hass, 30)
+    assert entities(calls["homeassistant.turn_off"]) == ["switch.water_heater", "climate.office"]
+    hass.states.async_set("sensor.tempo", "blue")
+    await tick(hass, 6)
+    assert manager.rules["shed"].kept == set()

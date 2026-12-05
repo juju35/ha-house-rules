@@ -51,8 +51,10 @@ class DepartureCheck(Rule):
         super().__init__(*args)
         self._pending: CALLBACK_TYPE | None = None
         self.left: list[str] = []
+        self.was_gone = False
 
     async def async_start(self) -> None:
+        self.was_gone = self.gone()
         people = self.cfg["people"] or [p.entity_id for p in self.hass.states.async_all("person")]
         self.track(people, self._on_person)
         self.track(self.cfg["watch"], self._on_watched)
@@ -69,14 +71,18 @@ class DepartureCheck(Rule):
 
     @callback
     def _on_person(self, _event: Event) -> None:
-        if self.gone():
+        """Only the house becoming empty starts a check (not someone already away moving between zones)."""
+        gone = self.gone()
+        became_empty = gone and not self.was_gone
+        self.was_gone = gone
+        if became_empty:
             delay = self.cfg["delay"].total_seconds()
             if self._pending is None and not self.left:
                 if delay:
                     self._pending = self.later(delay, self._check)
                 else:
                     self.hass.async_create_task(self._check())
-        else:
+        elif not gone:
             self.cancel_later(self._pending)
             self._pending = None
             if self.left:
@@ -107,11 +113,12 @@ class DepartureCheck(Rule):
             self.log("checked", "nothing left on", "ok")
             return
         self.left = left
-        self.detail = ", ".join(map(self.friendly, left))
+        self.detail = names = ", ".join(map(self.friendly, left))
         if self.cfg["auto_fix"]:
             fixed = await self._fix()
-            message = self.cfg.get("message") or self.detail
-            await self.notify(None, message, self.cfg["critical"], left=self.detail, fixed=fixed)
+            # What was left on (the default message), and in `fixed` what was put right.
+            message = self.cfg.get("message") or names
+            await self.notify(None, message, self.cfg["critical"], left=names, fixed=", ".join(fixed))
         else:
             await self.notify(None, self.cfg.get("message") or self.detail, self.cfg["critical"], left=self.detail)
             self.log("left_on", self.detail, "active")

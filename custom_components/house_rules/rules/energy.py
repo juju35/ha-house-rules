@@ -12,6 +12,7 @@ from ..const import KEEP_ON, LOAD_SHEDDING, ST_ACTIVE, ST_ARMED, ST_WAITING, STA
 from .base import UNAVAILABLE, Rule, changed
 
 ON_DOMAINS = ("switch", "light", "fan")
+KILO_UNITS = ("kw", "kva")
 
 
 def _service_domain(entity: str) -> str:
@@ -46,6 +47,20 @@ class StandbyCut(Rule):
             if rule.type == KEEP_ON and rule.enabled and entity in rule.targets():
                 return rule.name
         return None
+
+    def extend(self, entity: str, minutes: float) -> None:
+        """+15 min on the Activity tab: the plug's standby countdown starts later."""
+        low = self._low()
+        if entity in low:
+            low[entity] += minutes * 60
+            self.manager.save()
+            self.manager.update()
+
+    async def async_turn_off(self, entity: str) -> None:
+        """Turn off on the Activity tab: cut the plug in standby now."""
+        plug = next((p for p in self.cfg["plugs"] if p["entity_id"] == entity), None)
+        if plug is not None and self.value(entity) == "on":
+            await self._turn_off(entity, self.number(plug["power"]) or 0.0)
 
     @callback
     def _on_plug(self, event: Event) -> None:
@@ -88,17 +103,13 @@ class StandbyCut(Rule):
             entity = plug["entity_id"]
             watts = self.number(plug["power"])
             below = plug.get("below", self.cfg["below"])
-            if self.value(entity) != "on" or watts is None or watts >= below:
+            # A plug a keep_on rule keeps on is never counted down (the two rules would fight).
+            if self.value(entity) != "on" or watts is None or watts >= below or self._kept_on(entity):
                 low.pop(entity, None)
                 continue
             since = low.setdefault(entity, now)
-            if now - since < self.cfg["for"].total_seconds() or not self.active():
-                continue
-            if keeper := self._kept_on(entity):
-                low.pop(entity, None)
-                self.log("skipped", f"{self.friendly(entity)} · {keeper}", "skipped")
-                continue
-            await self._turn_off(entity, watts)
+            if now - since >= self.cfg["for"].total_seconds() and self.active():
+                await self._turn_off(entity, watts)
         self.manager.update()
 
     async def _turn_off(self, entity: str, watts: float) -> None:
@@ -135,7 +146,9 @@ class StandbyCut(Rule):
         return ST_ACTIVE if self._cut() else ST_ARMED
 
     def timers(self) -> list[dict[str, Any]]:
-        """A plug in standby counts down to its cut."""
+        """A plug in standby counts down to its cut (not while the rule is paused)."""
+        if not self.active():
+            return []
         total = self.cfg["for"].total_seconds()
         return [
             {
@@ -155,6 +168,7 @@ class StandbyCut(Rule):
             "plugs": [p["entity_id"] for p in self.cfg["plugs"]],
             "standby": list(self._low()),
             "cut": list(self._cut()),
+            "kept_on": [p["entity_id"] for p in self.cfg["plugs"] if self._kept_on(p["entity_id"])],
         }
 
 
@@ -169,6 +183,8 @@ class LoadShedding(Rule):
         super().__init__(*args)
         self.above_since: float | None = None
         self.below_since: float | None = None
+        # Loads turned back on by hand while `during` matches: left on until it ends.
+        self.kept: set[str] = set()
 
     async def async_start(self) -> None:
         for entity in self._shed():
@@ -189,17 +205,8 @@ class LoadShedding(Rule):
         """The house's power, in W (a kW sensor converted)."""
         watts = self.number(self.cfg["power_entity"])
         st = self.state(self.cfg["power_entity"])
-        if (
-            watts is not None
-            and st is not None
-            and str(st.attributes.get("unit_of_measurement", "")).lower()
-            in (
-                "kw",
-                "kva",
-            )
-        ):
-            watts *= 1000
-        return watts
+        unit = str(st.attributes.get("unit_of_measurement", "")).lower() if st else ""
+        return watts * 1000 if watts is not None and unit in KILO_UNITS else watts
 
     def restore_below(self) -> float:
         value = self.cfg.get("restore_below")
@@ -225,6 +232,8 @@ class LoadShedding(Rule):
         ):
             self._shed().remove(new.entity_id)
             self.manager.unblock(new.entity_id, self.id)
+            if self.forced():
+                self.kept.add(new.entity_id)
             self.log("taken_back", self.friendly(new.entity_id), "skipped")
             self.manager.save()
 
@@ -235,10 +244,11 @@ class LoadShedding(Rule):
         now = dt_util.utcnow().timestamp()
         if self.forced():
             # One pass (a load that fails to turn off is not tried again in the same tick).
-            for entity in [e for e in self.cfg["loads"] if self._can_cut(e)]:
+            for entity in [e for e in self.cfg["loads"] if self._can_cut(e) and e not in self.kept]:
                 await self._cut(entity, "during")
             self.above_since = self.below_since = None
             return
+        self.kept.clear()
         watts = self.power()
         if watts is None:
             return
@@ -248,8 +258,6 @@ class LoadShedding(Rule):
             if now - self.above_since >= self.cfg["shed_after"].total_seconds():
                 if (entity := self._next()) is not None:
                     await self._cut(entity, f"{watts:.0f} W")
-                    if len(self._shed()) == 1:
-                        await self.notify(None, self.cfg.get("message") or self.detail, power=watts)
                 # The next load waits shed_after again.
                 self.above_since = now
         elif watts < self.restore_below() and self._shed():
@@ -262,6 +270,7 @@ class LoadShedding(Rule):
             self.above_since = self.below_since = None
 
     async def _cut(self, entity: str, why: str) -> None:
+        first = not self._shed()
         ok = await self.manager.call("homeassistant", "turn_off", {"entity_id": entity})
         if ok:
             self._shed().append(entity)
@@ -269,6 +278,9 @@ class LoadShedding(Rule):
         self.detail = ", ".join(self.friendly(e) for e in self._shed())
         self.log("shed", f"{self.friendly(entity)} · {why}", "ok" if ok else "failed")
         self.manager.save()
+        if ok and first:
+            # The start of a shedding is notified (its button restores everything).
+            await self.notify(None, self.cfg.get("message") or self.detail, power=self.power())
 
     def _can_cut(self, entity: str) -> bool:
         """Not cut yet, and on (a load already off is left alone, and never turned on later)."""

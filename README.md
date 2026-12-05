@@ -555,7 +555,7 @@ Runs actions on each press of a physical button — single, double, long press, 
 
 #### `standby_cut` — plugs left in standby
 
-Turns a plug off once it draws less than `below` watts for `for` (a TV, a games console, a hi-fi left in standby). Only the plugs it turned off are turned back on — at `turn_on_at` and / or when someone comes home (`on_arrival`) — and turned on by hand, a plug is no longer the rule's. A plug that a `keep_on` rule keeps on is left alone. While a plug is under the threshold, the Activity tab shows its countdown.
+Turns a plug off once it draws less than `below` watts for `for` (a TV, a games console, a hi-fi left in standby). Only the plugs it turned off are turned back on — at `turn_on_at` and / or when someone comes home (`on_arrival`) — and turned on by hand, a plug is no longer the rule's. A plug that a `keep_on` rule keeps on is left alone. While a plug is under the threshold, the Activity tab and the timers card show its countdown: **+15 min** pushes it back, **Turn off** cuts the plug now.
 
 ```yaml
 - id: tv_standby
@@ -583,7 +583,7 @@ The energy a plug drew in standby counts as saved until it is back on (at most 2
 
 #### `load_shedding` — too much power at once
 
-Above `max_power` for `shed_after`, the next load of the list is turned off (and the next one `shed_after` later, while it is still too much); once the house draws less than `restore_below` for `restore_after`, the last load cut is turned back on, then the one before. While `during` matches (a red Tempo day, a peak tariff…), every load is shed. A load already off is left alone and never turned on; one turned back on by someone else is no longer the rule's. `keep_on` doesn't turn a shed load back on. The first load shed is notified, with a button that restores everything.
+Above `max_power` for `shed_after`, the next load of the list is turned off (and the next one `shed_after` later, while it is still too much); once the house draws less than `restore_below` for `restore_after`, the last load cut is turned back on, then the one before. While `during` matches (a red Tempo day, a peak tariff…), every load is shed. A load already off is left alone and never turned on; one turned back on by someone else is no longer the rule's (while `during` matches, it is left on until `during` ends). `keep_on` doesn't turn a shed load back on. The start of a shedding is notified, with a button that restores everything.
 
 ```yaml
 - id: load_shedding
@@ -628,7 +628,7 @@ When the doorbell rings: the players that are playing are paused (and resumed af
 
 | Option | Default | Description |
 |---|---|---|
-| `trigger` | required | The doorbell: an `event` entity (each event is a ring) or an entity whose `to` state (`on`) is a ring |
+| `trigger` | required | The doorbell: an `event` entity (each event is a ring) or an entity going from `from` (`off`) to `to` (`on`) |
 | `pause` / `resume_after` | `[]` / none | Players paused on a ring, and resumed this long after |
 | `lights` / `rooms` | `[]` / `[]` | Lights flashed, and rooms whose lights flash when someone is in them (room `presence`) |
 | `color` / `flash_for` | `[0, 120, 255]` / `00:00:10` | Flash colour and length |
@@ -638,7 +638,7 @@ When the doorbell rings: the players that are playing are paused (and resumed af
 
 #### `cold_guard` — fridge and freezer
 
-Alerts when the temperature stays above `above` for `for`, or the door stays open for `door_for`: lights, sound, notification (critical for the temperature), then the `escalation` steps, as for `sensor_flash`. The alert ends once the temperature is back under `above - hysteresis` and the door is closed; acknowledged, it stays quiet until then.
+Alerts when the temperature stays above `above` for `for`, or the door stays open for `door_for`: lights, sound, notification (critical for the temperature), then the `escalation` steps, as for `sensor_flash` — their `after` counts from the alert. The alert ends once the temperature is back under `above - hysteresis` and the door is closed; acknowledged, it stays quiet until then.
 
 ```yaml
 - id: freezer
@@ -735,7 +735,7 @@ The rule's state shows why it is paused.
 
 ### Notification buttons
 
-Alert notifications carry buttons on the Companion app: **Acknowledge** and **Snooze 15 min** (acknowledge, then pause the rule) on `sensor_flash` and `cold_guard`; **Acknowledge** on `leak_guard` (stops the flashing; the appliances stay cut while it is wet) and `cycle_done` (no more reminders); **Fix it** and **Acknowledge** on `departure_check`; **Fix it** (restore every load) on `load_shedding`. Their titles follow Home Assistant's language. `settings.notify_actions: false` removes them everywhere, a rule's `notify_actions: false` from that rule.
+Alert notifications carry buttons on the Companion app: **Acknowledge** and **Snooze 15 min** (acknowledge, then pause the rule) on `sensor_flash` and `cold_guard`; **Acknowledge** on `leak_guard` (stops the flashing; the appliances stay cut while it is wet) and `cycle_done` (no more reminders); **Fix it** and **Acknowledge** on `departure_check` (the check runs when the house becomes empty, not when someone already away moves between zones); **Fix it** (restore every load) on `load_shedding`. Their titles follow Home Assistant's language. `settings.notify_actions: false` removes them everywhere, a rule's `notify_actions: false` from that rule.
 
 The buttons send `house_rules:<ack|snooze|fix>:<rule id>` as the `mobile_app_notification_action` event's `action`: an automation can react to them too.
 
