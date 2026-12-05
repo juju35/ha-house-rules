@@ -41,6 +41,9 @@
       },
       "timers": {
         "name": "Kørende timere"
+      },
+      "energy_saved": {
+        "name": "Sparet energi"
       }
     },
     "button": {
@@ -58,6 +61,15 @@
     },
     "unknown_rule": {
       "message": "Ukendt regel: {rule}."
+    },
+    "notify_ack": {
+      "message": "Kvittér"
+    },
+    "notify_snooze": {
+      "message": "Udsæt 15 min"
+    },
+    "notify_fix": {
+      "message": "Ret det"
     }
   },
   "issues": {

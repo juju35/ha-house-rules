@@ -48,8 +48,15 @@ export default {
   "type.leak_guard": "Теч на вода",
   "type.cover_schedule": "Рутина на щорите",
   "type.button_press": "Бутон",
+  "type.standby_cut": "Изключване на режим на готовност",
+  "type.load_shedding": "Разтоварване",
+  "type.doorbell": "Звънец",
+  "type.cold_guard": "Контрол на студа",
+  "type.presence_sim": "Симулация на присъствие",
+  "type.departure_check": "Проверка при тръгване",
   "result.ok": "OK",
   "result.skipped": "Пропуснато",
   "result.active": "В ход",
-  "result.failed": "Неуспех"
+  "result.failed": "Неуспех",
+  "result.dry": "Проба"
 };

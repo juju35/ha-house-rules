@@ -48,8 +48,15 @@ export default {
   "type.leak_guard": "Scurgere de apă",
   "type.cover_schedule": "Rutina jaluzelelor",
   "type.button_press": "Buton",
+  "type.standby_cut": "Oprire standby",
+  "type.load_shedding": "Deconectare sarcini",
+  "type.doorbell": "Sonerie",
+  "type.cold_guard": "Supraveghere frig",
+  "type.presence_sim": "Simulare prezență",
+  "type.departure_check": "Verificare la plecare",
   "result.ok": "OK",
   "result.skipped": "Omisă",
   "result.active": "În curs",
-  "result.failed": "Eșuată"
+  "result.failed": "Eșuată",
+  "result.dry": "Probă"
 };

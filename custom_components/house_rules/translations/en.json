@@ -31,7 +31,8 @@
         }
       },
       "alerts": { "name": "Active alerts" },
-      "timers": { "name": "Running timers" }
+      "timers": { "name": "Running timers" },
+      "energy_saved": { "name": "Energy saved" }
     },
     "button": {
       "test": { "name": "Test" },
@@ -40,7 +41,10 @@
   },
   "exceptions": {
     "not_loaded": { "message": "House Rules is not loaded." },
-    "unknown_rule": { "message": "Unknown rule: {rule}." }
+    "unknown_rule": { "message": "Unknown rule: {rule}." },
+    "notify_ack": { "message": "Acknowledge" },
+    "notify_snooze": { "message": "Snooze 15 min" },
+    "notify_fix": { "message": "Fix it" }
   },
   "issues": {
     "yaml_error": {

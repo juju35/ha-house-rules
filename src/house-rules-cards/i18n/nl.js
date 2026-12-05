@@ -48,8 +48,15 @@ export default {
   "type.leak_guard": "Waterlek",
   "type.cover_schedule": "Rolluikroutine",
   "type.button_press": "Knop",
+  "type.standby_cut": "Standby uitschakelen",
+  "type.load_shedding": "Lastafschakeling",
+  "type.doorbell": "Deurbel",
+  "type.cold_guard": "Koudebewaking",
+  "type.presence_sim": "Aanwezigheidssimulatie",
+  "type.departure_check": "Vertrekcontrole",
   "result.ok": "OK",
   "result.skipped": "Overgeslagen",
   "result.active": "Bezig",
-  "result.failed": "Mislukt"
+  "result.failed": "Mislukt",
+  "result.dry": "Proefdraaien"
 };

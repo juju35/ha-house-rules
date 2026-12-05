@@ -41,6 +41,9 @@
       },
       "timers": {
         "name": "Lopende timers"
+      },
+      "energy_saved": {
+        "name": "Bespaarde energie"
       }
     },
     "button": {
@@ -58,6 +61,15 @@
     },
     "unknown_rule": {
       "message": "Onbekende regel: {rule}."
+    },
+    "notify_ack": {
+      "message": "Bevestigen"
+    },
+    "notify_snooze": {
+      "message": "15 min sluimeren"
+    },
+    "notify_fix": {
+      "message": "Oplossen"
     }
   },
   "issues": {

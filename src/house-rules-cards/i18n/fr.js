@@ -48,8 +48,15 @@ export default {
   "type.leak_guard": "Fuite d'eau",
   "type.cover_schedule": "Routine des volets",
   "type.button_press": "Bouton",
+  "type.standby_cut": "Coupure de veille",
+  "type.load_shedding": "Délestage",
+  "type.doorbell": "Sonnette",
+  "type.cold_guard": "Surveillance du froid",
+  "type.presence_sim": "Simulation de présence",
+  "type.departure_check": "Vérification au départ",
   "result.ok": "OK",
   "result.skipped": "Ignoré",
   "result.active": "En cours",
-  "result.failed": "Échec"
+  "result.failed": "Échec",
+  "result.dry": "Simulé"
 };

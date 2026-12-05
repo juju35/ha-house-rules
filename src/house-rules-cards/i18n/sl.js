@@ -48,8 +48,15 @@ export default {
   "type.leak_guard": "Puščanje vode",
   "type.cover_schedule": "Rutina senčil",
   "type.button_press": "Gumb",
+  "type.standby_cut": "Izklop pripravljenosti",
+  "type.load_shedding": "Razbremenitev",
+  "type.doorbell": "Zvonec",
+  "type.cold_guard": "Nadzor hlajenja",
+  "type.presence_sim": "Simulacija prisotnosti",
+  "type.departure_check": "Preverjanje ob odhodu",
   "result.ok": "OK",
   "result.skipped": "Preskočeno",
   "result.active": "Poteka",
-  "result.failed": "Ni uspelo"
+  "result.failed": "Ni uspelo",
+  "result.dry": "Preizkus"
 };

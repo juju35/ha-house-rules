@@ -48,8 +48,15 @@ export default {
   "type.leak_guard": "Perdita d'acqua",
   "type.cover_schedule": "Routine delle tapparelle",
   "type.button_press": "Pulsante",
+  "type.standby_cut": "Taglio standby",
+  "type.load_shedding": "Distacco carichi",
+  "type.doorbell": "Campanello",
+  "type.cold_guard": "Controllo del freddo",
+  "type.presence_sim": "Simulazione di presenza",
+  "type.departure_check": "Controllo all'uscita",
   "result.ok": "OK",
   "result.skipped": "Saltata",
   "result.active": "In corso",
-  "result.failed": "Non riuscita"
+  "result.failed": "Non riuscita",
+  "result.dry": "Prova a vuoto"
 };

@@ -41,6 +41,9 @@
       },
       "timers": {
         "name": "Delujoči časovniki"
+      },
+      "energy_saved": {
+        "name": "Prihranjena energija"
       }
     },
     "button": {
@@ -58,6 +61,15 @@
     },
     "unknown_rule": {
       "message": "Neznano pravilo: {rule}."
+    },
+    "notify_ack": {
+      "message": "Potrdi"
+    },
+    "notify_snooze": {
+      "message": "Odloži za 15 min"
+    },
+    "notify_fix": {
+      "message": "Popravi"
     }
   },
   "issues": {

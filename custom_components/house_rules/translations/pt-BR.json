@@ -41,6 +41,9 @@
       },
       "timers": {
         "name": "Temporizadores ativos"
+      },
+      "energy_saved": {
+        "name": "Energia poupada"
       }
     },
     "button": {
@@ -58,6 +61,15 @@
     },
     "unknown_rule": {
       "message": "Regra desconhecida: {rule}."
+    },
+    "notify_ack": {
+      "message": "Confirmar"
+    },
+    "notify_snooze": {
+      "message": "Adiar 15 min"
+    },
+    "notify_fix": {
+      "message": "Corrigir"
     }
   },
   "issues": {

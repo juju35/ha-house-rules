@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.11.0 - 2026-12-05
+
+### Features
+- New rule type `standby_cut`: a plug drawing less than `below` W for `for` is turned off, and turned back on at `turn_on_at` and / or when someone comes home (only the plugs it turned off). A plug a `keep_on` rule keeps on is left alone; a plug in standby counts down on the Activity tab.
+- New rule type `load_shedding`: above `max_power` (W, kW or kVA) the `loads` are cut one by one, in order, and restored last-first once the house draws less than `restore_below` for `restore_after`; every load is shed while `during` matches (a red Tempo day). Loads already off are left alone, a load turned back on by hand is no longer the rule's, `keep_on` doesn't fight a shed load, and the rule switched off, deleted or renamed gives back the loads it cut.
+- New rule type `doorbell`: on a ring (binary sensor or `event` entity) the playing players are paused (and resumed after `resume_after`), the lights flash — the rule's and those of its `rooms` where someone is —, a chime plays and a notification carries the `camera`'s picture, with a `cooldown`.
+- New rule type `cold_guard`: a fridge or freezer above `above` for `for`, or its door open for `door_for`: lights, sound, notification (critical for the temperature) and `escalation` steps, with a `hysteresis`.
+- New rule type `presence_sim`: while on vacation (or nobody home), within the `windows`, the lights replay the recorder's history of `days_back` days before, shifted by up to `jitter` — random periods without history.
+- New rule type `departure_check`: once everyone left for `delay`, what is left on, open or unlocked in `watch` is notified, with a **Fix it** button that turns it off, closes or locks it (`auto_fix`: at once).
+- Dry run: `dry_run: true` on any rule logs what it would do in the journal (result `dry`) and does nothing; a *Dry run* badge in the Rules tab.
+- Notification buttons (Companion app): **Acknowledge** / **Snooze 15 min** / **Fix it** on the alert notifications of `sensor_flash`, `leak_guard`, `cycle_done`, `cold_guard`, `departure_check` and `load_shedding`, in Home Assistant's language; `notify_actions` in the settings and per rule turns them off.
+- `calendar` condition: rules that respect it pause while an event of `settings.calendar` is running (optionally only those matching `calendar_match`); set in the Settings tab.
+- Statistics: each rule counts its actions, and `standby_cut` / `auto_off` (with `power_entity`) estimate the energy they saved — on the rule rows, in the rule sensors' `actions` / `energy_saved` attributes, in the Journal tab and in the new `sensor.house_rules_energy_saved` (kWh, for the Energy dashboard).
+- Notify Hub: with no notification target set, notifications go to `notify.notify_hub` when it is installed, carrying its `source`, `topic` and `priority`.
+
+### Fixes
+- Periodic checks of every rule (timers, plugs, shedding…) never overlap: a check still waiting for a slow device makes the next one wait its turn, so a load is never cut twice.
+- Journal tab: the filter chips read **Alerts**, **Plugs**, **Lights** and **Appliances** (no more lower-case "alerts", and "Keep on" / "Appliance resume" for filters that cover several types).
+
 ## 1.10.1 - 2026-12-04
 
 - Turn a plug back on (`keep_on`): a plug given up on that stays on for a minute — turned on by hand, or back after a restart — leaves the `failed` state by itself. The repair names every plug still given up on (not only the last one) and goes with the last one. The rule no longer stays *failed* until **Cancel** while every plug is on; a plug that keeps cutting out still stays failed.

@@ -41,6 +41,9 @@
       },
       "timers": {
         "name": "Cronometre active"
+      },
+      "energy_saved": {
+        "name": "Energie economisită"
       }
     },
     "button": {
@@ -58,6 +61,15 @@
     },
     "unknown_rule": {
       "message": "Regulă necunoscută: {rule}."
+    },
+    "notify_ack": {
+      "message": "Confirmă"
+    },
+    "notify_snooze": {
+      "message": "Amână 15 min"
+    },
+    "notify_fix": {
+      "message": "Rezolvă"
     }
   },
   "issues": {

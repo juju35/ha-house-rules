@@ -36,6 +36,22 @@ The last valid configuration keeps running and a repair points to the faulty lin
 
 The press names must be exactly the ones the device sends: look at the button's `event` entity (attribute `event_type` after a press, the list in `event_types`) — or pick the button in the rule editor, which lists them. For a ZHA remote, listen to `zha_event` and watch its `command` in **Developer tools → Events**. The **Journal** shows each press, and *skipped* when a condition paused the rule. With a Zigbee2MQTT `action` sensor, the same press twice in a row is seen only if the sensor goes back to empty in between (Z2M's default); otherwise prefer the button's `event` entity. A `nap` press only works on a room whose nap is an `input_boolean` or a `switch`.
 
+## The Journal says *Dry run* and nothing happens
+
+The rule has `dry_run: true`: it only logs what it would do. Remove the line (or set it to `false`) in the rule editor.
+
+## My notifications have no buttons
+
+The buttons are a Companion app feature: other notification services ignore them. Check *Buttons on notifications* in Settings, and that the rule has no `notify_actions: false`. Only alert rules have buttons (light alert, leak, end of cycle, cold guard, departure check, load shedding).
+
+## The presence simulation lights at random times
+
+It replays the recorder's history of `days_back` days before; when Home Assistant has no history for that day (the recorder keeps 10 days by default, or the lights were excluded from it), it picks a random period in each window instead. **Test** writes today's plan and where it comes from (`history` or `random`) in the Journal.
+
+## Load shedding cut a load that was already off
+
+It doesn't: a load already off is skipped, and never turned on when the power comes back. One turned back on by hand while shed is no longer the rule's (the Journal says *taken back*). Switching the rule off, or deleting it, turns its cut loads back on.
+
 ## I imported my automations, now what?
 
 They were turned off, not deleted: once the rules do the job, delete the automations yourself. If something is missing, turn the automation back on.

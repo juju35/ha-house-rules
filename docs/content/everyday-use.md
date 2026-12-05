@@ -18,6 +18,9 @@ subtitle: The everyday gestures — stop an alert, pause a rule, go on holiday.
 | Keep a timed plug on longer | **+15 min** on the Activity tab or the timers card (open to every user) |
 | Go on holiday | **Vacation mode** in Settings (`switch.house_rules_vacation_mode`): the rules that respect `vacation` pause |
 | Silence the house at night | **Quiet hours** in Settings, and tick `quiet_hours` on the rules concerned |
+| Answer an alert from my phone | The notification's buttons (Companion app): **Acknowledge**, **Snooze 15 min**, **Fix it** |
+| Try a rule before trusting it | `dry_run: true` on the rule: the Journal shows what it would do, nothing is done |
+| Pause rules on bank holidays | Pick the calendar in **Settings → Calendars**, and tick `calendar` on the rules concerned |
 | Use it in my own automations | The `house_rules_fired` event on every run, and the `house_rules.*` actions |
 
 > [!EXAMPLE]

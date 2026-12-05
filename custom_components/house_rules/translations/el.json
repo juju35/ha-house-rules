@@ -41,6 +41,9 @@
       },
       "timers": {
         "name": "Ενεργά χρονόμετρα"
+      },
+      "energy_saved": {
+        "name": "Εξοικονομημένη ενέργεια"
       }
     },
     "button": {
@@ -58,6 +61,15 @@
     },
     "unknown_rule": {
       "message": "Άγνωστος κανόνας: {rule}."
+    },
+    "notify_ack": {
+      "message": "Επιβεβαίωση"
+    },
+    "notify_snooze": {
+      "message": "Αναβολή 15 λεπ."
+    },
+    "notify_fix": {
+      "message": "Διόρθωση"
     }
   },
   "issues": {

@@ -41,6 +41,9 @@
       },
       "timers": {
         "name": "Działające minutniki"
+      },
+      "energy_saved": {
+        "name": "Zaoszczędzona energia"
       }
     },
     "button": {
@@ -58,6 +61,15 @@
     },
     "unknown_rule": {
       "message": "Nieznana reguła: {rule}."
+    },
+    "notify_ack": {
+      "message": "Potwierdź"
+    },
+    "notify_snooze": {
+      "message": "Odłóż o 15 min"
+    },
+    "notify_fix": {
+      "message": "Napraw"
     }
   },
   "issues": {

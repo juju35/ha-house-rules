@@ -24,10 +24,36 @@ Some rules work by room: “light the room the vacuum is in”. A room lists its
 
 ## Shared conditions
 
-Quiet hours, nobody home, alarm armed, vacation, nap: tick the ones a rule should respect (`respect`) instead of repeating them in every automation. During quiet hours, a rule only notifies — no light, no sound.
+Quiet hours, nobody home, alarm armed, vacation, nap, a calendar event: tick the ones a rule should respect (`respect`) instead of repeating them in every automation. During quiet hours, a rule only notifies — no light, no sound.
 
 > [!EXAMPLE]
 > Your “garage door open” rule respects `quiet_hours`: at 2:00 your phone gets the notification, but the hall light doesn't flash and wake everyone.
+
+The **calendar** condition reads the calendars chosen in Settings: while one of their events is running (only those whose title matches, if you set a filter), the rules that respect `calendar` hold back.
+
+> [!EXAMPLE]
+> Pick your bank holidays calendar in Settings: on those days, the rules that respect `calendar` — the shutters' weekday wake-up, say — take the day off.
+
+## Try a rule without risk
+
+Add `dry_run: true` to a rule: it does nothing, but the **Journal** shows what it would have done, marked *Dry run*. Once you're happy, remove the line.
+
+> [!EXAMPLE]
+> You just imported your automations. Set the new load-shedding rule in dry run for a few days: the Journal shows when it would have cut the water heater, and nothing is cut.
+
+## Answer from the notification
+
+On the Companion app, alert notifications carry buttons: **Acknowledge**, **Snooze 15 min**, and **Fix it** where the rule can put things right. Untick *Buttons on notifications* in Settings to remove them.
+
+> [!EXAMPLE]
+> You've left, and your phone says the iron is still on: tap **Fix it**, the plug is turned off.
+
+## What the rules did for you
+
+Each rule counts what it did, shown on its row in the Rules tab. Plugs turned off in standby also count the energy they would have used: the Journal tab shows the total, and `sensor.house_rules_energy_saved` can go on your Energy dashboard. It's an estimate.
+
+> [!EXAMPLE]
+> “Turn off the TV left in standby”: 41 actions · 6.20 kWh saved.
 
 ## Lights are shared fairly
 
@@ -35,6 +61,10 @@ A light is turned off only when no rule needs it any more, and never if it was a
 
 > [!EXAMPLE]
 > You're reading in the living room, lamp on. The robot vacuum goes through and leaves: your lamp stays on, because you turned it on, not the vacuum rule.
+
+## Notify Hub
+
+If you use [Notify Hub](https://github.com/juju35/ha-notify-hub) and set no notification target, House Rules sends its notifications there, filed under House Rules, one topic per rule: the hub decides who gets them.
 
 ## Panel or YAML, your choice
 

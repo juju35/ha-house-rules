@@ -186,12 +186,14 @@ class AutoOff(Rule):
         timers = self._timers()
         if new.state == "on" and (old is None or old.state != "on"):
             timers[new.entity_id] = dt_util.utcnow().timestamp()
+            self.saving_end(new.entity_id)
         elif new.state != "on" and new.state not in UNAVAILABLE:
             timers.pop(new.entity_id, None)
         self.manager.save()
         self.manager.update()
 
     async def _tick(self, _now: datetime) -> None:
+        self.savings_tick()
         timers = self._timers()
         for entity in self.targets():
             st = self.state(entity)
@@ -212,10 +214,14 @@ class AutoOff(Rule):
 
     async def async_turn_off(self, entity: str, why: str = "manual") -> None:
         domain = entity.split(".", 1)[0]
+        # What it drew when cut counts as saved until it is back on (an estimate, needs power_entity).
+        watts = self.number(self.cfg.get("power_entity")) if why == "timer" else None
         ok = await self.manager.call(
             domain if domain in ("switch", "light", "fan") else "homeassistant", "turn_off", {"entity_id": entity}
         )
         self._timers().pop(entity, None)
+        if ok:
+            self.saving_start(entity, watts)
         self.log("turned_off", f"{self.friendly(entity)} · {why}", "ok" if ok else "failed")
 
     def extend(self, entity: str, minutes: float) -> None:

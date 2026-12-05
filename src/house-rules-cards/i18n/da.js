@@ -48,8 +48,15 @@ export default {
   "type.leak_guard": "Vandlæk",
   "type.cover_schedule": "Rullegardinsrutine",
   "type.button_press": "Knap",
+  "type.standby_cut": "Standby-afbrydelse",
+  "type.load_shedding": "Belastningsaflastning",
+  "type.doorbell": "Dørklokke",
+  "type.cold_guard": "Kølevagt",
+  "type.presence_sim": "Tilstedeværelsessimulering",
+  "type.departure_check": "Afgangstjek",
   "result.ok": "OK",
   "result.skipped": "Sprunget over",
   "result.active": "I gang",
-  "result.failed": "Mislykket"
+  "result.failed": "Mislykket",
+  "result.dry": "Prøvekørsel"
 };

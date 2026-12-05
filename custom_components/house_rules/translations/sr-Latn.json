@@ -41,6 +41,9 @@
       },
       "timers": {
         "name": "Aktivni tajmeri"
+      },
+      "energy_saved": {
+        "name": "Ušteđena energija"
       }
     },
     "button": {
@@ -58,6 +61,15 @@
     },
     "unknown_rule": {
       "message": "Nepoznato pravilo: {rule}."
+    },
+    "notify_ack": {
+      "message": "Potvrdi"
+    },
+    "notify_snooze": {
+      "message": "Odloži 15 min"
+    },
+    "notify_fix": {
+      "message": "Popravi"
     }
   },
   "issues": {

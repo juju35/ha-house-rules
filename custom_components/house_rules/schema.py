@@ -13,16 +13,22 @@ from .const import (
     APPLIANCE_RESUME,
     AUTO_OFF,
     BUTTON_PRESS,
+    COLD_GUARD,
     CONDITIONS,
     COVER_SCHEDULE,
     CYCLE_DONE,
+    DEPARTURE_CHECK,
+    DOORBELL,
     KEEP_ON,
     LEAK_GUARD,
+    LOAD_SHEDDING,
     LOCK_GUARD,
     PRESENCE_LIGHT,
+    PRESENCE_SIM,
     RULE_TYPES,
     SENSOR_CHIME,
     SENSOR_FLASH,
+    STANDBY_CUT,
     VACUUM_FOLLOW,
     VACUUM_GUARD,
     WEEKDAYS,
@@ -196,6 +202,10 @@ COMMON = {
     vol.Optional("data"): dict,
     # Home Assistant conditions: the rule acts only while they hold.
     vol.Optional("conditions"): cv.CONDITIONS_SCHEMA,
+    # Dry run: the rule logs what it would do in the journal, and does nothing.
+    vol.Optional("dry_run", default=False): cv.boolean,
+    # The buttons of its notifications (Companion app), when the settings' notify_actions is on.
+    vol.Optional("notify_actions", default=True): cv.boolean,
 }
 
 # What one press of a button does: shortcuts, Home Assistant actions and House Rules' own actions, run in this order.
@@ -245,6 +255,47 @@ def _button_source(data: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
+WATTS = vol.All(vol.Coerce(float), vol.Range(min=0))
+
+
+# A plug of standby_cut: its switch and the sensor of its power.
+PLUG = vol.Schema(
+    {
+        vol.Required("entity_id"): cv.entity_id,
+        vol.Required("power"): cv.entity_id,
+        vol.Optional("below"): WATTS,
+    }
+)
+
+# An entity in one of these states (load_shedding's `during`: a red Tempo day...).
+STATE_MATCH = vol.Schema(
+    {
+        vol.Required("entity_id"): cv.entity_id,
+        vol.Required("states"): vol.All(cv.ensure_list, [cv.string]),
+    }
+)
+
+
+def _load_shedding(data: dict[str, Any]) -> dict[str, Any]:
+    if data.get("restore_below") is not None and data["restore_below"] >= data["max_power"]:
+        raise vol.Invalid("restore_below must be below max_power")
+    return data
+
+
+def _cold_guard(data: dict[str, Any]) -> dict[str, Any]:
+    if not data.get("temperature") and not data.get("door"):
+        raise vol.Invalid("temperature or door is required")
+    if data.get("temperature") and data.get("above") is None:
+        raise vol.Invalid("temperature needs above")
+    return data
+
+
+def _doorbell(data: dict[str, Any]) -> dict[str, Any]:
+    if data.get("chime") and not (data.get("media") or data.get("script")):
+        raise vol.Invalid("chime needs media or script")
+    return data
+
+
 TYPE_SCHEMAS: dict[str, vol.Schema] = {
     KEEP_ON: vol.All(
         vol.Schema(
@@ -272,6 +323,37 @@ TYPE_SCHEMAS: dict[str, vol.Schema] = {
         ),
         _targets,
     ),
+    STANDBY_CUT: vol.Schema(
+        {
+            **COMMON,
+            vol.Required("plugs"): vol.All(cv.ensure_list, [PLUG], vol.Length(min=1)),
+            # A plug drawing less than this (W) for `for` is in standby: it is turned off.
+            vol.Optional("below", default=5.0): WATTS,
+            vol.Optional("for", default="00:15:00"): DURATION,
+            # Turned back on (only the plugs this rule turned off): at a time, and / or when someone comes home.
+            vol.Optional("turn_on_at"): TIME,
+            vol.Optional("on_arrival", default=False): cv.boolean,
+        }
+    ),
+    LOAD_SHEDDING: vol.All(
+        vol.Schema(
+            {
+                **COMMON,
+                # The power of the whole house (W, kW or VA: a Linky's apparent power).
+                vol.Required("power_entity"): cv.entity_id,
+                vol.Required("max_power"): vol.All(vol.Coerce(float), vol.Range(min=1)),
+                vol.Optional("restore_below"): WATTS,
+                # In shedding order: the first is cut first, restored last.
+                vol.Required("loads"): vol.All(ENTITIES, vol.Length(min=1)),
+                vol.Optional("shed_after", default="00:00:10"): DELAY,
+                vol.Optional("restore_after", default="00:05:00"): DURATION,
+                # Every load is shed while this entity is in one of these states (a red Tempo day...).
+                vol.Optional("during"): STATE_MATCH,
+                vol.Optional("message"): cv.string,
+            }
+        ),
+        _load_shedding,
+    ),
     SENSOR_FLASH: vol.Schema(
         {
             **COMMON,
@@ -296,6 +378,31 @@ TYPE_SCHEMAS: dict[str, vol.Schema] = {
             vol.Optional("duration", default="00:00:20"): DURATION,
             vol.Optional("windows", default=list): [WINDOW],
         }
+    ),
+    DOORBELL: vol.All(
+        vol.Schema(
+            {
+                **COMMON,
+                # A doorbell's binary sensor (on: someone rang), or its event entity (each new event is a ring).
+                vol.Required("trigger"): TRIGGER,
+                vol.Optional("pause", default=list): ENTITIES,
+                vol.Optional("resume_after"): DURATION,
+                vol.Optional("lights", default=list): ENTITIES,
+                # The lights of these rooms flash too, when someone is in them.
+                vol.Optional("rooms", default=list): vol.All(cv.ensure_list, [cv.string]),
+                vol.Optional("color", default=[0, 120, 255]): RGB,
+                vol.Optional("flash_for", default="00:00:10"): DURATION,
+                vol.Optional("chime"): cv.entity_id,
+                vol.Optional("media"): cv.string,
+                vol.Optional("script"): cv.entity_id,
+                vol.Optional("volume"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1)),
+                # A camera: its picture goes with the notification.
+                vol.Optional("camera"): vol.All(cv.entity_id, cv.entity_domain("camera")),
+                vol.Optional("message"): cv.string,
+                vol.Optional("cooldown", default="00:00:30"): DELAY,
+            }
+        ),
+        _doorbell,
     ),
     APPLIANCE_RESUME: vol.Schema(
         {
@@ -323,6 +430,27 @@ TYPE_SCHEMAS: dict[str, vol.Schema] = {
             vol.Optional("message"): cv.string,
             vol.Optional("critical", default=False): cv.boolean,
         }
+    ),
+    COLD_GUARD: vol.All(
+        vol.Schema(
+            {
+                **COMMON,
+                vol.Optional("temperature"): cv.entity_id,
+                vol.Optional("above"): vol.Coerce(float),
+                vol.Optional("for", default="00:10:00"): DELAY,
+                vol.Optional("hysteresis", default=1.0): vol.All(vol.Coerce(float), vol.Range(min=0)),
+                vol.Optional("door"): cv.entity_id,
+                vol.Optional("door_for", default="00:02:00"): DELAY,
+                vol.Optional("lights", default=list): ENTITIES,
+                vol.Optional("color", default=[0, 120, 255]): RGB,
+                vol.Optional("chime"): cv.entity_id,
+                vol.Optional("media"): cv.string,
+                vol.Optional("message"): cv.string,
+                vol.Optional("critical", default=True): cv.boolean,
+                vol.Optional("escalation", default=list): [ESCALATION_STEP],
+            }
+        ),
+        _cold_guard,
     ),
     VACUUM_FOLLOW: vol.Schema(
         {
@@ -362,6 +490,18 @@ TYPE_SCHEMAS: dict[str, vol.Schema] = {
             vol.Optional("not_during_naps"): vol.Any(cv.boolean, ENTITIES),
         }
     ),
+    PRESENCE_SIM: vol.Schema(
+        {
+            **COMMON,
+            vol.Required("lights"): ENTITIES,
+            # While the vacation mode is on, or while nobody is home.
+            vol.Optional("when", default="vacation"): vol.In(("vacation", "away")),
+            vol.Optional("windows", default=lambda: [{"start": "17:00", "end": "23:30"}]): [WINDOW],
+            # The lights replay what they did this many days ago (at random when there is no history).
+            vol.Optional("days_back", default=7): vol.All(vol.Coerce(int), vol.Range(min=1, max=28)),
+            vol.Optional("jitter", default="00:15:00"): DELAY,
+        }
+    ),
     LOCK_GUARD: vol.Schema(
         {
             **COMMON,
@@ -371,6 +511,22 @@ TYPE_SCHEMAS: dict[str, vol.Schema] = {
             vol.Optional("alarm"): cv.entity_id,
             vol.Optional("lock_on_arm_after", default="00:01:00"): DURATION,
             vol.Optional("disarm_on_unlock", default=False): cv.boolean,
+        }
+    ),
+    DEPARTURE_CHECK: vol.Schema(
+        {
+            **COMMON,
+            # Everyone gone: these people (every person when none).
+            vol.Optional("people", default=list): vol.All(ENTITIES, [cv.entity_domain("person")]),
+            # What should be off, closed or locked when the house is empty.
+            vol.Required("watch"): vol.All(ENTITIES, vol.Length(min=1)),
+            # What the notification's "fix" button puts right (every watched entity that can be, when none).
+            vol.Optional("fix"): ENTITIES,
+            # Put right at once, without asking.
+            vol.Optional("auto_fix", default=False): cv.boolean,
+            vol.Optional("delay", default="00:02:00"): DELAY,
+            vol.Optional("message"): cv.string,
+            vol.Optional("critical", default=False): cv.boolean,
         }
     ),
     LEAK_GUARD: vol.Schema(
@@ -453,6 +609,14 @@ ROOM = vol.Schema(
     extra=vol.ALLOW_EXTRA,
 )
 
+
+def _regex(value: Any) -> str:
+    """A regular expression, kept as text."""
+    value = cv.string(value)
+    cv.is_regex(value)
+    return value
+
+
 SETTINGS = vol.Schema(
     {
         vol.Optional("quiet_hours"): vol.Any(None, WINDOW),
@@ -460,6 +624,11 @@ SETTINGS = vol.Schema(
         vol.Optional("quiet_notify"): vol.Any(None, cv.string),
         vol.Optional("alarm"): vol.Any(None, cv.entity_id),
         vol.Optional("repairs", default=True): cv.boolean,
+        # Buttons on the notifications (Companion app): acknowledge, snooze 15 min, fix.
+        vol.Optional("notify_actions", default=True): cv.boolean,
+        # The `calendar` condition: an event of these calendars is running (whose title matches calendar_match).
+        vol.Optional("calendar"): vol.Any(None, vol.All(cv.ensure_list, [cv.entity_domain("calendar")])),
+        vol.Optional("calendar_match"): vol.Any(None, _regex),
     },
     extra=vol.ALLOW_EXTRA,
 )

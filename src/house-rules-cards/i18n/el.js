@@ -48,8 +48,15 @@ export default {
   "type.leak_guard": "Διαρροή νερού",
   "type.cover_schedule": "Ρουτίνα ρολών",
   "type.button_press": "Κουμπί",
+  "type.standby_cut": "Διακοπή αναμονής",
+  "type.load_shedding": "Αποκοπή φορτίων",
+  "type.doorbell": "Κουδούνι",
+  "type.cold_guard": "Επιτήρηση ψύξης",
+  "type.presence_sim": "Προσομοίωση παρουσίας",
+  "type.departure_check": "Έλεγχος αναχώρησης",
   "result.ok": "OK",
   "result.skipped": "Παραλείφθηκε",
   "result.active": "Σε εξέλιξη",
-  "result.failed": "Αποτυχία"
+  "result.failed": "Αποτυχία",
+  "result.dry": "Δοκιμή"
 };

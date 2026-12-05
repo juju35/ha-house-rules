@@ -48,8 +48,15 @@ export default {
   "type.leak_guard": "Wasserleck",
   "type.cover_schedule": "Rollladen-Routine",
   "type.button_press": "Taster",
+  "type.standby_cut": "Standby-Abschaltung",
+  "type.load_shedding": "Lastabwurf",
+  "type.doorbell": "Türklingel",
+  "type.cold_guard": "Kälteschutz",
+  "type.presence_sim": "Anwesenheitssimulation",
+  "type.departure_check": "Abwesenheitscheck",
   "result.ok": "OK",
   "result.skipped": "Übersprungen",
   "result.active": "Läuft",
-  "result.failed": "Fehlgeschlagen"
+  "result.failed": "Fehlgeschlagen",
+  "result.dry": "Probelauf"
 };

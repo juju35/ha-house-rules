@@ -48,8 +48,15 @@ export default {
   "type.leak_guard": "Únik vody",
   "type.cover_schedule": "Rutina roliet",
   "type.button_press": "Tlačidlo",
+  "type.standby_cut": "Vypnutie pohotovosti",
+  "type.load_shedding": "Odľahčenie záťaže",
+  "type.doorbell": "Zvonček",
+  "type.cold_guard": "Stráženie chladu",
+  "type.presence_sim": "Simulácia prítomnosti",
+  "type.departure_check": "Kontrola pri odchode",
   "result.ok": "OK",
   "result.skipped": "Preskočené",
   "result.active": "Prebieha",
-  "result.failed": "Zlyhalo"
+  "result.failed": "Zlyhalo",
+  "result.dry": "Skúška"
 };

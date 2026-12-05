@@ -48,8 +48,15 @@ export default {
   "type.leak_guard": "Fuga de água",
   "type.cover_schedule": "Rotina dos estores",
   "type.button_press": "Botão",
+  "type.standby_cut": "Corte de standby",
+  "type.load_shedding": "Deslastre de cargas",
+  "type.doorbell": "Campainha",
+  "type.cold_guard": "Vigilância do frio",
+  "type.presence_sim": "Simulação de presença",
+  "type.departure_check": "Verificação à saída",
   "result.ok": "OK",
   "result.skipped": "Ignorada",
   "result.active": "Em curso",
-  "result.failed": "Falhou"
+  "result.failed": "Falhou",
+  "result.dry": "Simulação"
 };

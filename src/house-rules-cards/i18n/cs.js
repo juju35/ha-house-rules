@@ -48,8 +48,15 @@ export default {
   "type.leak_guard": "Únik vody",
   "type.cover_schedule": "Rutina rolet",
   "type.button_press": "Tlačítko",
+  "type.standby_cut": "Vypnutí pohotovosti",
+  "type.load_shedding": "Odlehčení zátěže",
+  "type.doorbell": "Zvonek",
+  "type.cold_guard": "Hlídání chladu",
+  "type.presence_sim": "Simulace přítomnosti",
+  "type.departure_check": "Kontrola při odchodu",
   "result.ok": "OK",
   "result.skipped": "Přeskočeno",
   "result.active": "Probíhá",
-  "result.failed": "Selhalo"
+  "result.failed": "Selhalo",
+  "result.dry": "Zkouška"
 };

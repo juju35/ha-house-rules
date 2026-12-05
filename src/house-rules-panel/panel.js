@@ -258,6 +258,15 @@ export class HouseRulesPanel extends HTMLElement {
     return text;
   }
 
+  // "12 actions · 1.4 kWh saved": what the rule did since its statistics started.
+  ruleStats(r) {
+    const st = r.stats || {};
+    const parts = [];
+    if (st.count) parts.push(this.count('stat_actions', st.count));
+    if (st.kwh >= 0.01) parts.push(this.t('stat_kwh', { kwh: st.kwh.toFixed(2) }));
+    return parts.length ? ` · ${hrpEsc(parts.join(' · '))}` : '';
+  }
+
   ring(timer, size = 64) {
     const left = Math.max(0, timer.ends - Date.now() / 1000);
     const pct = Math.max(0, Math.min(1, left / timer.total));
@@ -339,7 +348,7 @@ export class HouseRulesPanel extends HTMLElement {
           .map((r) => {
             const tone = hrs().tone[r.state] || 'grey';
             const sel = this._ui.editing?.previous_id === r.id;
-            return `<div class="rrow ${sel ? 'sel' : ''}">${this.icon(hrs().icons[r.type], tone)}<div class="grow"><div class="tname">${hrpEsc(r.name)}</div><div class="tstate" style="color:${this.tone(tone)[0]}">${hrpEsc(this.ruleLine(r))}</div><div class="sub small">${hrpEsc(r.id)}</div></div><div class="acts"><button class="btn sm" data-test="${hrpEsc(r.id)}"><ha-icon icon="mdi:play" style="--mdc-icon-size:14px"></ha-icon>${this.t('test')}</button>${r.state === 'snoozed' ? `<button class="btn sm" data-unsnooze="${hrpEsc(r.id)}">${this.t('resume')}</button>` : ''}<label class="sw"><input type="checkbox" data-enable="${hrpEsc(r.id)}" ${r.state !== 'disabled' ? 'checked' : ''} aria-label="${hrpEsc(r.name)}"><span></span></label><button class="btn sm" data-edit="${hrpEsc(r.id)}">${this.t('edit')}</button></div></div>`;
+            return `<div class="rrow ${sel ? 'sel' : ''}">${this.icon(hrs().icons[r.type], tone)}<div class="grow"><div class="tname">${hrpEsc(r.name)}${r.dry_run ? ` ${this.pill(this.t('dry_run'), 'blue')}` : ''}</div><div class="tstate" style="color:${this.tone(tone)[0]}">${hrpEsc(this.ruleLine(r))}</div><div class="sub small">${hrpEsc(r.id)}${this.ruleStats(r)}</div></div><div class="acts"><button class="btn sm" data-test="${hrpEsc(r.id)}"><ha-icon icon="mdi:play" style="--mdc-icon-size:14px"></ha-icon>${this.t('test')}</button>${r.state === 'snoozed' ? `<button class="btn sm" data-unsnooze="${hrpEsc(r.id)}">${this.t('resume')}</button>` : ''}<label class="sw"><input type="checkbox" data-enable="${hrpEsc(r.id)}" ${r.state !== 'disabled' ? 'checked' : ''} aria-label="${hrpEsc(r.name)}"><span></span></label><button class="btn sm" data-edit="${hrpEsc(r.id)}">${this.t('edit')}</button></div></div>`;
           })
           .join('');
         return `<section><h2>${hrpEsc(this.t(`type.${t}`))}</h2>${rows}</section>`;
@@ -427,7 +436,8 @@ export class HouseRulesPanel extends HTMLElement {
     return this.roomEntities(room).filter((e) => ['unavailable', 'unknown', undefined].includes(this._hass.states[e]?.state));
   }
 
-  // The rules that use a room: its presence_light and cover_schedule rules, the vacuum rules when it has what they read.
+  // The rules that use a room: its presence_light and cover_schedule rules, the doorbells flashing its lights, the vacuum
+  // rules when it has what they read.
   roomUsers(name, room) {
     const rules = this._data.raw?.rules || [];
     const lights = this.roomValues(room, 'lights').length;
@@ -435,6 +445,7 @@ export class HouseRulesPanel extends HTMLElement {
     const users = rules.filter(
       (r) =>
         (['presence_light', 'cover_schedule'].includes(r.type) && r.room === name) ||
+        (r.type === 'doorbell' && [].concat(r.rooms || []).includes(name)) ||
         (r.type === 'vacuum_follow' && lights) ||
         (r.type === 'vacuum_guard' && openings),
     );
@@ -624,26 +635,28 @@ export class HouseRulesPanel extends HTMLElement {
     const today = new Date().toDateString();
     const journal = [...(d.journal || [])].reverse();
     const stat = (icon, tone, value, label) =>
-      `<div class="tile" style="flex:1 1 180px">${this.icon(icon, tone)}<div><div class="ttl" style="font-size:22px;line-height:26px">${value}</div><div class="sub">${hrpEsc(label)}</div></div></div>`;
+      `<div class="tile" style="flex:1 1 150px">${this.icon(icon, tone)}<div><div class="ttl" style="font-size:22px;line-height:26px">${value}</div><div class="sub">${hrpEsc(label)}</div></div></div>`;
     const stats = [
       stat('mdi:play', 'indigo', journal.filter((e) => new Date(e.ts * 1000).toDateString() === today).length, this.t('today')),
       stat('mdi:alarm-light-outline', 'red', (d.alerts || []).length, this.count('alerts', (d.alerts || []).length)),
       stat('mdi:close-circle-outline', 'red', journal.filter((e) => e.result === 'failed').length, this.t('failures')),
+      stat('mdi:counter', 'indigo', d.stats?.count || 0, this.t('actions_total')),
+      stat('mdi:lightning-bolt-outline', 'green', `${(d.stats?.kwh || 0).toFixed(2)} kWh`, this.t('energy_saved')),
     ].join('');
     const filters = {
       all: null,
-      alerts: ['sensor_flash', 'leak_guard', 'vacuum_guard'],
-      plugs: ['keep_on', 'auto_off'],
-      lights: ['presence_light', 'vacuum_follow'],
-      appliances: ['appliance_resume', 'cycle_done'],
+      alerts: ['sensor_flash', 'leak_guard', 'vacuum_guard', 'cold_guard', 'departure_check'],
+      plugs: ['keep_on', 'auto_off', 'standby_cut', 'load_shedding'],
+      lights: ['presence_light', 'presence_sim', 'vacuum_follow'],
+      appliances: ['appliance_resume', 'cycle_done', 'cold_guard'],
       failures: 'failed',
     };
     const labels = {
       all: this.t('all'),
-      alerts: this.count('alerts', 2).replace(/^\d+\s*/, ''),
-      plugs: this.t('type.keep_on'),
-      lights: this.t('light'),
-      appliances: this.t('type.appliance_resume'),
+      alerts: this.t('alerts'),
+      plugs: this.t('plugs'),
+      lights: this.t('lights'),
+      appliances: this.t('appliances'),
       failures: this.t('failures'),
     };
     const chips = Object.keys(filters)
@@ -746,6 +759,9 @@ export class HouseRulesPanel extends HTMLElement {
         ${row(this.t('alarm'), '', `<input class="cell" id="set-alarm" value="${hrpEsc(s.alarm || '')}" placeholder="alarm_control_panel.…" aria-label="${this.t('alarm')}">`)}
         ${row(this.t('notify'), '', `<input class="cell" id="set-notify" value="${hrpEsc(s.notify || '')}" placeholder="notify.…" aria-label="${this.t('notify')}">`)}
         ${row(this.t('repairs'), '', `<label class="sw"><input type="checkbox" id="set-repairs" ${s.repairs !== false ? 'checked' : ''} aria-label="${this.t('repairs')}"><span></span></label>`)}
+        ${row(this.t('notify_actions'), this.t('notify_actions_help'), `<label class="sw"><input type="checkbox" id="set-notify-actions" ${s.notify_actions !== false ? 'checked' : ''} aria-label="${this.t('notify_actions')}"><span></span></label>`)}
+        ${row(this.t('calendar'), d.conditions?.calendar ? this.t('calendar_now', { event: d.conditions.calendar }) : this.t('calendar_help'), `<input class="cell" id="set-calendar" value="${hrpEsc([].concat(s.calendar || []).join(', '))}" placeholder="calendar.…" aria-label="${this.t('calendar')}">`)}
+        ${row(this.t('calendar_match'), this.t('calendar_match_help'), `<input class="cell" id="set-calendar-match" value="${hrpEsc(s.calendar_match || '')}" placeholder="holiday|vacation" aria-label="${this.t('calendar_match')}">`)}
       </section>
       <section class="card pad"><div class="row">${this.icon('mdi:import', 'indigo')}<div class="ttl">${this.t('import')}</div></div><p class="sub small">${this.t('import_help')}</p>${importBody}</section>
     </div>${dirty ? this.saveBar('reset-settings', 'save-settings') : ''}`;
@@ -813,8 +829,10 @@ export class HouseRulesPanel extends HTMLElement {
       this._ui.proposals[Number(el.dataset.prop)].checked = el.checked;
       this._render();
     });
-    on('#qh-start, #qh-end, #set-alarm, #set-notify', 'input', () => this.settingsInput(false));
-    on('#qh-start, #qh-end, #set-alarm, #set-notify, #set-repairs', 'change', () => this.settingsInput(true));
+    on('#qh-start, #qh-end, #set-alarm, #set-notify, #set-calendar, #set-calendar-match', 'input', () => this.settingsInput(false));
+    on('#qh-start, #qh-end, #set-alarm, #set-notify, #set-repairs, #set-notify-actions, #set-calendar, #set-calendar-match', 'change', () =>
+      this.settingsInput(true),
+    );
     on('[data-action]', 'click', (el, ev) => {
       if (el.tagName === 'INPUT') return;
       ev.preventDefault();
@@ -1122,6 +1140,14 @@ export class HouseRulesPanel extends HTMLElement {
     s.alarm = r.getElementById('set-alarm').value.trim() || null;
     s.notify = r.getElementById('set-notify').value.trim() || null;
     s.repairs = r.getElementById('set-repairs').checked;
+    s.notify_actions = r.getElementById('set-notify-actions').checked;
+    const calendars = r
+      .getElementById('set-calendar')
+      .value.split(',')
+      .map((c) => c.trim())
+      .filter(Boolean);
+    s.calendar = calendars.length ? calendars : null;
+    s.calendar_match = r.getElementById('set-calendar-match').value.trim() || null;
     // Typing only updates the draft (a redraw would drop the caret); the buttons appear once it differs.
     const shown = Boolean(r.querySelector('[data-action="save-settings"]'));
     const dirty = JSON.stringify(s) !== JSON.stringify(this._data.settings || {});

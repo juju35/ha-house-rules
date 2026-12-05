@@ -48,8 +48,15 @@ export default {
   "type.leak_guard": "Fuga de agua",
   "type.cover_schedule": "Rutina de persianas",
   "type.button_press": "Botón",
+  "type.standby_cut": "Corte de espera",
+  "type.load_shedding": "Deslastre de cargas",
+  "type.doorbell": "Timbre",
+  "type.cold_guard": "Vigilancia del frío",
+  "type.presence_sim": "Simulación de presencia",
+  "type.departure_check": "Control al salir",
   "result.ok": "OK",
   "result.skipped": "Omitida",
   "result.active": "En curso",
-  "result.failed": "Fallida"
+  "result.failed": "Fallida",
+  "result.dry": "Simulacro"
 };

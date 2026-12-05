@@ -77,6 +77,9 @@ class VacuumFollow(Rule):
         """The robot came back to its base: run `on_dock` (settings for the next run…)."""
         if self.on_dock is None or not self.active():
             return
+        if self.dry_run:
+            self.would("on_dock")
+            return
         try:
             await self.on_dock.async_run(context=self.manager.context())
         except Exception as err:  # noqa: BLE001 - a failed action must not break the rule

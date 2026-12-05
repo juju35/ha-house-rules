@@ -1,0 +1,342 @@
+"""standby_cut (turn off a plug left in standby) and load_shedding (cut loads when the house draws too much)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+
+from homeassistant.core import Event, callback
+from homeassistant.util import dt as dt_util
+
+from ..const import KEEP_ON, LOAD_SHEDDING, ST_ACTIVE, ST_ARMED, ST_WAITING, STANDBY_CUT, TICK
+from .base import UNAVAILABLE, Rule, changed
+
+ON_DOMAINS = ("switch", "light", "fan")
+KILO_UNITS = ("kw", "kva")
+
+
+def _service_domain(entity: str) -> str:
+    domain = entity.split(".", 1)[0]
+    return domain if domain in ON_DOMAINS else "homeassistant"
+
+
+class StandbyCut(Rule):
+    """A plug drawing less than `below` W for `for` is turned off; turned back on at a time or on arrival."""
+
+    type = STANDBY_CUT
+
+    async def async_start(self) -> None:
+        self.track([p["entity_id"] for p in self.cfg["plugs"]], self._on_plug)
+        if self.cfg["on_arrival"]:
+            self.track([p.entity_id for p in self.hass.states.async_all("person")], self._on_person)
+        if at := self.cfg.get("turn_on_at"):
+            self.at(at, self._scheduled)
+        self.every(TICK, self._tick)
+
+    def _low(self) -> dict[str, float]:
+        """Plug -> when its power went under the threshold."""
+        return self.data.setdefault("low", {})
+
+    def _cut(self) -> list[str]:
+        """The plugs this rule turned off (the only ones it turns back on)."""
+        return self.data.setdefault("cut", [])
+
+    def _kept_on(self, entity: str) -> str | None:
+        """A keep_on rule keeps this plug on: the two would fight, this one leaves it."""
+        for rule in self.manager.rules.values():
+            if rule.type == KEEP_ON and rule.enabled and entity in rule.targets():
+                return rule.name
+        return None
+
+    def extend(self, entity: str, minutes: float) -> None:
+        """+15 min on the Activity tab: the plug's standby countdown starts later."""
+        low = self._low()
+        if entity in low:
+            low[entity] += minutes * 60
+            self.manager.save()
+            self.manager.update()
+
+    async def async_turn_off(self, entity: str) -> None:
+        """Turn off on the Activity tab: cut the plug in standby now."""
+        plug = next((p for p in self.cfg["plugs"] if p["entity_id"] == entity), None)
+        if plug is not None and self.value(entity) == "on":
+            await self._turn_off(entity, self.number(plug["power"]) or 0.0)
+
+    @callback
+    def _on_plug(self, event: Event) -> None:
+        _, new = changed(event)
+        if new is None or new.state in UNAVAILABLE:
+            return
+        if new.state == "on":
+            # Back on (by hand, a button, the morning): no longer ours to turn on, and its saving ends.
+            if new.entity_id in self._cut():
+                self._cut().remove(new.entity_id)
+            self.saving_end(new.entity_id)
+            self.manager.save()
+
+    @callback
+    def _on_person(self, event: Event) -> None:
+        old, new = changed(event)
+        if new is not None and new.state == "home" and (old is None or old.state != "home") and self._cut():
+            self.hass.async_create_task(self._turn_on_cut("arrival"))
+
+    async def _scheduled(self, _now: datetime) -> None:
+        await self._turn_on_cut("time")
+
+    async def _turn_on_cut(self, why: str) -> None:
+        if not self.active():
+            return
+        for entity in list(self._cut()):
+            if self.value(entity) == "off":
+                ok = await self.manager.call(_service_domain(entity), "turn_on", {"entity_id": entity})
+                self.log("turned_on", f"{self.friendly(entity)} · {why}", "ok" if ok else "failed")
+            if entity in self._cut():
+                self._cut().remove(entity)
+        self.manager.save()
+        self.manager.update()
+
+    async def _tick(self, _now: datetime) -> None:
+        self.savings_tick()
+        now = dt_util.utcnow().timestamp()
+        low = self._low()
+        for plug in self.cfg["plugs"]:
+            entity = plug["entity_id"]
+            watts = self.number(plug["power"])
+            below = plug.get("below", self.cfg["below"])
+            # A plug a keep_on rule keeps on is never counted down (the two rules would fight).
+            if self.value(entity) != "on" or watts is None or watts >= below or self._kept_on(entity):
+                low.pop(entity, None)
+                continue
+            since = low.setdefault(entity, now)
+            if now - since >= self.cfg["for"].total_seconds() and self.active():
+                await self._turn_off(entity, watts)
+        self.manager.update()
+
+    async def _turn_off(self, entity: str, watts: float) -> None:
+        ok = await self.manager.call(_service_domain(entity), "turn_off", {"entity_id": entity})
+        self._low().pop(entity, None)
+        if ok:
+            if entity not in self._cut():
+                self._cut().append(entity)
+            self.saving_start(entity, watts)
+        self.log("standby_off", f"{self.friendly(entity)} · {watts:g} W", "ok" if ok else "failed")
+        self.manager.save()
+
+    async def async_test(self) -> None:
+        """Test: turn off the plugs in standby now (without waiting for `for`)."""
+        done = 0
+        for plug in self.cfg["plugs"]:
+            watts = self.number(plug["power"])
+            if (
+                self.value(plug["entity_id"]) == "on"
+                and watts is not None
+                and watts < plug.get("below", self.cfg["below"])
+            ):
+                await self._turn_off(plug["entity_id"], watts)
+                done += 1
+        self.log("test", f"{done} in standby", "ok")
+
+    async def async_cancel(self) -> None:
+        """Turn back on what the rule turned off."""
+        await self._turn_on_cut("cancel")
+
+    def current_state(self) -> str:
+        if self._low():
+            return ST_WAITING
+        return ST_ACTIVE if self._cut() else ST_ARMED
+
+    def timers(self) -> list[dict[str, Any]]:
+        """A plug in standby counts down to its cut (not while the rule is paused)."""
+        if not self.active():
+            return []
+        total = self.cfg["for"].total_seconds()
+        return [
+            {
+                "rule": self.id,
+                "entity_id": entity,
+                "name": self.friendly(entity),
+                "started": since,
+                "ends": since + total,
+                "total": total,
+                "kind": "standby",
+            }
+            for entity, since in self._low().items()
+        ]
+
+    def attributes(self) -> dict[str, Any]:
+        return {
+            "plugs": [p["entity_id"] for p in self.cfg["plugs"]],
+            "standby": list(self._low()),
+            "cut": list(self._cut()),
+            "kept_on": [p["entity_id"] for p in self.cfg["plugs"] if self._kept_on(p["entity_id"])],
+        }
+
+
+class LoadShedding(Rule):
+    """Above `max_power` for `shed_after`: cut the next load; under `restore_below` for `restore_after`: restore the
+    last one cut. While `during` matches (a red Tempo day), every load is shed."""
+
+    type = LOAD_SHEDDING
+    notify_buttons = ("fix",)
+
+    def __init__(self, *args: Any) -> None:
+        super().__init__(*args)
+        self.above_since: float | None = None
+        self.below_since: float | None = None
+        # Loads turned back on by hand while `during` matches: left on until it ends.
+        self.kept: set[str] = set()
+
+    async def async_start(self) -> None:
+        for entity in self._shed():
+            self.manager.block(entity, self.id)
+        self.track(self.cfg["loads"], self._on_load)
+        self.every(5, self._tick)
+
+    async def async_stop(self) -> None:
+        for entity in self.cfg["loads"]:
+            self.manager.unblock(entity, self.id)
+        await super().async_stop()
+
+    def _shed(self) -> list[str]:
+        """The loads cut, in the order they were cut (persisted: a restart restores them as usual)."""
+        return self.data.setdefault("shed", [])
+
+    def power(self) -> float | None:
+        """The house's power, in W (a kW sensor converted)."""
+        watts = self.number(self.cfg["power_entity"])
+        st = self.state(self.cfg["power_entity"])
+        unit = str(st.attributes.get("unit_of_measurement", "")).lower() if st else ""
+        return watts * 1000 if watts is not None and unit in KILO_UNITS else watts
+
+    def restore_below(self) -> float:
+        value = self.cfg.get("restore_below")
+        return value if value is not None else self.cfg["max_power"] * 0.8
+
+    def forced(self) -> bool:
+        """`during` matches now: everything is shed."""
+        during = self.cfg.get("during")
+        return bool(during) and self.value(during["entity_id"]) in during["states"]
+
+    @callback
+    def _on_load(self, event: Event) -> None:
+        old, new = changed(event)
+        # A load turned back on by someone else (by hand, an automation): no longer ours.
+        if (
+            new is not None
+            and new.state not in UNAVAILABLE
+            and new.state != "off"
+            and new.entity_id in self._shed()
+            and old is not None
+            and old.state == "off"
+            and not self.manager.ours(new.context)
+        ):
+            self._shed().remove(new.entity_id)
+            self.manager.unblock(new.entity_id, self.id)
+            if self.forced():
+                self.kept.add(new.entity_id)
+            self.log("taken_back", self.friendly(new.entity_id), "skipped")
+            self.manager.save()
+
+    async def _tick(self, _now: datetime) -> None:
+        if not self.enabled and self._shed():
+            # Switched off: it no longer manages the loads, so it gives back the ones it holds.
+            await self.async_cancel()
+        if not self.active():
+            self.above_since = self.below_since = None
+            return
+        now = dt_util.utcnow().timestamp()
+        if self.forced():
+            # One pass (a load that fails to turn off is not tried again in the same tick).
+            for entity in [e for e in self.cfg["loads"] if self._can_cut(e) and e not in self.kept]:
+                await self._cut(entity, "during")
+            self.above_since = self.below_since = None
+            return
+        self.kept.clear()
+        watts = self.power()
+        if watts is None:
+            return
+        if watts > self.cfg["max_power"]:
+            self.below_since = None
+            self.above_since = self.above_since or now
+            if now - self.above_since >= self.cfg["shed_after"].total_seconds():
+                if (entity := self._next()) is not None:
+                    await self._cut(entity, f"{watts:.0f} W")
+                # The next load waits shed_after again.
+                self.above_since = now
+        elif watts < self.restore_below() and self._shed():
+            self.above_since = None
+            self.below_since = self.below_since or now
+            if now - self.below_since >= self.cfg["restore_after"].total_seconds():
+                await self._restore(self._shed()[-1], f"{watts:.0f} W")
+                self.below_since = now
+        else:
+            self.above_since = self.below_since = None
+
+    async def _cut(self, entity: str, why: str) -> None:
+        first = not self._shed()
+        ok = await self.manager.call("homeassistant", "turn_off", {"entity_id": entity})
+        if ok:
+            self._shed().append(entity)
+            self.manager.block(entity, self.id)
+        self.detail = ", ".join(self.friendly(e) for e in self._shed())
+        self.log("shed", f"{self.friendly(entity)} · {why}", "ok" if ok else "failed")
+        self.manager.save()
+        if ok and first:
+            # The start of a shedding is notified (its button restores everything).
+            await self.notify(None, self.cfg.get("message") or self.detail, power=self.power())
+
+    def _can_cut(self, entity: str) -> bool:
+        """Not cut yet, and on (a load already off is left alone, and never turned on later)."""
+        return entity not in self._shed() and self.value(entity) not in ("off", None, *UNAVAILABLE)
+
+    def _next(self) -> str | None:
+        """The next load to cut."""
+        return next((e for e in self.cfg["loads"] if self._can_cut(e)), None)
+
+    async def _restore(self, entity: str, why: str) -> None:
+        if entity in self._shed():
+            self._shed().remove(entity)
+        self.manager.unblock(entity, self.id)
+        ok = await self.manager.call("homeassistant", "turn_on", {"entity_id": entity})
+        self.detail = ", ".join(self.friendly(e) for e in self._shed())
+        self.log("restored", f"{self.friendly(entity)} · {why}", "ok" if ok else "failed")
+        self.manager.save()
+
+    async def async_test(self) -> None:
+        """Test: shed the first load, restored by Cancel or once the power allows."""
+        if entity := self._next():
+            await self._cut(entity, "test")
+        self.log("test", self.friendly(entity) if entity else "all shed", "ok")
+
+    async def async_cancel(self) -> None:
+        """Restore every load now."""
+        for entity in reversed(list(self._shed())):
+            await self._restore(entity, "cancel")
+        self.above_since = self.below_since = None
+        self.manager.update()
+
+    async def async_removed(self) -> None:
+        """Deleted or renamed: its cut loads would stay off for good otherwise."""
+        await self.async_cancel()
+
+    async def async_acknowledge(self) -> None:
+        """A shed load stays shed until the power allows: acknowledging only clears the notification."""
+
+    async def async_fix(self) -> None:
+        """The notification's button: restore every load now."""
+        await self.async_cancel()
+
+    def current_state(self) -> str:
+        if self._shed():
+            return ST_ACTIVE
+        return ST_WAITING if self.above_since else ST_ARMED
+
+    def attributes(self) -> dict[str, Any]:
+        return {
+            "power": self.power(),
+            "max_power": self.cfg["max_power"],
+            "restore_below": self.restore_below(),
+            "loads": self.cfg["loads"],
+            "shed": list(self._shed()),
+            "forced": self.forced(),
+        }

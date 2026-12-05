@@ -7,7 +7,6 @@ from typing import Any
 
 from homeassistant.core import Event, callback
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
 from ..const import APPLIANCE_RESUME, CYCLE_DONE, DOMAIN, ST_ACTIVE, ST_ARMED, ST_FAILED, ST_IDLE, ST_WAITING
@@ -22,9 +21,7 @@ class ApplianceResume(Rule):
     async def async_start(self) -> None:
         self.track([self.cfg.get("progress")], self._on_change)
         if at := self.cfg.get("power_on_at"):
-            self._unsubs.append(
-                async_track_time_change(self.hass, self._scheduled, hour=at.hour, minute=at.minute, second=at.second)
-            )
+            self.at(at, self._scheduled)
 
     def progress(self) -> float | None:
         return self.number(self.cfg.get("progress"))
@@ -121,6 +118,7 @@ class CycleDone(Rule):
     """End of a cycle (power below a threshold for a while, or a state): notify, then remind until the door opens."""
 
     type = CYCLE_DONE
+    notify_buttons = ("ack",)
 
     def __init__(self, *args: Any) -> None:
         super().__init__(*args)

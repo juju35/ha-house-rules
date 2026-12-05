@@ -18,7 +18,7 @@ What is happening now: alerts (acknowledge, snooze), running timers (+15 min, tu
 
 ## Rules
 
-Your rules by type. Switch one on or off, **Test** it, click it to edit it. **+** at the top creates a new one.
+Your rules by type. Switch one on or off, **Test** it, click it to edit it. **+** at the top creates a new one. Under each rule, how many times it acted and the energy it saved; a rule in dry run carries a *Dry run* badge.
 
 ![Rules tab](shot:panel-rules|700)
 
@@ -36,7 +36,7 @@ One card per room: its lights, windows and doors, presence and light level, shut
 
 ## Journal
 
-Everything the rules did, day by day, searchable. The first place to look when something surprised you.
+Everything the rules did, day by day, searchable. The first place to look when something surprised you. At the top: today's runs, the alerts, the failures, the actions in all and the energy saved.
 
 ![Journal tab](shot:panel-journal|700)
 
@@ -48,6 +48,6 @@ The whole configuration as a file, for those who prefer it. Saving checks everyt
 
 ## Settings
 
-Quiet hours, default notification target, alarm, vacation mode, the import, and where the configuration is stored.
+Quiet hours, default notification target, alarm, vacation mode, buttons on notifications, the calendars of the calendar condition, the import, and where the configuration is stored.
 
 ![Settings tab](shot:panel-settings|700)

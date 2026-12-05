@@ -2,12 +2,12 @@
 import { HR_TONE, HR_TONE_RANK } from "./core.js";
 
 export const HR_FAMILY = {
-  plug: ['keep_on', 'auto_off'],
-  lamp: ['presence_light', 'sensor_flash'],
+  plug: ['keep_on', 'auto_off', 'standby_cut', 'load_shedding'],
+  lamp: ['presence_light', 'sensor_flash', 'presence_sim'],
   robot: ['vacuum_follow', 'vacuum_guard'],
-  lock: ['lock_guard'],
-  bell: ['sensor_chime'],
-  appliance: ['appliance_resume', 'cycle_done'],
+  lock: ['lock_guard', 'departure_check'],
+  bell: ['sensor_chime', 'doorbell'],
+  appliance: ['appliance_resume', 'cycle_done', 'cold_guard'],
   drop: ['leak_guard'],
   shutter: ['cover_schedule'],
   remote: ['button_press'],

@@ -48,8 +48,15 @@ export default {
   "type.leak_guard": "Wyciek wody",
   "type.cover_schedule": "Harmonogram rolet",
   "type.button_press": "Przycisk",
+  "type.standby_cut": "Odcięcie czuwania",
+  "type.load_shedding": "Odciążanie sieci",
+  "type.doorbell": "Dzwonek",
+  "type.cold_guard": "Ochrona chłodu",
+  "type.presence_sim": "Symulacja obecności",
+  "type.departure_check": "Kontrola przy wyjściu",
   "result.ok": "OK",
   "result.skipped": "Pominięto",
   "result.active": "W toku",
-  "result.failed": "Niepowodzenie"
+  "result.failed": "Niepowodzenie",
+  "result.dry": "Próba"
 };
