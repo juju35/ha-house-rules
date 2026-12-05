@@ -140,6 +140,13 @@ class DepartureCheck(Rule):
         self.detail = ", ".join(map(self.friendly, self.left))
         return names
 
+    def alert_active(self) -> bool:
+        return bool(self.left)
+
+    def can_fix(self) -> bool:
+        """Someone came home since the notification: Fix it no longer turns things off behind their back."""
+        return self.gone()
+
     async def async_fix(self) -> None:
         await self._fix()
         self.manager.update()

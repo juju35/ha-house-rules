@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Context, HomeAssistant
 
 from custom_components.house_rules.const import STORAGE_KEY, STORAGE_VERSION
 from custom_components.house_rules.rules.house import PresenceSim
@@ -218,3 +218,73 @@ rules:
     assert entities(calls["light.turn_off"]) == ["light.living"]
     assert rule.lit == []
     assert manager.state["sim"]["lit"] == []
+
+
+# ---------- notification buttons ----------
+NOTIFY_ACTION = "mobile_app_notification_action"
+
+
+async def test_notification_buttons_are_checked(hass: HomeAssistant, calls, hass_admin_user, hass_read_only_user):
+    """Only a button the rule's notifications carry, while its alert is on; snooze and fix take an administrator."""
+    hass.states.async_set("lock.front", "locked")
+    hass.states.async_set("person.a", "home")
+    hass.states.async_set("switch.heater", "on")
+    manager = await start(
+        hass,
+        """
+settings: {notify: notify.phone}
+rules:
+  - {id: lock, type: lock_guard, lock: lock.front}
+  - {id: dep, type: departure_check, watch: [switch.heater], delay: 0}
+""",
+        calls,
+    )
+    admin = Context(user_id=hass_admin_user.id)
+    user = Context(user_id=hass_read_only_user.id)
+    # lock_guard's notifications carry no snooze button: a forged action does nothing.
+    hass.bus.async_fire(NOTIFY_ACTION, {"action": "house_rules:snooze:lock"}, context=admin)
+    await hass.async_block_till_done()
+    assert not manager.rules["lock"].snoozed_until
+    dep = manager.rules["dep"]
+    # No alert yet: Fix it does nothing.
+    hass.bus.async_fire(NOTIFY_ACTION, {"action": "house_rules:fix:dep"}, context=admin)
+    await hass.async_block_till_done()
+    assert not calls["homeassistant.turn_off"]
+    hass.states.async_set("person.a", "not_home")
+    await hass.async_block_till_done()
+    assert dep.alert_active()
+    # Not an administrator (nor no user at all): refused, and journaled as such.
+    hass.bus.async_fire(NOTIFY_ACTION, {"action": "house_rules:fix:dep"}, context=user)
+    hass.bus.async_fire(NOTIFY_ACTION, {"action": "house_rules:fix:dep"})
+    await hass.async_block_till_done()
+    assert not calls["homeassistant.turn_off"]
+    refused = [(e["detail"], e["result"]) for e in manager.journal if e["action"] == "notify_fix"]
+    assert refused == [("no alert", "skipped")] + [("not an administrator", "skipped")] * 2
+    # Acknowledge is anyone's.
+    hass.bus.async_fire(NOTIFY_ACTION, {"action": "house_rules:ack:dep"}, context=user)
+    await hass.async_block_till_done()
+    assert not dep.alert_active()
+
+
+async def test_departure_fix_tapped_after_coming_home_does_nothing(hass: HomeAssistant, calls, hass_admin_user):
+    hass.states.async_set("person.a", "home")
+    hass.states.async_set("switch.heater", "on")
+    manager = await start(
+        hass,
+        """
+settings: {notify: notify.phone}
+rules:
+  - {id: dep, type: departure_check, watch: [switch.heater], delay: 0, people: [person.a]}
+""",
+        calls,
+    )
+    hass.states.async_set("person.a", "not_home")
+    await hass.async_block_till_done()
+    assert calls["notify.phone"]
+    rule = manager.rules["dep"]
+    hass.states.async_set("person.a", "home")
+    await hass.async_block_till_done()
+    rule.left = ["switch.heater"]  # even with the alert still listed, someone is home: no fix
+    hass.bus.async_fire(NOTIFY_ACTION, {"action": "house_rules:fix:dep"}, context=Context(user_id=hass_admin_user.id))
+    await hass.async_block_till_done()
+    assert not calls["homeassistant.turn_off"]

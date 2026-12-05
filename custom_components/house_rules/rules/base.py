@@ -26,7 +26,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.template import Template
 from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN, RESULT_DRY, SAVING_CAP, ST_ARMED, ST_DISABLED, ST_SNOOZED
+from ..const import DOMAIN, RESULT_DRY, SAVING_CAP, ST_ALERT, ST_ARMED, ST_DISABLED, ST_SNOOZED
 
 if TYPE_CHECKING:
     from ..manager import HouseRules
@@ -347,13 +347,25 @@ class Rule:
     # Buttons of the rule's notifications (Companion app), when the settings' and the rule's notify_actions allow.
     notify_buttons: tuple[str, ...] = ()
 
+    def buttons(self) -> tuple[str, ...]:
+        """The buttons the rule's notifications carry (none when the rule's notify_actions is off)."""
+        return self.notify_buttons if self.cfg.get("notify_actions", True) else ()
+
+    def alert_active(self) -> bool:
+        """A notification of the rule still calls for an answer: its buttons do nothing otherwise (a late tap)."""
+        return self.current_state() == ST_ALERT
+
+    def can_fix(self) -> bool:
+        """The notification's "fix" may run now (departure_check: only while the house is still empty)."""
+        return True
+
     async def notify(
         self, title: str | None, message: str, critical: bool = False, *, image: str | None = None, **variables: Any
     ) -> bool:
         """Notify with the rule's target, picture (or `image`), icon and link; `message` may be a template."""
         message = self.render(message, variables)
         quiet = self.cfg.get("quiet_notify") if self.manager.quiet() else None
-        buttons = self.notify_buttons if self.cfg.get("notify_actions", True) else ()
+        buttons = self.buttons()
         return await self.manager.notify(
             quiet or self.cfg.get("notify"),
             title or self.name,

@@ -206,6 +206,9 @@ class CycleDone(Rule):
     async def async_cancel(self) -> None:
         self._set_phase("idle")
 
+    def alert_active(self) -> bool:
+        return self.phase == "done"
+
     def current_state(self) -> str:
         return {"running": ST_ACTIVE, "done": ST_WAITING}.get(self.phase, ST_IDLE)
 

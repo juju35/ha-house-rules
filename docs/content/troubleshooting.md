@@ -56,6 +56,10 @@ It doesn't: a load already off is skipped, and never turned on when the power co
 
 They were turned off, not deleted: once the rules do the job, delete the automations yourself. If something is missing, turn the automation back on.
 
+## A notification button does nothing
+
+A button only answers an alert that is still on: once it has ended (the fridge closed, someone back home), a tap does nothing. **Snooze** and **Fix it** also need the Companion app to be signed in with an administrator; anyone can **Acknowledge**. The Journal lists a refused tap as *skipped*, with the reason.
+
 ## Still stuck?
 
 [Open an issue](https://github.com/juju35/ha-house-rules/issues), with the diagnostics (**Settings → Devices & services → House Rules → Download diagnostics**).

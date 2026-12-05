@@ -381,6 +381,9 @@ class LoadShedding(Rule):
     async def async_acknowledge(self) -> None:
         """A shed load stays shed until the power allows: acknowledging only clears the notification."""
 
+    def alert_active(self) -> bool:
+        return bool(self._shed())
+
     async def async_fix(self) -> None:
         """The notification's button: restore every load now."""
         await self.async_cancel()
