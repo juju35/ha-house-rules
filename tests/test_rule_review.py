@@ -288,3 +288,29 @@ rules:
     hass.bus.async_fire(NOTIFY_ACTION, {"action": "house_rules:fix:dep"}, context=Context(user_id=hass_admin_user.id))
     await hass.async_block_till_done()
     assert not calls["homeassistant.turn_off"]
+
+
+async def test_dry_run_flash_is_one_journal_entry(hass: HomeAssistant, calls):
+    """A rule in dry run flashing for a minute writes one entry, not one per on/off."""
+    hass.states.async_set("binary_sensor.door", "off")
+    fired = []
+    hass.bus.async_listen("house_rules_fired", fired.append)
+    manager = await start(
+        hass,
+        """
+rules:
+  - {id: door, type: sensor_flash, trigger: {entity_id: binary_sensor.door}, lights: [light.hall], dry_run: true}
+""",
+        calls,
+    )
+    hass.states.async_set("binary_sensor.door", "on")
+    await hass.async_block_till_done()
+    await tick(hass, 60, step=0.5)
+    would = [e["detail"] for e in manager.journal if e["action"] == "would_call"]
+    assert would == ["light.flash · light.hall"]
+    assert len(fired) < 5
+    assert not calls["light.turn_on"]
+    hass.states.async_set("binary_sensor.door", "off")
+    await hass.async_block_till_done()
+    assert not calls["light.turn_off"]
+    assert not manager.rules["door"].flasher.running

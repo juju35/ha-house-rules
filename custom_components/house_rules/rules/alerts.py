@@ -32,13 +32,19 @@ class Flasher:
         self.restore = restore
         self.snapshot: dict[str, State | None] = {}
         self.task: asyncio.Task | None = None
+        # Dry run: one journal entry per flash, not one per on/off (two a second, the journal gone in minutes).
+        self.dry = False
 
     @property
     def running(self) -> bool:
-        return self.task is not None and not self.task.done()
+        return self.dry or (self.task is not None and not self.task.done())
 
     def start(self) -> None:
         if self.running or not self.lights:
+            return
+        if self.rule.dry_run:
+            self.dry = True
+            self.rule.would("light.flash", ", ".join(self.lights))
             return
         self.snapshot = {light: self.rule.state(light) for light in self.lights}
         self.task = self.rule.hass.async_create_background_task(self._loop(), f"house_rules flash {self.rule.id}")
@@ -75,6 +81,7 @@ class Flasher:
         return colour, plain
 
     async def stop(self) -> None:
+        self.dry = False
         if self.task is None:
             return
         self.task.cancel()
