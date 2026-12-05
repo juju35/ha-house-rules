@@ -17,6 +17,14 @@ KILO_UNITS = ("kw", "kva")
 RETRY_AFTER = 60
 
 
+def power_w(rule: Rule, entity: str | None) -> float | None:
+    """A power sensor's value in W (a kW / kVA sensor converted)."""
+    value = rule.number(entity)
+    st = rule.state(entity)
+    unit = str(st.attributes.get("unit_of_measurement", "")).lower() if st else ""
+    return value * 1000 if value is not None and unit in KILO_UNITS else value
+
+
 def _service_domain(entity: str) -> str:
     domain = entity.split(".", 1)[0]
     return domain if domain in ON_DOMAINS else "homeassistant"
@@ -62,7 +70,7 @@ class StandbyCut(Rule):
         """Turn off on the Activity tab: cut the plug in standby now."""
         plug = next((p for p in self.cfg["plugs"] if p["entity_id"] == entity), None)
         if plug is not None and self.value(entity) == "on":
-            await self._turn_off(entity, self.number(plug["power"]) or 0.0)
+            await self._turn_off(entity, power_w(self, plug["power"]) or 0.0)
 
     @callback
     def _on_plug(self, event: Event) -> None:
@@ -103,7 +111,7 @@ class StandbyCut(Rule):
         low = self._low()
         for plug in self.cfg["plugs"]:
             entity = plug["entity_id"]
-            watts = self.number(plug["power"])
+            watts = power_w(self, plug["power"])
             below = plug.get("below", self.cfg["below"])
             # A plug a keep_on rule keeps on is never counted down (the two rules would fight).
             if self.value(entity) != "on" or watts is None or watts >= below or self._kept_on(entity):
@@ -128,7 +136,7 @@ class StandbyCut(Rule):
         """Test: turn off the plugs in standby now (without waiting for `for`)."""
         done = 0
         for plug in self.cfg["plugs"]:
-            watts = self.number(plug["power"])
+            watts = power_w(self, plug["power"])
             if (
                 self.value(plug["entity_id"]) == "on"
                 and watts is not None
@@ -227,10 +235,7 @@ class LoadShedding(Rule):
 
     def power(self) -> float | None:
         """The house's power, in W (a kW sensor converted)."""
-        watts = self.number(self.cfg["power_entity"])
-        st = self.state(self.cfg["power_entity"])
-        unit = str(st.attributes.get("unit_of_measurement", "")).lower() if st else ""
-        return watts * 1000 if watts is not None and unit in KILO_UNITS else watts
+        return power_w(self, self.cfg["power_entity"])
 
     def restore_below(self) -> float:
         value = self.cfg.get("restore_below")

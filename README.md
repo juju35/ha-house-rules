@@ -575,7 +575,7 @@ Turns a plug off once it draws less than `below` watts for `for` (a TV, a games 
 | Option | Default | Description |
 |---|---|---|
 | `plugs` | required | `entity_id` (the plug) and `power` (its power sensor, W), optionally its own `below` |
-| `below` | `5` | Watts under which a plug is in standby |
+| `below` | `5` | Watts under which a plug is in standby (a sensor in kW is converted) |
 | `for` | `00:15:00` | How long in standby before it is turned off |
 | `turn_on_at` | none | Time of day the plugs it turned off are turned back on |
 | `on_arrival` | `false` | Turn them back on when someone comes home |

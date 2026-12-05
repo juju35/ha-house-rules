@@ -314,3 +314,26 @@ rules:
     await hass.async_block_till_done()
     assert not calls["light.turn_off"]
     assert not manager.rules["door"].flasher.running
+
+
+# ---------- standby_cut / auto_off: power ----------
+async def test_standby_cut_reads_a_kw_sensor_in_w(hass: HomeAssistant, calls):
+    """2.0 kW is 2000 W, far above `below`: the running oven is not cut."""
+    hass.states.async_set("switch.oven", "on")
+    hass.states.async_set("sensor.oven_power", "2.0", {"unit_of_measurement": "kW"})
+    manager = await start(
+        hass,
+        """
+rules:
+  - id: oven
+    type: standby_cut
+    plugs: [{entity_id: switch.oven, power: sensor.oven_power}]
+""",
+        calls,
+    )
+    await tick(hass, 16 * 60, step=15)
+    assert not calls["switch.turn_off"]
+    hass.states.async_set("sensor.oven_power", "0.002", {"unit_of_measurement": "kW"})  # 2 W: standby
+    await tick(hass, 16 * 60, step=15)
+    assert entities(calls["switch.turn_off"]) == ["switch.oven"]
+    assert manager.rules["oven"].stats()["count"] == 1
