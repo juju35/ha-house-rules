@@ -13,6 +13,8 @@ from .base import UNAVAILABLE, Rule, changed
 
 ON_DOMAINS = ("switch", "light", "fan")
 KILO_UNITS = ("kw", "kva")
+# Seconds a load whose service call failed is left alone before it is tried again (the next load is tried meanwhile).
+RETRY_AFTER = 60
 
 
 def _service_domain(entity: str) -> str:
@@ -185,6 +187,8 @@ class LoadShedding(Rule):
         self.below_since: float | None = None
         # Loads turned back on by hand while `during` matches: left on until it ends.
         self.kept: set[str] = set()
+        # Load -> when it may be tried again: its last turn_off / turn_on failed (an offline device).
+        self.failed: dict[str, float] = {}
 
     async def async_start(self) -> None:
         for entity in self._shed():
@@ -246,7 +250,7 @@ class LoadShedding(Rule):
             return
         now = dt_util.utcnow().timestamp()
         if self.forced():
-            # One pass (a load that fails to turn off is not tried again in the same tick).
+            # One pass (a load that fails to turn off waits RETRY_AFTER before it is tried again).
             for entity in [e for e in self.cfg["loads"] if self._can_cut(e) and e not in self.kept]:
                 await self._cut(entity, "during")
             self.above_since = self.below_since = None
@@ -259,8 +263,9 @@ class LoadShedding(Rule):
             self.below_since = None
             self.above_since = self.above_since or now
             if now - self.above_since >= self.cfg["shed_after"].total_seconds():
-                if (entity := self._next()) is not None:
-                    await self._cut(entity, f"{watts:.0f} W")
+                # A load that fails to turn off does not hold the others back: the next one is tried at once.
+                while (entity := self._next()) is not None and not await self._cut(entity, f"{watts:.0f} W"):
+                    pass
                 # The next load waits shed_after again.
                 self.above_since = now
         elif watts < self.restore_below() and self._shed():
@@ -272,22 +277,34 @@ class LoadShedding(Rule):
         else:
             self.above_since = self.below_since = None
 
-    async def _cut(self, entity: str, why: str) -> None:
+    async def _cut(self, entity: str, why: str) -> bool:
         first = not self._shed()
         ok = await self.manager.call("homeassistant", "turn_off", {"entity_id": entity})
         if ok:
+            self.failed.pop(entity, None)
             self._shed().append(entity)
             self.manager.block(entity, self.id)
+        else:
+            self.failed[entity] = dt_util.utcnow().timestamp() + RETRY_AFTER
         self.detail = ", ".join(self.friendly(e) for e in self._shed())
         self.log("shed", f"{self.friendly(entity)} · {why}", "ok" if ok else "failed")
         self.manager.save()
         if ok and first:
             # The start of a shedding is notified (its button restores everything).
             await self.notify(None, self.cfg.get("message") or self.detail, power=self.power())
+        return ok
+
+    def _waiting(self, entity: str) -> bool:
+        """Its last service call failed less than RETRY_AFTER ago."""
+        return self.failed.get(entity, 0) > dt_util.utcnow().timestamp()
 
     def _can_cut(self, entity: str) -> bool:
-        """Not cut yet, and on (a load already off is left alone, and never turned on later)."""
-        return entity not in self._shed() and self.value(entity) not in ("off", None, *UNAVAILABLE)
+        """Not cut yet, on (a load already off is left alone, and never turned on later), not failing just now."""
+        return (
+            entity not in self._shed()
+            and self.value(entity) not in ("off", None, *UNAVAILABLE)
+            and not self._waiting(entity)
+        )
 
     def _next(self) -> str | None:
         """The next load to cut."""
