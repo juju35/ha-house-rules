@@ -216,16 +216,23 @@ class AutoOff(Rule):
         domain = entity.split(".", 1)[0]
         # What it drew when cut counts as saved until it is back on (an estimate, needs power_entity).
         watts = self.number(self.cfg.get("power_entity")) if why == "timer" else None
-        if any(other != entity for other in self.shared.get("savings", {})):
-            # One power_entity for the whole rule: what it drew is counted once, not once per target cut.
-            watts = None
         ok = await self.manager.call(
             domain if domain in ("switch", "light", "fan") else "homeassistant", "turn_off", {"entity_id": entity}
         )
         self._timers().pop(entity, None)
-        if ok:
+        if ok and watts is not None:
+            self._share_power(watts)
             self.saving_start(entity, watts)
         self.log("turned_off", f"{self.friendly(entity)} · {why}", "ok" if ok else "failed")
+
+    def _share_power(self, watts: float) -> None:
+        """One power_entity for every target: it reads `watts`, the draw of the targets still on, as one more is cut.
+        The target cut before keeps only the drop its own cut made (its reading minus this one), so each watt counts
+        once and each target saves its own share until it is back on."""
+        savings = self.shared.get("savings", {})
+        if savings and not self.dry_run:
+            last = savings[next(reversed(savings))]
+            last["watts"] = max(last["watts"] - watts, 0.0)
 
     def extend(self, entity: str, minutes: float) -> None:
         timers = self._timers()
