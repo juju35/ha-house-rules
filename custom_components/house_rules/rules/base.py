@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import asyncio
 import copy
+import inspect
 import logging
 from collections.abc import Callable, Iterable
 from contextvars import ContextVar
@@ -143,7 +143,7 @@ class Rule:
         target = action
         while isinstance(target, partial):
             target = target.func
-        if asyncio.iscoroutinefunction(target):
+        if inspect.iscoroutinefunction(target):
 
             async def run(*args: Any, **kwargs: Any) -> Any:
                 token = DRY_RUN.set(self)
