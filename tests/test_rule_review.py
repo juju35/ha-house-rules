@@ -426,19 +426,23 @@ rules:
 """,
         calls,
     )
+    cut: list[str] = []
+
+    async def turn_off(call):
+        for entity in entities([call]):
+            cut.append(entity)
+            hass.states.async_set(entity, "off")
+            if entity == "switch.a":
+                hass.states.async_set("sensor.power", "50")  # what b draws alone
+
+    hass.services.async_register("switch", "turn_off", turn_off)
     hass.states.async_set("switch.a", "on")
     await tick(hass, 30)
     hass.states.async_set("switch.b", "on")
-    await tick(hass, 50)
-    assert entities(calls["switch.turn_off"]) == ["switch.a"]
-    hass.states.async_set("switch.a", "off")
-    hass.states.async_set("sensor.power", "50")  # what b draws alone
-    await tick(hass, 30)
-    assert entities(calls["switch.turn_off"]) == ["switch.a", "switch.b"]
-    hass.states.async_set("switch.b", "off")
-    await hass.async_block_till_done()
+    await tick(hass, 120)
+    assert cut == ["switch.a", "switch.b"]
     savings = manager.state["off"]["savings"]
-    assert {e: cut["watts"] for e, cut in savings.items()} == {"switch.a": 100.0, "switch.b": 50.0}
+    assert {e: c["watts"] for e, c in savings.items()} == {"switch.a": 100.0, "switch.b": 50.0}
     # a back on after an hour: its 100 W are saved; b, still off, goes on saving its 50 W.
     await tick(hass, 3600, step=60)
     hass.states.async_set("switch.a", "on")
