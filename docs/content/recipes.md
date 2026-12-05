@@ -223,4 +223,109 @@ presses:
     for: "04:00:00"
 ```
 
+## Turn off the TV left in standby
+
+> Type in the panel: **`standby_cut`**
+
+The TV draws a few watts all night once switched off with the remote. After 20 minutes under 10 W, its plug is turned off; it comes back on at 7:00, or when someone comes home.
+
+```yaml
+id: tv_standby
+type: standby_cut
+plugs:
+  - entity_id: switch.tv_plug
+    power: sensor.tv_plug_power
+below: 10
+for: "00:20:00"
+turn_on_at: "07:00"
+on_arrival: true
+```
+
+## Don't trip the main breaker
+
+> Type in the panel: **`load_shedding`**
+
+Oven, kettle and heaters all at once: above 6 kW, the water heater is cut first, then the office heater. Once the house is back under 4.5 kW for 5 minutes, they come back one by one. On a red Tempo day, both stay off all day.
+
+```yaml
+id: load_shedding
+type: load_shedding
+power_entity: sensor.linky_apparent_power
+max_power: 6000
+restore_below: 4500
+loads: [switch.water_heater, climate.office]
+during:
+  entity_id: sensor.tempo_today
+  states: [red]
+```
+
+## Someone at the door
+
+> Type in the panel: **`doorbell`**
+
+The doorbell rings: the TV pauses, the lights of the rooms where someone is flash blue for 10 seconds, and your phone shows who is at the door.
+
+```yaml
+id: doorbell
+type: doorbell
+trigger:
+  entity_id: event.doorbell
+pause: [media_player.living_room]
+resume_after: "00:02:00"
+rooms: [Living room, Office]
+camera: camera.front_door
+message: Someone at the door
+```
+
+## Freezer too warm or left open
+
+> Type in the panel: **`cold_guard`**
+
+Above −12° for 15 minutes, or the door open for 2 minutes: the kitchen light flashes and your phone gets an alert. Still too warm half an hour later: a critical notification. Your phone's **Acknowledge** button stops it.
+
+```yaml
+id: freezer
+type: cold_guard
+temperature: sensor.freezer_temperature
+above: -12
+for: "00:15:00"
+door: binary_sensor.freezer_door
+door_for: "00:02:00"
+lights: [light.kitchen]
+escalation:
+  - after: "00:30:00"
+    notify: critical
+```
+
+## Lights on while you're away
+
+> Type in the panel: **`presence_sim`**
+
+While **Vacation mode** is on, between 18:00 and 23:30, the lights do what they did a week before, give or take 15 minutes. **Test** writes today's plan in the Journal.
+
+```yaml
+id: away_lights
+type: presence_sim
+lights: [light.living_room, light.kitchen, light.bedroom]
+windows:
+  - {start: "18:00", end: "23:30"}
+```
+
+## Did I leave the iron on?
+
+> Type in the panel: **`departure_check`**
+
+Two minutes after the last person left, your phone lists what is still on, open or unlocked. **Fix it** turns off the iron, locks the door and closes the garage; a window can only be listed.
+
+```yaml
+id: leaving_home
+type: departure_check
+watch:
+  - switch.iron
+  - binary_sensor.kitchen_window
+  - lock.front_door
+  - cover.garage_door
+delay: "00:02:00"
+```
+
 Every option of every type: [the full reference](https://github.com/juju35/ha-house-rules#rule-types).

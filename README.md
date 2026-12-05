@@ -42,12 +42,22 @@ Each reflex is a **rule**. Rules survive restarts (timers included), share the s
 | [`leak_guard`](#leak_guard--water-leak) | On a water leak: cuts appliances, flashes lights, rings, notifies |
 | [`cover_schedule`](#cover_schedule--shutters-blinds-and-curtains) | Daily routine of shutters, blinds and curtains |
 | [`button_press`](#button_press--physical-buttons) | What each press of a physical button does: single, double, long… |
+| [`standby_cut`](#standby_cut--plugs-left-in-standby) | Turns off a plug left in standby, back on in the morning or when you come home |
+| [`load_shedding`](#load_shedding--too-much-power-at-once) | Cuts loads one by one when the house draws too much (or on a red Tempo day), then restores them |
+| [`doorbell`](#doorbell--someone-at-the-door) | On a ring: pauses the players, flashes the lights where someone is, notifies with the camera picture |
+| [`cold_guard`](#cold_guard--fridge-and-freezer) | Fridge or freezer too warm, or its door left open: light, sound, notification, escalation |
+| [`presence_sim`](#presence_sim--as-if-someone-were-home) | On vacation, the lights replay what they did a week before |
+| [`departure_check`](#departure_check--leaving-home) | When everyone has left: what was left on, open or unlocked, with a button to put it right |
 
 And around the rules:
 
 - **One switch, one state sensor and one test button per rule**
 - **YAML both ways**: edit in the panel or in the file, the other side follows ([details](#yaml-both-ways))
-- **Global conditions** a rule can respect: quiet hours, nobody home, alarm armed, vacation, nap
+- **Global conditions** a rule can respect: quiet hours, nobody home, alarm armed, vacation, nap, a calendar event
+- **Dry run**: a rule can log what it would do, without doing it — handy right after an import
+- **Buttons on the notifications** (Companion app): acknowledge, snooze 15 minutes, fix it
+- **Statistics**: how many times each rule acted, and an estimate of the energy it saved (`sensor.house_rules_energy_saved`)
+- **[Notify Hub](https://github.com/juju35/ha-notify-hub)** used when no notification target is set
 - **Lights shared fairly**: a light goes off only when no rule needs it any more, and never if it was already on before
 - **Repairs** when a rule gives up or the YAML is invalid (the last valid configuration keeps running)
 - **Import** of your existing automations and of Smart Comfort's presence lights
@@ -201,14 +211,17 @@ rules: !include_dir_merge_list house_rules/
 | Option | Default | Description |
 |---|---|---|
 | `quiet_hours` | `{start: "00:00", end: "08:00"}` | During these hours, rules that respect `quiet_hours` only notify (no light, no sound). `null`: none |
-| `notify` | none | Default notification target (`notify.family` or `family`) |
+| `notify` | none | Default notification target (`notify.family` or `family`). None set and [Notify Hub](https://github.com/juju35/ha-notify-hub) installed: `notify.notify_hub` |
 | `quiet_notify` | none | Target during quiet hours |
 | `alarm` | none | `alarm_control_panel` used by the `alarm` condition |
 | `repairs` | `true` | Create a repair when a rule gives up |
+| `notify_actions` | `true` | Buttons on the alert notifications (Companion app), see [Notification buttons](#notification-buttons) |
+| `calendar` | none | `calendar` entities read by the `calendar` condition |
+| `calendar_match` | none | Only the events whose title matches this regular expression count (case-insensitive), e.g. `holiday\|férié` |
 
 #### Rooms
 
-Rooms are used by `presence_light`, `vacuum_follow`, `vacuum_guard` and `cover_schedule`. Their names must match what the vacuum's current-room sensor reports (or use `aliases`).
+Rooms are used by `presence_light`, `vacuum_follow`, `vacuum_guard`, `cover_schedule` and `doorbell`. Their names must match what the vacuum's current-room sensor reports (or use `aliases`).
 
 | Option | Description |
 |---|---|
@@ -245,14 +258,16 @@ rooms:
 | `type` | required | One of the [rule types](#rule-types) |
 | `name` | from the id | Display name |
 | `enabled` | `true` | `false` pauses the rule (the rule's switch writes it) |
-| `respect` | `[]` | [Global conditions](#global-conditions) to respect: `quiet_hours`, `away`, `alarm`, `vacation`, `nap` |
+| `respect` | `[]` | [Global conditions](#global-conditions) to respect: `quiet_hours`, `away`, `alarm`, `vacation`, `nap`, `calendar` |
 | `conditions` | none | Home Assistant conditions, as in an automation: the rule acts only while they all hold |
+| `dry_run` | `false` | The rule does nothing: it logs what it would do in the journal (result `dry`), and its statistics don't count it. **Test** runs in dry run too |
+| `notify_actions` | `true` | `false`: no buttons on this rule's notifications |
 | `notify` / `quiet_notify` | from `settings` | Notification targets of this rule |
 | `message` | per type | Notification text; may be a template (`{{ rule }}`, `{{ detail }}` and the type's variables) |
 | `image` / `icon` / `url` | none / none / the panel | Notification picture (`/local/…`, sent as `image` for Android and `attachment` for iOS), icon (`mdi:…`, Android), page opened on tap |
 | `data` | none | Extra notification data, merged as is (e.g. `push: {sound: {volume: 0}}`) |
 
-Template variables: `sensor_flash` → `entity`, `level`; `leak_guard` → `sensors`; `vacuum_guard` → `room`, `openings`; `appliance_resume` → `entity`, `progress`, `attempt`.
+Template variables: `sensor_flash` → `entity`, `level`; `leak_guard` → `sensors`; `vacuum_guard` → `room`, `openings`; `appliance_resume` → `entity`, `progress`, `attempt`; `cold_guard` → `reason` (`temperature` / `door`), `temperature`, `level`; `departure_check` → `left`, `fixed` (with `auto_fix`); `load_shedding` → `power`.
 
 ### Rule types
 
@@ -538,6 +553,165 @@ Runs actions on each press of a physical button — single, double, long press, 
 | `event` / `event_data` / `press_field` | — / `{}` / `command` | Or a bus event (`zha_event`, `deconz_event`…), the data it must carry, and the field holding the press. `button` or `event` is required |
 | `presses` | required | Press name → actions: `toggle` / `turn_on` / `turn_off` (entities), `scene`, `script`, `actions` (Home Assistant actions), `ack` (`true` or rule ids), `pause` (rule ids) + `for` (`01:00:00`, only with `pause`), `nap` (a room) |
 
+#### `standby_cut` — plugs left in standby
+
+Turns a plug off once it draws less than `below` watts for `for` (a TV, a games console, a hi-fi left in standby). Only the plugs it turned off are turned back on — at `turn_on_at` and / or when someone comes home (`on_arrival`) — and turned on by hand, a plug is no longer the rule's. A plug that a `keep_on` rule keeps on is left alone. While a plug is under the threshold, the Activity tab shows its countdown.
+
+```yaml
+- id: tv_standby
+  type: standby_cut
+  plugs:
+    - entity_id: switch.tv_plug
+      power: sensor.tv_plug_power
+    - entity_id: switch.console_plug
+      power: sensor.console_plug_power
+      below: 15
+  for: "00:20:00"
+  turn_on_at: "07:00"
+  on_arrival: true
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `plugs` | required | `entity_id` (the plug) and `power` (its power sensor, W), optionally its own `below` |
+| `below` | `5` | Watts under which a plug is in standby |
+| `for` | `00:15:00` | How long in standby before it is turned off |
+| `turn_on_at` | none | Time of day the plugs it turned off are turned back on |
+| `on_arrival` | `false` | Turn them back on when someone comes home |
+
+The energy a plug drew in standby counts as saved until it is back on (at most 24 h per cut) — see [Statistics](#statistics).
+
+#### `load_shedding` — too much power at once
+
+Above `max_power` for `shed_after`, the next load of the list is turned off (and the next one `shed_after` later, while it is still too much); once the house draws less than `restore_below` for `restore_after`, the last load cut is turned back on, then the one before. While `during` matches (a red Tempo day, a peak tariff…), every load is shed. A load already off is left alone and never turned on; one turned back on by someone else is no longer the rule's. `keep_on` doesn't turn a shed load back on. The first load shed is notified, with a button that restores everything.
+
+```yaml
+- id: load_shedding
+  type: load_shedding
+  power_entity: sensor.linky_apparent_power   # W, kW or VA
+  max_power: 6000
+  restore_below: 4500
+  loads: [switch.water_heater, climate.office, switch.dryer]   # cut in this order
+  during:
+    entity_id: sensor.tempo_today
+    states: [red, Rouge]
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `power_entity` | required | The whole house's power (W; kW and kVA are converted) |
+| `max_power` | required | Above this, loads are cut |
+| `restore_below` | 80 % of `max_power` | Under this, loads come back |
+| `loads` | required | Entities to turn off, in order (anything `homeassistant.turn_off` handles: switches, climates, water heaters…) |
+| `shed_after` | `00:00:10` | How long above `max_power` before each cut |
+| `restore_after` | `00:05:00` | How long under `restore_below` before each restore |
+| `during` | none | `entity_id` and `states`: every load is shed while the entity is in one of them |
+| `message` | the loads cut | Notification text |
+
+**Cancel** (or the notification's button) restores every load now.
+
+#### `doorbell` — someone at the door
+
+When the doorbell rings: the players that are playing are paused (and resumed after `resume_after`, if still paused), the lights flash for `flash_for` — the rule's `lights` and the lights of its `rooms` where someone is —, a chime plays and a notification goes out with the camera's picture. Quiet hours (when respected) keep the light and the sound off; `cooldown` ignores a second ring right after the first.
+
+```yaml
+- id: doorbell
+  type: doorbell
+  trigger:
+    entity_id: event.doorbell        # or binary_sensor.doorbell
+  pause: [media_player.living_room]
+  resume_after: "00:02:00"
+  rooms: [Living room, Office]
+  camera: camera.front_door
+  message: Someone at the door
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `trigger` | required | The doorbell: an `event` entity (each event is a ring) or an entity whose `to` state (`on`) is a ring |
+| `pause` / `resume_after` | `[]` / none | Players paused on a ring, and resumed this long after |
+| `lights` / `rooms` | `[]` / `[]` | Lights flashed, and rooms whose lights flash when someone is in them (room `presence`) |
+| `color` / `flash_for` | `[0, 120, 255]` / `00:00:10` | Flash colour and length |
+| `chime` / `media` / `script` / `volume` | none | Sound, as for `sensor_chime` (`chime` needs `media` or `script`) |
+| `camera` | none | Its picture goes with the notification |
+| `cooldown` | `00:00:30` | Rings ignored after a ring |
+
+#### `cold_guard` — fridge and freezer
+
+Alerts when the temperature stays above `above` for `for`, or the door stays open for `door_for`: lights, sound, notification (critical for the temperature), then the `escalation` steps, as for `sensor_flash`. The alert ends once the temperature is back under `above - hysteresis` and the door is closed; acknowledged, it stays quiet until then.
+
+```yaml
+- id: freezer
+  type: cold_guard
+  temperature: sensor.freezer_temperature
+  above: -12
+  for: "00:15:00"
+  door: binary_sensor.freezer_door
+  door_for: "00:02:00"
+  lights: [light.kitchen]
+  escalation:
+    - after: "00:30:00"
+      notify: critical
+      message: "Freezer still at {{ temperature }}°"
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `temperature` / `above` | none | The temperature sensor, and the limit (°) — `temperature` or `door` is required |
+| `for` / `hysteresis` | `00:10:00` / `1` | How long above before alerting; how far under `above` it must come back |
+| `door` / `door_for` | none / `00:02:00` | The door sensor, and how long open before alerting |
+| `lights` / `color` | `[]` / `[0, 120, 255]` | Lights flashed |
+| `chime` / `media` | none | Sound played (with `media`) |
+| `critical` | `true` | Critical notification for the temperature (never for the door) |
+| `escalation` | `[]` | Steps, as for `sensor_flash` |
+
+#### `presence_sim` — as if someone were home
+
+While the vacation mode is on (or nobody is home, `when: away`), within the `windows`, the lights replay what they did `days_back` days before, from the recorder's history, shifted by up to `jitter` — the same shift all day, a new one each day. Without history, each light gets a random period in each window. Lights lit by the simulation go off when it stops, and only those.
+
+```yaml
+- id: away_lights
+  type: presence_sim
+  lights: [light.living_room, light.kitchen, light.bedroom]
+  windows:
+    - {start: "18:00", end: "23:30"}
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `lights` | required | Lights to replay |
+| `when` | `vacation` | `vacation` (vacation mode on) or `away` (every person away) |
+| `windows` | `17:00`–`23:30` | Time windows of the simulation |
+| `days_back` | `7` | Which day is replayed |
+| `jitter` | `00:15:00` | Random shift, up to this, either way |
+
+**Test** writes today's plan to the journal.
+
+#### `departure_check` — leaving home
+
+Once everyone has left (the `people`, or every person) for `delay`, checks the `watch` list: what was left on, open or unlocked is notified, with a **Fix it** button that turns it off, closes it or locks it (`auto_fix`: at once, without asking). Sensors (a window) are listed but can't be put right. Someone coming home ends it.
+
+```yaml
+- id: leaving_home
+  type: departure_check
+  watch:
+    - switch.iron
+    - light.living_room
+    - binary_sensor.kitchen_window
+    - lock.front_door
+    - cover.garage_door
+  delay: "00:02:00"
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `people` | every person | Whose departure counts |
+| `watch` | required | What should be off, closed or locked (locks: `unlocked`; covers: `open`; climates and water heaters: not `off`; players: on / playing / paused; others: `on`) |
+| `fix` | every watched entity that can be | What **Fix it** puts right |
+| `auto_fix` | `false` | Put right at once |
+| `delay` | `00:02:00` | How long everyone must be gone |
+| `critical` | `false` | Critical notification |
+
 ### YAML both ways
 
 - **Panel → file**: only the saved rule's block is rewritten (found by `id`, in the file it comes from), comments kept, `!secret` values left as they are unless changed. The previous file is kept as `house_rules.yaml.bak`, the new one written atomically.
@@ -555,8 +729,23 @@ Runs actions on each press of a physical button — single, double, long press, 
 | `alarm` | `settings.alarm` is armed | Does nothing |
 | `vacation` | `switch.house_rules_vacation_mode` is on | Does nothing |
 | `nap` | a room has its nap | Does nothing |
+| `calendar` | an event of `settings.calendar` is running (matching `calendar_match`) | Does nothing |
 
 The rule's state shows why it is paused.
+
+### Notification buttons
+
+Alert notifications carry buttons on the Companion app: **Acknowledge** and **Snooze 15 min** (acknowledge, then pause the rule) on `sensor_flash` and `cold_guard`; **Acknowledge** on `leak_guard` (stops the flashing; the appliances stay cut while it is wet) and `cycle_done` (no more reminders); **Fix it** and **Acknowledge** on `departure_check`; **Fix it** (restore every load) on `load_shedding`. Their titles follow Home Assistant's language. `settings.notify_actions: false` removes them everywhere, a rule's `notify_actions: false` from that rule.
+
+The buttons send `house_rules:<ack|snooze|fix>:<rule id>` as the `mobile_app_notification_action` event's `action`: an automation can react to them too.
+
+### Statistics
+
+Each rule counts what it did (journal entries that are actions — not tests, skips or dry runs), shown on its row in the Rules tab and as the `actions` and `energy_saved` attributes of its state sensor. `standby_cut` and `auto_off` (with `power_entity`) also count the energy a plug would have drawn: what it drew when cut, until it is back on, at most 24 h per cut — an estimate. `sensor.house_rules_energy_saved` (kWh, total increasing) adds it all up and can go on the Energy dashboard; the Journal tab shows both totals.
+
+### Notify Hub
+
+With no `notify` target set, notifications go to [Notify Hub](https://github.com/juju35/ha-notify-hub) when it is installed. Sent to `notify.notify_hub` (by default or by name), a notification carries the hub's keys: `source: house_rules`, `topic`: the rule's name, `priority`: `critical` for critical notifications, `alert` otherwise — the hub routes it by its own rules.
 
 ### Import
 
@@ -582,7 +771,7 @@ Pick what to import: rules are added, rooms merged, and imported automations **t
 
 ### Cards
 
-All cards share the illustrated header: up to four objects (plug, lamp, robot, lock, bell, appliance, drop…), the most urgent first, coloured and animated by state. Night look with a dark theme, or forced with `illustration_theme`.
+All cards share the illustrated header: up to four objects (plug, lamp, robot, lock, bell, appliance, drop…; the new rule types join their family: standby and shedding the plug, the simulation the lamp, the departure check the lock, the doorbell the bell, the cold guard the appliance), the most urgent first, coloured and animated by state. Night look with a dark theme, or forced with `illustration_theme`.
 
 | Card | Shows | Options |
 |---|---|---|
@@ -605,11 +794,12 @@ One device per rule, plus the House Rules device:
 | Entity | Description |
 |---|---|
 | `switch.<rule>_enabled` | Rule on/off (writes `enabled`) |
-| `sensor.<rule>_state` | `disabled`, `snoozed`, `idle`, `armed`, `active`, `alert`, `waiting`, `failed` — attributes: `rule_id`, `rule_type`, `detail`, `blocked_by`, `snoozed_until`, `last_run` and the type's own |
+| `sensor.<rule>_state` | `disabled`, `snoozed`, `idle`, `armed`, `active`, `alert`, `waiting`, `failed` — attributes: `rule_id`, `rule_type`, `detail`, `blocked_by`, `snoozed_until`, `last_run`, `dry_run`, `actions`, `energy_saved` and the type's own |
 | `button.<rule>_test` | Runs the rule's action once |
 | `switch.house_rules_vacation_mode` | Vacation mode |
 | `sensor.house_rules_active_alerts` | Rules in alert (`house_rules_alerts` attribute: which) |
 | `sensor.house_rules_running_timers` | Running timers (`timers` attribute) |
+| `sensor.house_rules_energy_saved` | Energy the rules kept from being used, kWh (estimate; `actions` attribute: actions in all) |
 | `button.house_rules_acknowledge_alerts` | Ends every alert |
 
 ### Actions
@@ -626,7 +816,7 @@ One device per rule, plus the House Rules device:
 
 ### Events
 
-`house_rules_fired` on every run, with `rule`, `type`, `name`, `action` (`turned_on`, `turned_off`, `alert`, `escalation`, `cleared`, `chime`, `resumed`, `recovered`, `done`, `light_on`, `light_off`, `returned`, `locked`, `leak`, `pressed`…), `detail` and `result` (`ok`, `skipped`, `active`, `failed`).
+`house_rules_fired` on every run, with `rule`, `type`, `name`, `action` (`turned_on`, `turned_off`, `alert`, `escalation`, `cleared`, `chime`, `resumed`, `recovered`, `done`, `light_on`, `light_off`, `returned`, `locked`, `leak`, `pressed`, `standby_off`, `shed`, `restored`, `rang`, `left_on`, `fixed`, `sim_on`, `sim_off`, `would_call`, `notify_ack`…), `detail` and `result` (`ok`, `skipped`, `active`, `failed`, `dry`).
 
 ### Diagnostics
 

@@ -118,6 +118,7 @@ class CycleDone(Rule):
     """End of a cycle (power below a threshold for a while, or a state): notify, then remind until the door opens."""
 
     type = CYCLE_DONE
+    notify_buttons = ("ack",)
 
     def __init__(self, *args: Any) -> None:
         super().__init__(*args)

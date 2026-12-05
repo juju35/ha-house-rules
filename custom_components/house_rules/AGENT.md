@@ -2,7 +2,8 @@
 
 ## Purpose
 Home Assistant custom integration replacing reflex automations (plugs kept on / timed off, light alerts, lights
-following the vacuum, appliance resume, chimes, end of cycle, leak guard, presence lights, lock guard, physical buttons) with rules
+following the vacuum, appliance resume, chimes, end of cycle, leak guard, presence lights, lock guard, physical buttons,
+standby cut, load shedding, doorbell, cold guard, presence simulation, departure check) with rules
 that keep their state, share global conditions, arbitrate the lights and log what they do.
 
 ## Architecture
@@ -24,7 +25,10 @@ custom_components/house_rules/
 │   ├── rooms.py     #   vacuum_follow, vacuum_guard, presence_light (rooms table)
 │   ├── security.py  #   lock_guard
 │   ├── covers.py    #   cover_schedule (sun/time/darkness, wake-up, holds, per-cover switches, Smart Comfort)
-│   └── buttons.py   #   button_press (event entity / action sensor / bus event -> shortcuts, HA actions, ack/pause/nap)
+│   ├── buttons.py   #   button_press (event entity / action sensor / bus event -> shortcuts, HA actions, ack/pause/nap)
+│   ├── energy.py    #   standby_cut (power under a threshold), load_shedding (cut / restore in order, `during`)
+│   ├── guards.py    #   cold_guard (temperature / door, escalation), doorbell (pause, flash, chime, camera)
+│   └── house.py     #   departure_check (left on when everyone left, fix), presence_sim (recorder history replay)
 ├── importer.py      # proposals from labels and automations.yaml (heuristics)
 ├── websocket.py     # house_rules/subscribe (any user; config for admins), action, timer, rule/save|delete|yaml,
 │                    #   section/save, yaml/enable, reload, import/analyze|apply, vacation
@@ -43,4 +47,12 @@ custom_components/house_rules/
 - Delayed actions: `Rule.later(seconds, async_fn)` with a coroutine function or `functools.partial` of one (a lambda
   would run as an executor job).
 - Lights: rules that turn lights on go through `manager.arbiter.claim/release`; the flasher snapshots and restores.
-- Runtime state (timers, attempts, snoozes, phases, journal, vacation) lives in Store `house_rules`, never in the YAML.
+- Runtime state (timers, attempts, snoozes, phases, journal, vacation, statistics) lives in Store `house_rules`, never
+  in the YAML.
+- Dry run (`dry_run: true`): `Rule._scope` sets the `DRY_RUN` context variable around the rule's listeners, timers
+  and entry points (`track`, `every`, `later`, `at`, `listen`, test/cancel/acknowledge/fix); `manager.call` then logs
+  `would_call` instead of calling. Register listeners through those helpers, never `async_track_*` directly.
+- Notification buttons: a rule's `notify_buttons` (`ack`, `snooze`, `fix`) become Companion actions
+  `house_rules:<kind>:<rule>`, handled by the manager's `mobile_app_notification_action` listener (`async_fix`).
+- Statistics: `Rule.log` counts actions; `saving_start` / `saving_end` estimate the kWh a cut plug did not use
+  (capped at SAVING_CAP), summed in `manager.totals` (`sensor.house_rules_energy_saved`).

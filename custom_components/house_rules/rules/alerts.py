@@ -121,6 +121,7 @@ class SensorFlash(Rule):
     """While the trigger holds: lights flash; escalation steps (chime, notification) follow after their delay."""
 
     type = SENSOR_FLASH
+    notify_buttons = ("ack", "snooze")
 
     def __init__(self, *args: Any) -> None:
         super().__init__(*args)
@@ -355,6 +356,7 @@ class LeakGuard(Rule):
     """A leak: cut the appliances (and keep them from being turned back on), flash, ring and notify."""
 
     type = LEAK_GUARD
+    notify_buttons = ("ack",)
 
     def __init__(self, *args: Any) -> None:
         super().__init__(*args)
