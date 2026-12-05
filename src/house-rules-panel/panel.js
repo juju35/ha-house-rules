@@ -635,7 +635,7 @@ export class HouseRulesPanel extends HTMLElement {
     const today = new Date().toDateString();
     const journal = [...(d.journal || [])].reverse();
     const stat = (icon, tone, value, label) =>
-      `<div class="tile" style="flex:1 1 180px">${this.icon(icon, tone)}<div><div class="ttl" style="font-size:22px;line-height:26px">${value}</div><div class="sub">${hrpEsc(label)}</div></div></div>`;
+      `<div class="tile" style="flex:1 1 150px">${this.icon(icon, tone)}<div><div class="ttl" style="font-size:22px;line-height:26px">${value}</div><div class="sub">${hrpEsc(label)}</div></div></div>`;
     const stats = [
       stat('mdi:play', 'indigo', journal.filter((e) => new Date(e.ts * 1000).toDateString() === today).length, this.t('today')),
       stat('mdi:alarm-light-outline', 'red', (d.alerts || []).length, this.count('alerts', (d.alerts || []).length)),

@@ -73,3 +73,18 @@ def test_manual_captures_exist() -> None:
         assert re.sub(r"-dark$", "", name.rsplit(".", 1)[0]) in script, (
             f"the manual shows screenshots/{name}: no such capture"
         )
+
+
+def test_panel_templates_are_valid_rules() -> None:
+    """The rule editor's template of each type (a new rule starts from it) passes the schema."""
+    import codecs
+    import io
+
+    helpers = (ROOT / "src" / "house-rules-panel" / "helpers.js").read_text()
+    block = re.search(r"export const HRP_TEMPLATES = \{(.*?)\n\};", helpers, re.DOTALL).group(1)
+    templates = {
+        kind: codecs.decode(text, "unicode_escape") for kind, text in re.findall(r"(\w+):\s*'((?:[^'\\]|\\.)*)'", block)
+    }
+    assert set(templates) == set(TYPE_SCHEMAS)
+    for text in templates.values():
+        validate_rule(YAML(typ="safe").load(io.StringIO(text)))

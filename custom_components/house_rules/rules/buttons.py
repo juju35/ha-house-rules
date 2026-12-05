@@ -117,7 +117,8 @@ class ButtonPress(Rule):
     async def _user_call(self, domain: str, service: str, data: dict[str, Any]) -> bool:
         """A press is the user's own action: a context that is not ours, so the rules treat it like a hand switch."""
         if self.dry_run:
-            self.would(f"{domain}.{service}", ", ".join(map(str, [data.get("entity_id")])))
+            entities = data.get("entity_id")
+            self.would(f"{domain}.{service}", ", ".join(entities) if isinstance(entities, list) else str(entities))
             return True
         try:
             await self.hass.services.async_call(domain, service, data, blocking=True, context=Context())
