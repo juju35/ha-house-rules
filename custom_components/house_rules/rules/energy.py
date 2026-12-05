@@ -205,6 +205,21 @@ class LoadShedding(Rule):
         """The loads cut, in the order they were cut (persisted: a restart restores them as usual)."""
         return self.data.setdefault("shed", [])
 
+    def _give_back_list(self) -> list[str]:
+        """Cut loads to turn back on whatever the power (Cancel, Fix it, switched off): a load whose turn_on failed
+        stays cut, blocked, and listed here until it comes back."""
+        return self.data.setdefault("give_back", [])
+
+    def _mark_give_back(self) -> None:
+        give_back = self._give_back_list()
+        give_back.extend(e for e in self._shed() if e not in give_back)
+
+    async def _give_back(self, force: bool) -> None:
+        """Turn back on the loads to give back, last cut first (`force`: even those failing just now)."""
+        for entity in reversed(list(self._shed())):
+            if entity in self._give_back_list() and (force or not self._waiting(entity)):
+                await self._restore(entity, "cancel")
+
     def power(self) -> float | None:
         """The house's power, in W (a kW sensor converted)."""
         watts = self.number(self.cfg["power_entity"])
@@ -235,6 +250,8 @@ class LoadShedding(Rule):
             and not self.manager.ours(new.context)
         ):
             self._shed().remove(new.entity_id)
+            if new.entity_id in self._give_back_list():
+                self._give_back_list().remove(new.entity_id)
             self.manager.unblock(new.entity_id, self.id)
             if self.forced():
                 self.kept.add(new.entity_id)
@@ -244,7 +261,10 @@ class LoadShedding(Rule):
     async def _tick(self, _now: datetime) -> None:
         if not self.enabled and self._shed():
             # Switched off: it no longer manages the loads, so it gives back the ones it holds.
-            await self.async_cancel()
+            self._mark_give_back()
+        if self._give_back_list():
+            # Loads to give back whose turn_on failed: tried again once their back-off is over.
+            await self._give_back(force=False)
         if not self.active():
             self.above_since = self.below_since = None
             return
@@ -271,8 +291,13 @@ class LoadShedding(Rule):
         elif watts < self.restore_below() and self._shed():
             self.above_since = None
             self.below_since = self.below_since or now
-            if now - self.below_since >= self.cfg["restore_after"].total_seconds():
-                await self._restore(self._shed()[-1], f"{watts:.0f} W")
+            last = self._shed()[-1]
+            # A failed restore keeps the load cut and the clock running: tried again after its back-off.
+            if (
+                now - self.below_since >= self.cfg["restore_after"].total_seconds()
+                and not self._waiting(last)
+                and await self._restore(last, f"{watts:.0f} W")
+            ):
                 self.below_since = now
         else:
             self.above_since = self.below_since = None
@@ -310,14 +335,21 @@ class LoadShedding(Rule):
         """The next load to cut."""
         return next((e for e in self.cfg["loads"] if self._can_cut(e)), None)
 
-    async def _restore(self, entity: str, why: str) -> None:
-        if entity in self._shed():
-            self._shed().remove(entity)
-        self.manager.unblock(entity, self.id)
+    async def _restore(self, entity: str, why: str) -> bool:
+        """Turn a cut load back on. It leaves the shed list only once that worked: a failure is tried again."""
         ok = await self.manager.call("homeassistant", "turn_on", {"entity_id": entity})
+        if ok:
+            self.failed.pop(entity, None)
+            for held in (self._shed(), self._give_back_list()):
+                if entity in held:
+                    held.remove(entity)
+            self.manager.unblock(entity, self.id)
+        else:
+            self.failed[entity] = dt_util.utcnow().timestamp() + RETRY_AFTER
         self.detail = ", ".join(self.friendly(e) for e in self._shed())
         self.log("restored", f"{self.friendly(entity)} · {why}", "ok" if ok else "failed")
         self.manager.save()
+        return ok
 
     async def async_test(self) -> None:
         """Test: shed the first load, restored by Cancel or once the power allows."""
@@ -326,9 +358,9 @@ class LoadShedding(Rule):
         self.log("test", self.friendly(entity) if entity else "all shed", "ok")
 
     async def async_cancel(self) -> None:
-        """Restore every load now."""
-        for entity in reversed(list(self._shed())):
-            await self._restore(entity, "cancel")
+        """Restore every load now (one failing to turn on is tried again at the next ticks)."""
+        self._mark_give_back()
+        await self._give_back(force=True)
         self.above_since = self.below_since = None
         self.manager.update()
 

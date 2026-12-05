@@ -40,3 +40,37 @@ async def test_load_shedding_moves_on_when_a_load_fails_to_turn_off(hass: HomeAs
     await tick(hass, 60)
     assert seen.count("climate.office") == 2  # tried again after the back-off, not every tick
     assert rule._shed() == []
+
+
+async def test_load_shedding_keeps_a_load_whose_restore_failed(hass: HomeAssistant, calls):
+    """A restore that fails leaves the load cut and blocked; it is tried again after its back-off, then given back."""
+    hass.states.async_set("sensor.house_power", "3000", W)
+    hass.states.async_set("switch.water_heater", "on")
+    hass.states.async_set("climate.office", "heat")
+    hass.states.async_set("sensor.tempo", "blue")
+    manager = await start(hass, SHEDDING, calls)
+    rule = manager.rules["shed"]
+    hass.states.async_set("sensor.house_power", "9000", W)
+    await tick(hass, 16)
+    assert rule._shed() == ["switch.water_heater"]
+    hass.states.async_set("switch.water_heater", "off")
+    seen: list[str] = []
+    _fail(hass, "homeassistant", "turn_on", seen)
+    hass.states.async_set("sensor.house_power", "1000", W)
+    await tick(hass, 200)
+    assert rule._shed() == ["switch.water_heater"]
+    assert manager.is_blocked("switch.water_heater")
+    assert 2 <= len(seen) <= 4  # after restore_after, then once per back-off (not every tick)
+    # Cancel: the same, a failed turn_on keeps the load to give back, tried again at the next ticks.
+    await rule.async_cancel()
+    assert rule._shed() == ["switch.water_heater"]
+    ok_calls = calls["homeassistant.turn_on"]
+
+    async def back_online(call):
+        ok_calls.append(call)
+
+    hass.services.async_register("homeassistant", "turn_on", back_online)
+    await tick(hass, 90)
+    assert rule._shed() == []
+    assert not manager.is_blocked("switch.water_heater")
+    assert entities(ok_calls) == ["switch.water_heater"]
