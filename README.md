@@ -260,7 +260,7 @@ rooms:
 | `enabled` | `true` | `false` pauses the rule (the rule's switch writes it) |
 | `respect` | `[]` | [Global conditions](#global-conditions) to respect: `quiet_hours`, `away`, `alarm`, `vacation`, `nap`, `calendar` |
 | `conditions` | none | Home Assistant conditions, as in an automation: the rule acts only while they all hold |
-| `dry_run` | `false` | The rule does nothing: it logs what it would do in the journal (result `dry`), and its statistics don't count it. **Test** runs in dry run too |
+| `dry_run` | `false` | The rule does nothing: it logs what it would do in the journal (result `dry`), and its statistics don't count it. **Test** and the Activity tab's buttons run in dry run too. What it would have done (a load shed, a plug cut) stays on paper and is forgotten when the dry run ends; switched into dry run, it first gives back what it holds (`load_shedding` turns its cut loads back on) |
 | `notify_actions` | `true` | `false`: no buttons on this rule's notifications |
 | `notify` / `quiet_notify` | from `settings` | Notification targets of this rule |
 | `message` | per type | Notification text; may be a template (`{{ rule }}`, `{{ detail }}` and the type's variables) |

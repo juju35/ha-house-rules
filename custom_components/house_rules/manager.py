@@ -226,6 +226,10 @@ class HouseRules:
             if unchanged and (not current.depends_on_rooms or current.rooms_snapshot == self.rooms):
                 continue
             if current is not None:
+                if cfg.get("dry_run") and not current.dry_run:
+                    # Into dry run, the rule no longer acts: it gives back what it holds for real (load_shedding's
+                    # cut loads), as when it is deleted, rather than leave it off with nothing to restore it.
+                    await current.async_removed()
                 await current.async_stop()
             rule = build_rule(self, cfg, raw_by_id.get(rid, cfg))
             self.rules[rid] = rule

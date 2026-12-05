@@ -134,3 +134,49 @@ rules:
     would = [e["detail"] for e in manager.journal if e["action"] == "would_call"]
     assert any("switch.tv" in d for d in would)
     assert any("switch.kettle" in d for d in would)
+
+
+async def _set_dry_run(manager, rid: str, dry: bool) -> None:
+    raw = dict(next(r for r in manager.raw["rules"] if r["id"] == rid))
+    if dry:
+        raw["dry_run"] = True
+    else:
+        raw.pop("dry_run", None)
+    await manager.async_save_rule(raw)
+
+
+async def test_leaving_dry_run_acts_for_real(hass: HomeAssistant, calls):
+    """What a rule in dry run would have cut is on paper only: out of dry run on a red day, the loads are cut."""
+    hass.states.async_set("sensor.house_power", "1000")
+    hass.states.async_set("switch.water_heater", "on")
+    hass.states.async_set("climate.office", "heat")
+    hass.states.async_set("sensor.tempo", "red")
+    dry = SHEDDING.replace("type: load_shedding", "type: load_shedding\n    dry_run: true")
+    manager = await start(hass, dry, calls)
+    await tick(hass, 6)
+    assert not calls["homeassistant.turn_off"]
+    assert manager.rules["shed"]._shed() == ["switch.water_heater", "climate.office"]  # on paper
+    assert "shed" not in manager.state["shed"]  # never in the real state
+    await _set_dry_run(manager, "shed", False)
+    await tick(hass, 6)
+    assert entities(calls["homeassistant.turn_off"]) == ["switch.water_heater", "climate.office"]
+    assert "dry_run_state" not in manager.state["shed"]
+
+
+async def test_entering_dry_run_gives_back_what_the_rule_holds(hass: HomeAssistant, calls):
+    """Into dry run with loads shed: they are turned back on for real, not restored on paper and left off."""
+    hass.states.async_set("sensor.house_power", "1000")
+    hass.states.async_set("switch.water_heater", "on")
+    hass.states.async_set("climate.office", "heat")
+    hass.states.async_set("sensor.tempo", "red")
+    manager = await start(hass, SHEDDING, calls)
+    await tick(hass, 6)
+    assert manager.rules["shed"]._shed() == ["switch.water_heater", "climate.office"]
+    hass.states.async_set("switch.water_heater", "off")
+    hass.states.async_set("climate.office", "off")
+    await _set_dry_run(manager, "shed", True)
+    assert entities(calls["homeassistant.turn_on"]) == ["climate.office", "switch.water_heater"]
+    assert not manager.is_blocked("switch.water_heater")
+    assert manager.state["shed"]["shed"] == []
+    await tick(hass, 30)
+    assert len(calls["homeassistant.turn_off"]) == 2  # the dry run cuts nothing
