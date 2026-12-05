@@ -262,7 +262,7 @@ export class HouseRulesPanel extends HTMLElement {
   ruleStats(r) {
     const st = r.stats || {};
     const parts = [];
-    if (st.count) parts.push(this.t('stat_actions', { n: st.count }));
+    if (st.count) parts.push(this.count('stat_actions', st.count));
     if (st.kwh >= 0.01) parts.push(this.t('stat_kwh', { kwh: st.kwh.toFixed(2) }));
     return parts.length ? ` · ${hrpEsc(parts.join(' · '))}` : '';
   }

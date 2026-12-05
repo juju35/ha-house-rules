@@ -813,3 +813,30 @@ rules:
     assert "alice" not in text
     assert "Dentist" not in text
     assert manager.conditions()["calendar"] == "Dentist"
+
+
+async def test_slow_device_never_cut_twice(hass: HomeAssistant, calls):
+    """A tick still waiting for a slow device makes the next ones skip: the load is cut once, listed once."""
+    import asyncio
+
+    hass.states.async_set("sensor.house_power", "9000")
+    hass.states.async_set("switch.water_heater", "on")
+    hass.states.async_set("climate.office", "heat")
+    hass.states.async_set("sensor.tempo", "blue")
+    manager = await start(hass, SHEDDING, calls)
+    rule = manager.rules["shed"]
+    release = asyncio.Event()
+    cuts: list[str] = []
+
+    async def slow_call(domain, service, data, blocking=True):
+        if domain == "homeassistant":
+            cuts.append(data["entity_id"])
+        await release.wait()  # the device takes its time
+        return True
+
+    with patch.object(manager, "call", side_effect=slow_call):
+        await tick(hass, 30)  # several ticks while the first cut still waits
+        assert cuts == ["switch.water_heater"]
+        release.set()
+        await hass.async_block_till_done()
+    assert rule.attributes()["shed"].count("switch.water_heater") == 1

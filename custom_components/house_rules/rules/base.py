@@ -183,7 +183,28 @@ class Rule:
             self._unsubs.append(async_track_state_change_event(self.hass, entities, self._scope(action)))
 
     def every(self, seconds: float, action: Callable[[datetime], Any]) -> None:
-        self._unsubs.append(async_track_time_interval(self.hass, self._scope(action), timedelta(seconds=seconds)))
+        """`action` every `seconds`. Home Assistant does not wait for a run to end before the next one: a run still
+        going (a slow device answering a service call) makes the next one skip, so two runs never act at once."""
+        target = action
+        while isinstance(target, partial):
+            target = target.func
+        if inspect.iscoroutinefunction(target):
+            running = False
+
+            async def exclusive(now: datetime) -> None:
+                nonlocal running
+                if running:
+                    return
+                running = True
+                try:
+                    await action(now)
+                finally:
+                    running = False
+
+            job: Callable[[datetime], Any] = exclusive
+        else:
+            job = action
+        self._unsubs.append(async_track_time_interval(self.hass, self._scope(job), timedelta(seconds=seconds)))
 
     def later(self, seconds: float, action: Callable[[datetime], Any]) -> CALLBACK_TYPE:
         unsub = async_call_later(self.hass, seconds, self._scope(action))
