@@ -56,7 +56,15 @@ NOT_COUNTED = (
     "notify_fix",
 )
 # The rule's own entry points, run in its dry-run scope (async_stop too: what it puts back on stop is not done).
-ENTRY_POINTS = ("async_start", "async_stop", "async_test", "async_cancel", "async_acknowledge", "async_fix")
+ENTRY_POINTS = (
+    "async_start",
+    "async_stop",
+    "async_removed",
+    "async_test",
+    "async_cancel",
+    "async_acknowledge",
+    "async_fix",
+)
 
 
 class Rule:
@@ -375,6 +383,9 @@ class Rule:
 
     async def async_acknowledge(self) -> None:
         await self.async_cancel()
+
+    async def async_removed(self) -> None:
+        """The rule was deleted or renamed (not restarted): put back what it still holds."""
 
     async def async_fix(self) -> None:
         """The "fix" button of a notification: put things right (departure_check turns off what was left on)."""

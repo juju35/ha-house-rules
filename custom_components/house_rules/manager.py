@@ -214,7 +214,10 @@ class HouseRules:
         changed: list[str] = []
         new_ids = {r["id"] for r in rules}
         for rid in [r for r in self.rules if r not in new_ids]:
-            await self.rules.pop(rid).async_stop()
+            gone = self.rules.pop(rid)
+            # Deleted (or renamed): it puts back what it still holds (load_shedding's cut loads).
+            await gone.async_removed()
+            await gone.async_stop()
             changed.append(rid)
         for cfg in rules:
             rid = cfg["id"]

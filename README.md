@@ -608,7 +608,7 @@ Above `max_power` for `shed_after`, the next load of the list is turned off (and
 | `during` | none | `entity_id` and `states`: every load is shed while the entity is in one of them |
 | `message` | the loads cut | Notification text |
 
-**Cancel** (or the notification's button) restores every load now.
+**Cancel** (or the notification's button) restores every load now. Switched off, deleted or renamed, the rule gives back the loads it cut.
 
 #### `doorbell` — someone at the door
 
@@ -820,7 +820,7 @@ One device per rule, plus the House Rules device:
 
 ### Diagnostics
 
-**Settings → Devices & services → House Rules → Download diagnostics**: configuration, rule states, conditions, light claims and latest runs (notification targets redacted).
+**Settings → Devices & services → House Rules → Download diagnostics**: configuration, rule states, conditions, light claims and latest runs (notification targets and texts, presence sensors, the people of departure checks and the running calendar event redacted).
 
 ## How it works
 

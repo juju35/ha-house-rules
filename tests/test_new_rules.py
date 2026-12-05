@@ -773,3 +773,43 @@ async def test_load_shedding_test_and_cancel(hass: HomeAssistant, calls):
     await rule.async_cancel()
     assert entities(calls["homeassistant.turn_on"]) == ["switch.water_heater"]
     assert rule.current_state() == "armed"
+
+
+async def test_load_shedding_gives_loads_back_when_disabled_or_deleted(hass: HomeAssistant, calls):
+    hass.states.async_set("sensor.house_power", "1000")
+    hass.states.async_set("switch.water_heater", "on")
+    hass.states.async_set("climate.office", "heat")
+    hass.states.async_set("sensor.tempo", "red")
+    manager = await start(hass, SHEDDING, calls)
+    await tick(hass, 6)
+    assert entities(calls["homeassistant.turn_off"]) == ["switch.water_heater", "climate.office"]
+    await manager.async_set_rule_enabled("shed", False)
+    await tick(hass, 6)
+    assert entities(calls["homeassistant.turn_on"]) == ["climate.office", "switch.water_heater"]
+    assert not manager.is_blocked("switch.water_heater")
+    # Enabled again, shedding again, then deleted: the loads come back at once.
+    await manager.async_set_rule_enabled("shed", True)
+    await tick(hass, 6)
+    assert len(calls["homeassistant.turn_off"]) == 4
+    await manager.async_delete_rule("shed")
+    assert entities(calls["homeassistant.turn_on"])[-2:] == ["climate.office", "switch.water_heater"]
+
+
+async def test_diagnostics_redact_people_and_calendar(hass: HomeAssistant, calls):
+    from custom_components.house_rules.diagnostics import async_get_config_entry_diagnostics
+
+    hass.states.async_set("calendar.family", "on", {"message": "Dentist"})
+    manager = await start(
+        hass,
+        """
+settings: {calendar: calendar.family}
+rules:
+  - {id: leaving, type: departure_check, people: [person.alice], watch: [switch.iron]}
+""",
+        calls,
+    )
+    entry = hass.config_entries.async_entries("house_rules")[0]
+    text = str(await async_get_config_entry_diagnostics(hass, entry))
+    assert "alice" not in text
+    assert "Dentist" not in text
+    assert manager.conditions()["calendar"] == "Dentist"

@@ -238,6 +238,9 @@ class LoadShedding(Rule):
             self.manager.save()
 
     async def _tick(self, _now: datetime) -> None:
+        if not self.enabled and self._shed():
+            # Switched off: it no longer manages the loads, so it gives back the ones it holds.
+            await self.async_cancel()
         if not self.active():
             self.above_since = self.below_since = None
             return
@@ -311,6 +314,10 @@ class LoadShedding(Rule):
             await self._restore(entity, "cancel")
         self.above_since = self.below_since = None
         self.manager.update()
+
+    async def async_removed(self) -> None:
+        """Deleted or renamed: its cut loads would stay off for good otherwise."""
+        await self.async_cancel()
 
     async def async_acknowledge(self) -> None:
         """A shed load stays shed until the power allows: acknowledging only clears the notification."""

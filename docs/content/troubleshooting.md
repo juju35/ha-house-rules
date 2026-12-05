@@ -50,7 +50,7 @@ It replays the recorder's history of `days_back` days before; when Home Assistan
 
 ## Load shedding cut a load that was already off
 
-It doesn't: a load already off is skipped, and never turned on when the power comes back. One turned back on by hand while shed is no longer the rule's (the Journal says *taken back*).
+It doesn't: a load already off is skipped, and never turned on when the power comes back. One turned back on by hand while shed is no longer the rule's (the Journal says *taken back*). Switching the rule off, or deleting it, turns its cut loads back on.
 
 ## I imported my automations, now what?
 
