@@ -203,6 +203,35 @@ async def test_entering_dry_run_gives_back_what_the_rule_holds(hass: HomeAssista
     assert len(calls["homeassistant.turn_off"]) == 2  # the dry run cuts nothing
 
 
+async def test_a_load_failing_to_come_back_is_retried_after_the_dry_run(hass: HomeAssistant, calls):
+    """Into dry run, a load whose turn_on fails is not left blocked, and is given back once the dry run ends."""
+    hass.states.async_set("sensor.house_power", "1000")
+    hass.states.async_set("switch.water_heater", "on")
+    hass.states.async_set("climate.office", "heat")
+    hass.states.async_set("sensor.tempo", "red")
+    manager = await start(hass, SHEDDING, calls)
+    await tick(hass, 6)
+    hass.states.async_set("switch.water_heater", "off")
+    hass.states.async_set("climate.office", "off")
+    seen: list[str] = []
+    _fail(hass, "homeassistant", "turn_on", seen)
+    await _set_dry_run(manager, "shed", True)
+    assert sorted(seen) == ["climate.office", "switch.water_heater"]
+    assert not manager.is_blocked("switch.water_heater")  # keep_on and the user may turn it on meanwhile
+    await tick(hass, 120)
+    assert len(seen) == 2  # a rule in dry run does not act
+    back: list = []
+
+    async def back_online(call):
+        back.append(call)
+
+    hass.services.async_register("homeassistant", "turn_on", back_online)
+    await _set_dry_run(manager, "shed", False)
+    await tick(hass, 6)
+    assert sorted(entities(back)) == ["climate.office", "switch.water_heater"]
+    assert manager.rules["shed"]._shed() == []
+
+
 # ---------- presence_sim: restart ----------
 async def test_presence_sim_turns_off_a_light_it_lit_before_a_restart(hass: HomeAssistant, calls, hass_storage):
     """The lights the simulation lit are persisted: after a restart, the one still on goes off when its period ends."""
