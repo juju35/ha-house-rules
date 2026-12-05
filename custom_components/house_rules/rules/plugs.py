@@ -216,6 +216,9 @@ class AutoOff(Rule):
         domain = entity.split(".", 1)[0]
         # What it drew when cut counts as saved until it is back on (an estimate, needs power_entity).
         watts = self.number(self.cfg.get("power_entity")) if why == "timer" else None
+        if any(other != entity for other in self.shared.get("savings", {})):
+            # One power_entity for the whole rule: what it drew is counted once, not once per target cut.
+            watts = None
         ok = await self.manager.call(
             domain if domain in ("switch", "light", "fan") else "homeassistant", "turn_off", {"entity_id": entity}
         )

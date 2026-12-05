@@ -745,7 +745,7 @@ The buttons send `house_rules:<ack|snooze|fix>:<rule id>` as the `mobile_app_not
 
 ### Statistics
 
-Each rule counts what it did (journal entries that are actions — not tests, skips or dry runs), shown on its row in the Rules tab and as the `actions` and `energy_saved` attributes of its state sensor. `standby_cut` and `auto_off` (with `power_entity`) also count the energy a plug would have drawn: what it drew when cut, until it is back on, at most 24 h per cut — an estimate. `sensor.house_rules_energy_saved` (kWh, total increasing) adds it all up and can go on the Energy dashboard; the Journal tab shows both totals.
+Each rule counts what it did (journal entries that are actions — not tests, skips or dry runs), shown on its row in the Rules tab and as the `actions` and `energy_saved` attributes of its state sensor. `standby_cut` and `auto_off` (with `power_entity`) also count the energy a plug would have drawn: what it drew when cut, until it is back on, at most 24 h per cut — an estimate (`auto_off` counts its one `power_entity` once, not once per target). `sensor.house_rules_energy_saved` (kWh, total increasing) adds it all up and can go on the Energy dashboard; the Journal tab shows both totals.
 
 ### Notify Hub
 

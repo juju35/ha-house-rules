@@ -337,3 +337,23 @@ rules:
     await tick(hass, 16 * 60, step=15)
     assert entities(calls["switch.turn_off"]) == ["switch.oven"]
     assert manager.rules["oven"].stats()["count"] == 1
+
+
+async def test_auto_off_counts_its_power_entity_once(hass: HomeAssistant, calls):
+    """Two targets cut by the timer, one power sensor: its draw is saved once, not twice."""
+    for entity in ("switch.a", "switch.b"):
+        hass.states.async_set(entity, "off")
+    hass.states.async_set("sensor.power", "100")
+    manager = await start(
+        hass,
+        """
+rules:
+  - {id: off, type: auto_off, entity_id: [switch.a, switch.b], duration: 60, power_entity: sensor.power}
+""",
+        calls,
+    )
+    for entity in ("switch.a", "switch.b"):
+        hass.states.async_set(entity, "on")
+    await tick(hass, 75)
+    assert sorted(entities(calls["switch.turn_off"])) == ["switch.a", "switch.b"]
+    assert list(manager.state["off"]["savings"]) in (["switch.a"], ["switch.b"])
