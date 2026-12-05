@@ -840,3 +840,42 @@ async def test_slow_device_never_cut_twice(hass: HomeAssistant, calls):
         release.set()
         await hass.async_block_till_done()
     assert rule.attributes()["shed"].count("switch.water_heater") == 1
+
+
+async def test_upgrade_from_stored_state_without_stats(hass: HomeAssistant, calls, hass_storage):
+    """1.10.1's storage (no totals, rules without statistics) loads as is."""
+    hass_storage["house_rules"] = {
+        "version": 1,
+        "key": "house_rules",
+        "data": {"state": {"kettle": {"timers": {}}}, "vacation": False, "journal": []},
+    }
+    manager = await start(
+        hass, "rules:\n  - {id: kettle, type: auto_off, entity_id: switch.kettle, duration: 60}\n", calls
+    )
+    assert manager.totals == {"kwh": 0.0}
+    assert manager.rules["kettle"].status()["stats"]["count"] == 0
+    assert float(hass.states.get("sensor.house_rules_energy_saved").state) == 0
+
+
+async def test_settings_saved_from_the_panel(hass: HomeAssistant, calls):
+    manager = await start(hass, None, calls)
+    await manager.async_save_section(
+        "settings", {"notify_actions": False, "calendar": ["calendar.holidays"], "calendar_match": "holiday"}
+    )
+    assert manager.settings["notify_actions"] is False
+    assert manager.settings["calendar"] == ["calendar.holidays"]
+    with pytest.raises(vol.Invalid):
+        await manager.async_save_section("settings", {"calendar": ["sensor.not_a_calendar"]})
+
+
+async def test_fired_timers_leave_the_rule(hass: HomeAssistant, calls):
+    """Rings after rings, the doorbell's listeners don't pile up (each flash end and resume leaves once run)."""
+    hass.states.async_set("event.doorbell", "t0")
+    hass.states.async_set("media_player.tv", "playing")
+    manager = await start(hass, DOORBELL, calls)
+    rule = manager.rules["bell"]
+    base = len(rule._unsubs)
+    for ring in range(1, 6):
+        hass.states.async_set("event.doorbell", f"t{ring}")
+        await tick(hass, 150)  # past flash_for, resume_after and the cooldown
+    assert len(rule._unsubs) == base

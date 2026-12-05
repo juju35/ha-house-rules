@@ -16,6 +16,7 @@ subtitle: The everyday gestures — stop an alert, pause a rule, go on holiday.
 | Pause a rule for a while | The `house_rules.snooze` action (**Resume** on the Rules tab ends it); an alert in progress has its own **Snooze 15 min** on the Activity tab |
 | Switch a rule off | Its switch on the Rules tab, or `switch.<rule>_enabled` on a dashboard |
 | Keep a timed plug on longer | **+15 min** on the Activity tab or the timers card (open to every user) |
+| Keep the TV in standby a little longer | Its countdown is on the Activity tab and the timers card: **+15 min** |
 | Go on holiday | **Vacation mode** in Settings (`switch.house_rules_vacation_mode`): the rules that respect `vacation` pause |
 | Silence the house at night | **Quiet hours** in Settings, and tick `quiet_hours` on the rules concerned |
 | Answer an alert from my phone | The notification's buttons (Companion app): **Acknowledge**, **Snooze 15 min**, **Fix it** |

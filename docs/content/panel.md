@@ -12,7 +12,7 @@ Six tabs, from left to right. The panel follows your Home Assistant theme; this 
 
 ## Activity
 
-What is happening now: alerts (acknowledge, snooze), running timers (+15 min, turn off), rooms lit by presence, and the state of every rule.
+What is happening now: alerts (acknowledge, snooze), running timers and plugs in standby counting down (+15 min, turn off), rooms lit by presence, and the state of every rule.
 
 ![Activity tab](shot:panel-activity|700)
 

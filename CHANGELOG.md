@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.1 - 2026-12-05
+
+### Fixes
+- A rule's one-off timers (delays before off, flash ends, escalations…) no longer pile up for as long as Home Assistant runs: each leaves the rule once it has fired.
+
 ## 1.11.0 - 2026-12-05
 
 ### Features
