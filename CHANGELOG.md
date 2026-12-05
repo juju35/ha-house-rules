@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.1 - 2026-12-05
+
+### Fixes
+- A rule's one-off timers (delays before off, flash ends, escalations…) no longer pile up for as long as Home Assistant runs: each leaves the rule once it has fired.
+
 ## 1.11.0 - 2026-12-05
 
 ### Features
@@ -16,7 +21,6 @@
 - Notify Hub: with no notification target set, notifications go to `notify.notify_hub` when it is installed, carrying its `source`, `topic` and `priority`.
 
 ### Fixes
-- A rule's one-off timers (delays before off, flash ends, escalations…) no longer pile up for as long as Home Assistant runs: each leaves the rule once it has fired.
 - Periodic checks of every rule (timers, plugs, shedding…) never overlap: a check still waiting for a slow device makes the next one wait its turn, so a load is never cut twice.
 - Journal tab: the filter chips read **Alerts**, **Plugs**, **Lights** and **Appliances** (no more lower-case "alerts", and "Keep on" / "Appliance resume" for filters that cover several types).
 
