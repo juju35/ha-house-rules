@@ -665,3 +665,111 @@ async def test_load_shedding_during_leaves_a_load_taken_back(hass: HomeAssistant
     hass.states.async_set("sensor.tempo", "blue")
     await tick(hass, 6)
     assert manager.rules["shed"].kept == set()
+
+
+# ---------- coverage of the main paths ----------
+async def test_presence_sim_replays_history(hass: HomeAssistant, calls):
+    """The recorder's states of days_back days ago become today's plan (on periods, seconds since midnight)."""
+    from datetime import timedelta
+    from types import SimpleNamespace
+
+    from homeassistant.util import dt as dt_util
+
+    manager = await start(
+        hass,
+        """
+rules:
+  - {id: sim, type: presence_sim, lights: [light.living], days_back: 7, jitter: 0}
+""",
+        calls,
+    )
+    rule = manager.rules["sim"]
+    day = dt_util.start_of_local_day(dt_util.now() - timedelta(days=7))
+    history = {
+        "light.living": [
+            SimpleNamespace(state="off", last_changed=day),
+            SimpleNamespace(state="on", last_changed=day + timedelta(hours=19)),
+            SimpleNamespace(state="off", last_changed=day + timedelta(hours=21, minutes=30)),
+            SimpleNamespace(state="on", last_changed=day + timedelta(hours=23)),
+        ]
+    }
+
+    class Recorder:
+        async def async_add_executor_job(self, func, *args):
+            assert args[1] == day and args[3] == ["light.living"]
+            return history
+
+    hass.config.components.add("recorder")
+    with (
+        patch("homeassistant.components.recorder.get_instance", return_value=Recorder()),
+        patch("homeassistant.components.recorder.history.get_significant_states"),
+    ):
+        await rule.async_test()
+    assert rule.source == "history"
+    assert rule.plan["light.living"] == [(19 * 3600, 21.5 * 3600), (23 * 3600, 86400)]
+    assert "19:00–21:30" in manager.journal[-1]["detail"]
+
+
+async def test_standby_cut_turns_back_on_in_the_morning(hass: HomeAssistant, calls):
+    hass.states.async_set("switch.tv", "on")
+    hass.states.async_set("sensor.tv_power", "5")
+    hass.states.async_set("person.a", "not_home")
+    manager = await start(hass, STANDBY, calls)
+    rule = manager.rules["tv"]
+    await rule.async_test()  # in standby now: cut without waiting
+    assert entities(calls["switch.turn_off"]) == ["switch.tv"]
+    hass.states.async_set("switch.tv", "off")
+    await hass.async_block_till_done()
+    await rule._scheduled(None)  # 07:00
+    assert entities(calls["switch.turn_on"]) == ["switch.tv"]
+    assert rule.attributes()["cut"] == []
+    await rule._scheduled(None)  # nothing of the rule's left to turn on
+    assert len(calls["switch.turn_on"]) == 1
+
+
+async def test_departure_check_clears_once_everything_is_off(hass: HomeAssistant, calls):
+    hass.states.async_set("person.a", "home")
+    hass.states.async_set("switch.iron", "on")
+    manager = await start(hass, DEPARTURE, calls)
+    rule = manager.rules["leaving"]
+    hass.states.async_set("person.a", "not_home")
+    await tick(hass, 65)
+    assert rule.current_state() == "alert"
+    hass.states.async_set("switch.iron", "off")  # turned off from the app
+    await hass.async_block_till_done()
+    assert rule.current_state() == "armed"
+    assert manager.journal[-1]["action"] == "all_off"
+
+
+async def test_energy_saved_sensor(hass: HomeAssistant, calls):
+    hass.states.async_set("switch.tv", "on")
+    hass.states.async_set("sensor.tv_power", "10")
+    manager = await start(
+        hass,
+        "rules:\n  - {id: tv, type: standby_cut, plugs: [{entity_id: switch.tv, power: sensor.tv_power}], below: 20}\n",
+        calls,
+    )
+    await manager.rules["tv"].async_test()
+    hass.states.async_set("switch.tv", "off")
+    await tick(hass, 1800)
+    hass.states.async_set("switch.tv", "on")
+    await hass.async_block_till_done()
+    state = hass.states.get("sensor.house_rules_energy_saved")
+    assert float(state.state) == pytest.approx(0.005, abs=0.0005)  # 10 W for half an hour
+    assert state.attributes["unit_of_measurement"] == "kWh"
+    assert hass.states.get("sensor.tv_state").attributes["energy_saved"] == pytest.approx(0.005, abs=0.0005)
+
+
+async def test_load_shedding_test_and_cancel(hass: HomeAssistant, calls):
+    hass.states.async_set("sensor.house_power", "1000")
+    hass.states.async_set("switch.water_heater", "on")
+    hass.states.async_set("climate.office", "heat")
+    hass.states.async_set("sensor.tempo", "blue")
+    manager = await start(hass, SHEDDING, calls)
+    rule = manager.rules["shed"]
+    await rule.async_test()
+    assert rule.attributes()["shed"] == ["switch.water_heater"]
+    assert rule.current_state() == "active"
+    await rule.async_cancel()
+    assert entities(calls["homeassistant.turn_on"]) == ["switch.water_heater"]
+    assert rule.current_state() == "armed"
