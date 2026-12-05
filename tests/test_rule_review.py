@@ -372,8 +372,16 @@ rules:
 """,
         calls,
     )
+    cut: list[str] = []
+
+    async def turn_off(call):
+        for entity in entities([call]):
+            cut.append(entity)
+            hass.states.async_set(entity, "off")
+
+    hass.services.async_register("switch", "turn_off", turn_off)
     for entity in ("switch.a", "switch.b"):
         hass.states.async_set(entity, "on")
     await tick(hass, 75)
-    assert sorted(entities(calls["switch.turn_off"])) == ["switch.a", "switch.b"]
+    assert sorted(cut) == ["switch.a", "switch.b"]
     assert list(manager.state["off"]["savings"]) in (["switch.a"], ["switch.b"])
