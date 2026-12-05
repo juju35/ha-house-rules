@@ -15,6 +15,9 @@
 - Statistics: each rule counts its actions, and `standby_cut` / `auto_off` (with `power_entity`) estimate the energy they saved — on the rule rows, in the rule sensors' `actions` / `energy_saved` attributes, in the Journal tab and in the new `sensor.house_rules_energy_saved` (kWh, for the Energy dashboard).
 - Notify Hub: with no notification target set, notifications go to `notify.notify_hub` when it is installed, carrying its `source`, `topic` and `priority`.
 
+### Fixes
+- Journal tab: the filter chips read **Alerts**, **Plugs**, **Lights** and **Appliances** (no more lower-case "alerts", and "Keep on" / "Appliance resume" for filters that cover several types).
+
 ## 1.10.1 - 2026-12-04
 
 - Turn a plug back on (`keep_on`): a plug given up on that stays on for a minute — turned on by hand, or back after a restart — leaves the `failed` state by itself. The repair names every plug still given up on (not only the last one) and goes with the last one. The rule no longer stays *failed* until **Cancel** while every plug is on; a plug that keeps cutting out still stays failed.

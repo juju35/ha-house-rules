@@ -45,7 +45,6 @@ export default {
   "keep_panel": "Manter o painel",
   "confirm_delete": "Eliminar a regra {name}?",
   "room": "Divisão",
-  "light": "Luz",
   "opening": "Abertura",
   "climate": "Ar condicionado",
   "presence": "Presença",

@@ -45,7 +45,6 @@ export default {
   "keep_panel": "Obdrži ploščo",
   "confirm_delete": "Izbrišem pravilo {name}?",
   "room": "Prostor",
-  "light": "Luč",
   "opening": "Odprtina",
   "climate": "Klimatska naprava",
   "presence": "Prisotnost",

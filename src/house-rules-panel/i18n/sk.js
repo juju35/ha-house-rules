@@ -45,7 +45,6 @@ export default {
   "keep_panel": "Ponechať panel",
   "confirm_delete": "Odstrániť pravidlo {name}?",
   "room": "Miestnosť",
-  "light": "Svetlo",
   "opening": "Otvor",
   "climate": "Klimatizácia",
   "presence": "Prítomnosť",

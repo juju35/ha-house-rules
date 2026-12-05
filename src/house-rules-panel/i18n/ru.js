@@ -45,7 +45,6 @@ export default {
   "keep_panel": "Оставить панель",
   "confirm_delete": "Удалить правило {name}?",
   "room": "Комната",
-  "light": "Свет",
   "opening": "Проём",
   "climate": "Кондиционер",
   "presence": "Присутствие",

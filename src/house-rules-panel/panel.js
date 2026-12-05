@@ -653,10 +653,10 @@ export class HouseRulesPanel extends HTMLElement {
     };
     const labels = {
       all: this.t('all'),
-      alerts: this.count('alerts', 2).replace(/^\d+\s*/, ''),
-      plugs: this.t('type.keep_on'),
-      lights: this.t('light'),
-      appliances: this.t('type.appliance_resume'),
+      alerts: this.t('alerts'),
+      plugs: this.t('plugs'),
+      lights: this.t('lights'),
+      appliances: this.t('appliances'),
       failures: this.t('failures'),
     };
     const chips = Object.keys(filters)

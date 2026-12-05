@@ -45,7 +45,6 @@ export default {
   "keep_panel": "Păstrează panoul",
   "confirm_delete": "Ștergi regula {name}?",
   "room": "Cameră",
-  "light": "Lumină",
   "opening": "Deschidere",
   "climate": "Aer condiționat",
   "presence": "Prezență",

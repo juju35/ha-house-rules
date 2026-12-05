@@ -45,7 +45,6 @@ export default {
   "keep_panel": "Behåll panelen",
   "confirm_delete": "Ta bort regeln {name}?",
   "room": "Rum",
-  "light": "Lampa",
   "opening": "Öppning",
   "climate": "Luftkonditionering",
   "presence": "Närvaro",

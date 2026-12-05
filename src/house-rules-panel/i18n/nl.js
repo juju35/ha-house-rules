@@ -45,7 +45,6 @@ export default {
   "keep_panel": "Paneel behouden",
   "confirm_delete": "Regel {name} verwijderen?",
   "room": "Ruimte",
-  "light": "Lamp",
   "opening": "Opening",
   "climate": "Airco",
   "presence": "Aanwezigheid",

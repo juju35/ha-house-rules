@@ -45,7 +45,6 @@ export default {
   "keep_panel": "Zadrži panel",
   "confirm_delete": "Obrisati pravilo {name}?",
   "room": "Prostorija",
-  "light": "Svetlo",
   "opening": "Otvor",
   "climate": "Klima",
   "presence": "Prisustvo",

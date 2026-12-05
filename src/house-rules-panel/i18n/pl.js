@@ -45,7 +45,6 @@ export default {
   "keep_panel": "Zachowaj panel",
   "confirm_delete": "Usunąć regułę {name}?",
   "room": "Pomieszczenie",
-  "light": "Światło",
   "opening": "Otwarcie",
   "climate": "Klimatyzator",
   "presence": "Obecność",

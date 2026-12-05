@@ -45,7 +45,6 @@ export default {
   "keep_panel": "Paturēt paneli",
   "confirm_delete": "Dzēst noteikumu {name}?",
   "room": "Telpa",
-  "light": "Gaisma",
   "opening": "Atvere",
   "climate": "Gaisa kondicionieris",
   "presence": "Klātbūtne",

@@ -45,7 +45,6 @@ export default {
   "keep_panel": "Задржи панел",
   "confirm_delete": "Обрисати правило {name}?",
   "room": "Просторија",
-  "light": "Светло",
   "opening": "Отвор",
   "climate": "Клима",
   "presence": "Присуство",

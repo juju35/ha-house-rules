@@ -45,7 +45,6 @@ export default {
   "keep_panel": "Behold panelet",
   "confirm_delete": "Slet reglen {name}?",
   "room": "Rum",
-  "light": "Lys",
   "opening": "Åbning",
   "climate": "Aircondition",
   "presence": "Tilstedeværelse",

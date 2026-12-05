@@ -45,7 +45,6 @@ export default {
   "keep_panel": "A panel megtartása",
   "confirm_delete": "Törlöd a(z) {name} szabályt?",
   "room": "Helyiség",
-  "light": "Lámpa",
   "opening": "Nyílászáró",
   "climate": "Légkondi",
   "presence": "Jelenlét",

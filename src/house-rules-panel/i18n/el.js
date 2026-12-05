@@ -45,7 +45,6 @@ export default {
   "keep_panel": "Διατήρηση πίνακα",
   "confirm_delete": "Διαγραφή του κανόνα {name};",
   "room": "Δωμάτιο",
-  "light": "Φως",
   "opening": "Άνοιγμα",
   "climate": "Κλιματιστικό",
   "presence": "Παρουσία",
