@@ -203,6 +203,30 @@ async def test_entering_dry_run_gives_back_what_the_rule_holds(hass: HomeAssista
     assert len(calls["homeassistant.turn_off"]) == 2  # the dry run cuts nothing
 
 
+async def test_dry_run_keeps_its_page_when_the_rule_is_edited(hass: HomeAssistant, calls):
+    """A rule edited while in dry run keeps what it would have done: no second "would shed" on the same red day."""
+    hass.states.async_set("sensor.house_power", "1000")
+    hass.states.async_set("switch.water_heater", "on")
+    hass.states.async_set("climate.office", "heat")
+    hass.states.async_set("sensor.tempo", "red")
+    dry = SHEDDING.replace("type: load_shedding", "type: load_shedding\n    dry_run: true")
+    manager = await start(hass, dry, calls)
+    await tick(hass, 6)
+    assert manager.rules["shed"]._shed() == ["switch.water_heater", "climate.office"]
+    shed_entries = [e for e in manager.journal if e["rule"] == "shed" and e["action"] == "shed"]
+    raw = dict(next(r for r in manager.raw["rules"] if r["id"] == "shed"))
+    raw["name"] = "Shedding (renamed)"
+    await manager.async_save_rule(raw)
+    await tick(hass, 6)
+    assert manager.rules["shed"].name == "Shedding (renamed)"
+    assert manager.rules["shed"]._shed() == ["switch.water_heater", "climate.office"]
+    assert [e for e in manager.journal if e["rule"] == "shed" and e["action"] == "shed"] == shed_entries
+    # Out of dry run then back in: a blank page again.
+    await _set_dry_run(manager, "shed", False)
+    await _set_dry_run(manager, "shed", True)
+    assert manager.rules["shed"]._shed() == []
+
+
 async def test_a_load_failing_to_come_back_is_retried_after_the_dry_run(hass: HomeAssistant, calls):
     """Into dry run, a load whose turn_on fails is not left blocked, and is given back once the dry run ends."""
     hass.states.async_set("sensor.house_power", "1000")
