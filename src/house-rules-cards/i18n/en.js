@@ -48,8 +48,15 @@ export default {
   "type.leak_guard": "Leak guard",
   "type.cover_schedule": "Cover routine",
   "type.button_press": "Button",
+  "type.standby_cut": "Standby cut",
+  "type.load_shedding": "Load shedding",
+  "type.doorbell": "Doorbell",
+  "type.cold_guard": "Cold guard",
+  "type.presence_sim": "Presence simulation",
+  "type.departure_check": "Departure check",
   "result.ok": "OK",
   "result.skipped": "Skipped",
   "result.active": "Active",
-  "result.failed": "Failed"
+  "result.failed": "Failed",
+  "result.dry": "Dry run"
 };

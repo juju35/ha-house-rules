@@ -41,6 +41,9 @@
       },
       "timers": {
         "name": "Pågående timers"
+      },
+      "energy_saved": {
+        "name": "Sparad energi"
       }
     },
     "button": {
@@ -58,6 +61,15 @@
     },
     "unknown_rule": {
       "message": "Okänd regel: {rule}."
+    },
+    "notify_ack": {
+      "message": "Kvittera"
+    },
+    "notify_snooze": {
+      "message": "Snooza 15 min"
+    },
+    "notify_fix": {
+      "message": "Åtgärda"
     }
   },
   "issues": {

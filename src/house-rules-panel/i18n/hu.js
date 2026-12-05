@@ -134,7 +134,20 @@ export default {
   "blocked.away": "szünetel (senki sincs otthon)",
   "blocked.alarm": "szünetel (riasztó élesítve)",
   "blocked.nap": "szüneteltetve (délutáni alvás)",
+  "blocked.calendar": "szüneteltetve (naptár)",
   "button_entity": "Gomb (event entitás)",
   "button_presses": "Küldött gombnyomások – kattintson a hozzáadáshoz",
-  "button_none": "Nincs event entitás: írja be a button: vagy event: kulcsot a YAML-be"
+  "button_none": "Nincs event entitás: írja be a button: vagy event: kulcsot a YAML-be",
+  "dry_run": "Próbafutás",
+  "stat_actions": "{n} művelet",
+  "stat_kwh": "{kwh} kWh megtakarítva",
+  "actions_total": "Összes művelet",
+  "energy_saved": "Megtakarított energia (becslés)",
+  "notify_actions": "Gombok az értesítésekben",
+  "notify_actions_help": "Nyugtázás, Szundi 15 percre, Javítás — Companion alkalmazás",
+  "calendar": "Naptárak",
+  "calendar_help": "A naptár feltétel: ezen naptárak egy eseménye zajlik",
+  "calendar_now": "Most: {event}",
+  "calendar_match": "Figyelembe vett események",
+  "calendar_match_help": "Csak az egyező című események (reguláris kifejezés); üresen mind"
 };

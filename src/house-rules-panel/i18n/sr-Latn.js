@@ -134,7 +134,20 @@ export default {
   "blocked.away": "pauzirano (niko nije kod kuće)",
   "blocked.alarm": "pauzirano (alarm aktivan)",
   "blocked.nap": "pauzirano (dremka)",
+  "blocked.calendar": "pauzirano (kalendar)",
   "button_entity": "Taster (event entitet)",
   "button_presses": "Pritisci koje šalje — kliknite da dodate",
-  "button_none": "Nema event entiteta: upišite button: ili event: u YAML"
+  "button_none": "Nema event entiteta: upišite button: ili event: u YAML",
+  "dry_run": "Proba",
+  "stat_actions": "{n} radnji",
+  "stat_kwh": "{kwh} kWh ušteđeno",
+  "actions_total": "Ukupno radnji",
+  "energy_saved": "Ušteđena energija (procena)",
+  "notify_actions": "Dugmad u obaveštenjima",
+  "notify_actions_help": "Potvrdi, Odloži 15 min, Popravi — aplikacija Companion",
+  "calendar": "Kalendari",
+  "calendar_help": "Uslov kalendara: traje događaj iz ovih kalendara",
+  "calendar_now": "Sada: {event}",
+  "calendar_match": "Događaji koji se računaju",
+  "calendar_match_help": "Samo događaji čiji naslov odgovara (regularni izraz); svi ako je prazno"
 };

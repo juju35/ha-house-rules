@@ -41,6 +41,9 @@
       },
       "timers": {
         "name": "Запущені таймери"
+      },
+      "energy_saved": {
+        "name": "Заощаджена енергія"
       }
     },
     "button": {
@@ -58,6 +61,15 @@
     },
     "unknown_rule": {
       "message": "Невідоме правило: {rule}."
+    },
+    "notify_ack": {
+      "message": "Підтвердити"
+    },
+    "notify_snooze": {
+      "message": "Відкласти на 15 хв"
+    },
+    "notify_fix": {
+      "message": "Виправити"
     }
   },
   "issues": {

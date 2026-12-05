@@ -134,7 +134,20 @@ export default {
   "blocked.away": "in pausa (nessuno in casa)",
   "blocked.alarm": "in pausa (allarme inserito)",
   "blocked.nap": "in pausa (riposino)",
+  "blocked.calendar": "in pausa (calendario)",
   "button_entity": "Pulsante (entità event)",
   "button_presses": "Pressioni inviate: fai clic per aggiungere",
-  "button_none": "Nessuna entità event: scrivi button: o event: nello YAML"
+  "button_none": "Nessuna entità event: scrivi button: o event: nello YAML",
+  "dry_run": "Prova a vuoto",
+  "stat_actions": "{n} azioni",
+  "stat_kwh": "{kwh} kWh risparmiati",
+  "actions_total": "Azioni in totale",
+  "energy_saved": "Energia risparmiata (stima)",
+  "notify_actions": "Pulsanti nelle notifiche",
+  "notify_actions_help": "Conferma, Posticipa 15 min, Risolvi — app Companion",
+  "calendar": "Calendari",
+  "calendar_help": "La condizione calendario: è in corso un evento di questi calendari",
+  "calendar_now": "Ora: {event}",
+  "calendar_match": "Eventi considerati",
+  "calendar_match_help": "Solo gli eventi il cui titolo corrisponde (espressione regolare); tutti se vuoto"
 };

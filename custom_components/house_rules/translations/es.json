@@ -41,6 +41,9 @@
       },
       "timers": {
         "name": "Temporizadores en marcha"
+      },
+      "energy_saved": {
+        "name": "Energía ahorrada"
       }
     },
     "button": {
@@ -58,6 +61,15 @@
     },
     "unknown_rule": {
       "message": "Regla desconocida: {rule}."
+    },
+    "notify_ack": {
+      "message": "Confirmar"
+    },
+    "notify_snooze": {
+      "message": "Posponer 15 min"
+    },
+    "notify_fix": {
+      "message": "Arreglar"
     }
   },
   "issues": {

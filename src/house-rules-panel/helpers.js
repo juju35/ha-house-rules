@@ -4,19 +4,25 @@ export const hrpEsc = (text) => hrs().esc(text);
 export const HRP_TYPES = [
   'keep_on',
   'auto_off',
+  'standby_cut',
+  'load_shedding',
   'sensor_flash',
   'sensor_chime',
+  'doorbell',
   'appliance_resume',
   'cycle_done',
+  'cold_guard',
   'vacuum_follow',
   'vacuum_guard',
   'presence_light',
+  'presence_sim',
   'lock_guard',
+  'departure_check',
   'leak_guard',
   'cover_schedule',
   'button_press',
 ];
-export const HRP_RESULT_TONE = { ok: 'green', skipped: 'grey', active: 'red', failed: 'red' };
+export const HRP_RESULT_TONE = { ok: 'green', skipped: 'grey', active: 'red', failed: 'red', dry: 'blue' };
 // Templates of a new rule, one per type (YAML, edited before saving).
 export const HRP_TEMPLATES = {
   keep_on: 'id: my_plug\ntype: keep_on\nentity_id: switch.my_plug\ndelay: "00:00:10"\nmax_attempts: 3\n',
@@ -38,6 +44,18 @@ export const HRP_TEMPLATES = {
     'id: kitchen_leak\ntype: leak_guard\nsensors: [binary_sensor.sink_leak]\ncut: [switch.dishwasher]\nlights: [light.hall]\n',
   cover_schedule:
     'id: living_covers\ntype: cover_schedule\nroom: Living room\nclose:\n  sunset: "00:15:00"\n  not_before: "19:00"\nopen:\n  sunrise: "00:10:00"\n  not_before: "07:00"\n  not_before_weekend: "09:00"\nhot_above: 24\noutdoor_temperature: sensor.outdoor_temperature\n',
+  standby_cut:
+    'id: tv_standby\ntype: standby_cut\nplugs:\n  - entity_id: switch.tv_plug\n    power: sensor.tv_plug_power\nbelow: 10\nfor: "00:20:00"\nturn_on_at: "07:00"\n',
+  load_shedding:
+    'id: load_shedding\ntype: load_shedding\npower_entity: sensor.house_power\nmax_power: 6000\nloads: [switch.water_heater, climate.office]\n',
+  doorbell:
+    'id: doorbell\ntype: doorbell\ntrigger:\n  entity_id: event.doorbell\npause: [media_player.living_room]\nlights: [light.hall]\ncamera: camera.front_door\nmessage: Someone at the door\n',
+  cold_guard:
+    'id: freezer\ntype: cold_guard\ntemperature: sensor.freezer_temperature\nabove: -12\nfor: "00:15:00"\ndoor: binary_sensor.freezer_door\ndoor_for: "00:02:00"\n',
+  presence_sim:
+    'id: away_lights\ntype: presence_sim\nlights: [light.living_room, light.kitchen]\nwindows:\n  - {start: "18:00", end: "23:30"}\n',
+  departure_check:
+    'id: leaving_home\ntype: departure_check\nwatch: [switch.iron, binary_sensor.kitchen_window, lock.front_door]\ndelay: "00:02:00"\n',
   button_press:
     'id: living_button\ntype: button_press\nbutton: event.living_button\npresses:\n  single_push:\n    toggle: light.living_room\n  long_push:\n    ack: true\n',
 };

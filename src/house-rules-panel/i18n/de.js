@@ -134,7 +134,20 @@ export default {
   "blocked.away": "pausiert (niemand zu Hause)",
   "blocked.alarm": "pausiert (Alarm scharf)",
   "blocked.nap": "pausiert (Mittagsschlaf)",
+  "blocked.calendar": "pausiert (Kalender)",
   "button_entity": "Taster (Event-Entität)",
   "button_presses": "Gesendete Tastendrücke – zum Hinzufügen klicken",
-  "button_none": "Keine Event-Entität: button: oder event: im YAML angeben"
+  "button_none": "Keine Event-Entität: button: oder event: im YAML angeben",
+  "dry_run": "Probelauf",
+  "stat_actions": "{n} Aktionen",
+  "stat_kwh": "{kwh} kWh gespart",
+  "actions_total": "Aktionen gesamt",
+  "energy_saved": "Eingesparte Energie (Schätzung)",
+  "notify_actions": "Schaltflächen in Benachrichtigungen",
+  "notify_actions_help": "Bestätigen, 15 Min. schlummern, Beheben — Companion-App",
+  "calendar": "Kalender",
+  "calendar_help": "Die Kalenderbedingung: ein Termin dieser Kalender läuft",
+  "calendar_now": "Jetzt: {event}",
+  "calendar_match": "Berücksichtigte Termine",
+  "calendar_match_help": "Nur Termine, deren Titel passt (regulärer Ausdruck); alle, wenn leer"
 };

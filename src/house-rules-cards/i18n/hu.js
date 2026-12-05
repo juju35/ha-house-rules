@@ -48,8 +48,15 @@ export default {
   "type.leak_guard": "Vízszivárgás",
   "type.cover_schedule": "Redőnyrutin",
   "type.button_press": "Gomb",
+  "type.standby_cut": "Készenlét lekapcsolása",
+  "type.load_shedding": "Terheléscsökkentés",
+  "type.doorbell": "Csengő",
+  "type.cold_guard": "Hűtésfelügyelet",
+  "type.presence_sim": "Jelenlét-szimuláció",
+  "type.departure_check": "Távozási ellenőrzés",
   "result.ok": "OK",
   "result.skipped": "Kihagyva",
   "result.active": "Folyamatban",
-  "result.failed": "Sikertelen"
+  "result.failed": "Sikertelen",
+  "result.dry": "Próbafutás"
 };

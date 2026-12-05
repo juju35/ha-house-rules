@@ -134,7 +134,20 @@ export default {
   "blocked.away": "pausad (ingen hemma)",
   "blocked.alarm": "pausad (larm aktiverat)",
   "blocked.nap": "pausad (tupplur)",
+  "blocked.calendar": "pausad (kalender)",
   "button_entity": "Knapp (event-entitet)",
   "button_presses": "Tryck den skickar – klicka för att lägga till",
-  "button_none": "Ingen event-entitet: skriv button: eller event: i YAML"
+  "button_none": "Ingen event-entitet: skriv button: eller event: i YAML",
+  "dry_run": "Torrkörning",
+  "stat_actions": "{n} åtgärder",
+  "stat_kwh": "{kwh} kWh sparat",
+  "actions_total": "Åtgärder totalt",
+  "energy_saved": "Sparad energi (uppskattning)",
+  "notify_actions": "Knappar i aviseringar",
+  "notify_actions_help": "Kvittera, Snooza 15 min, Åtgärda — Companion-appen",
+  "calendar": "Kalendrar",
+  "calendar_help": "Kalendervillkoret: en händelse i dessa kalendrar pågår",
+  "calendar_now": "Nu: {event}",
+  "calendar_match": "Händelser som räknas",
+  "calendar_match_help": "Bara händelser vars titel matchar (reguljärt uttryck); alla om tomt"
 };

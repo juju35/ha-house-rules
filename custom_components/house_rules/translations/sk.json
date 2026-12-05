@@ -41,6 +41,9 @@
       },
       "timers": {
         "name": "Bežiace časovače"
+      },
+      "energy_saved": {
+        "name": "Ušetrená energia"
       }
     },
     "button": {
@@ -58,6 +61,15 @@
     },
     "unknown_rule": {
       "message": "Neznáme pravidlo: {rule}."
+    },
+    "notify_ack": {
+      "message": "Potvrdiť"
+    },
+    "notify_snooze": {
+      "message": "Odložiť o 15 min"
+    },
+    "notify_fix": {
+      "message": "Opraviť"
     }
   },
   "issues": {

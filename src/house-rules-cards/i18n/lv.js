@@ -48,8 +48,15 @@ export default {
   "type.leak_guard": "Ūdens noplūde",
   "type.cover_schedule": "Žalūziju rutīna",
   "type.button_press": "Poga",
+  "type.standby_cut": "Gaidstāves atslēgšana",
+  "type.load_shedding": "Slodzes samazināšana",
+  "type.doorbell": "Durvju zvans",
+  "type.cold_guard": "Aukstuma uzraudzība",
+  "type.presence_sim": "Klātbūtnes simulācija",
+  "type.departure_check": "Pārbaude, izejot",
   "result.ok": "OK",
   "result.skipped": "Izlaists",
   "result.active": "Notiek",
-  "result.failed": "Neizdevās"
+  "result.failed": "Neizdevās",
+  "result.dry": "Izmēģinājums"
 };

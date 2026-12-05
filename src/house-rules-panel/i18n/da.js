@@ -134,7 +134,20 @@ export default {
   "blocked.away": "på pause (ingen hjemme)",
   "blocked.alarm": "på pause (alarm tilkoblet)",
   "blocked.nap": "sat på pause (lur)",
+  "blocked.calendar": "sat på pause (kalender)",
   "button_entity": "Knap (event-entitet)",
   "button_presses": "Tryk den sender — klik for at tilføje",
-  "button_none": "Ingen event-entitet: skriv button: eller event: i YAML"
+  "button_none": "Ingen event-entitet: skriv button: eller event: i YAML",
+  "dry_run": "Prøvekørsel",
+  "stat_actions": "{n} handlinger",
+  "stat_kwh": "{kwh} kWh sparet",
+  "actions_total": "Handlinger i alt",
+  "energy_saved": "Sparet energi (skøn)",
+  "notify_actions": "Knapper i notifikationer",
+  "notify_actions_help": "Kvittér, Udsæt 15 min, Ret det — Companion-appen",
+  "calendar": "Kalendere",
+  "calendar_help": "Kalenderbetingelsen: en begivenhed i disse kalendere er i gang",
+  "calendar_now": "Nu: {event}",
+  "calendar_match": "Begivenheder der tæller",
+  "calendar_match_help": "Kun begivenheder hvis titel matcher (regulært udtryk); alle hvis tom"
 };

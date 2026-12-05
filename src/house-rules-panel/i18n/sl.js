@@ -134,7 +134,20 @@ export default {
   "blocked.away": "ustavljeno (nikogar ni doma)",
   "blocked.alarm": "ustavljeno (alarm vklopljen)",
   "blocked.nap": "ustavljeno (dremež)",
+  "blocked.calendar": "zaustavljeno (koledar)",
   "button_entity": "Gumb (entiteta event)",
   "button_presses": "Pritiski, ki jih pošilja — kliknite za dodajanje",
-  "button_none": "Ni entitete event: v YAML vpišite button: ali event:"
+  "button_none": "Ni entitete event: v YAML vpišite button: ali event:",
+  "dry_run": "Preizkus",
+  "stat_actions": "{n} dejanj",
+  "stat_kwh": "{kwh} kWh prihranjeno",
+  "actions_total": "Skupaj dejanj",
+  "energy_saved": "Prihranjena energija (ocena)",
+  "notify_actions": "Gumbi v obvestilih",
+  "notify_actions_help": "Potrdi, Odloži za 15 min, Popravi — aplikacija Companion",
+  "calendar": "Koledarji",
+  "calendar_help": "Pogoj koledarja: poteka dogodek iz teh koledarjev",
+  "calendar_now": "Zdaj: {event}",
+  "calendar_match": "Upoštevani dogodki",
+  "calendar_match_help": "Le dogodki z ustreznim naslovom (regularni izraz); vsi, če je prazno"
 };

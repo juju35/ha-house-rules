@@ -134,7 +134,20 @@ export default {
   "blocked.away": "призупинено (нікого вдома)",
   "blocked.alarm": "призупинено (сигналізацію ввімкнено)",
   "blocked.nap": "призупинено (денний сон)",
+  "blocked.calendar": "на паузі (календар)",
   "button_entity": "Кнопка (сутність event)",
   "button_presses": "Натискання, які вона надсилає — клацніть, щоб додати",
-  "button_none": "Немає сутності event: вкажіть button: або event: у YAML"
+  "button_none": "Немає сутності event: вкажіть button: або event: у YAML",
+  "dry_run": "Пробний запуск",
+  "stat_actions": "{n} дій",
+  "stat_kwh": "{kwh} кВт·год заощаджено",
+  "actions_total": "Усього дій",
+  "energy_saved": "Заощаджена енергія (оцінка)",
+  "notify_actions": "Кнопки в сповіщеннях",
+  "notify_actions_help": "Підтвердити, Відкласти на 15 хв, Виправити — застосунок Companion",
+  "calendar": "Календарі",
+  "calendar_help": "Умова календаря: триває подія з цих календарів",
+  "calendar_now": "Зараз: {event}",
+  "calendar_match": "Враховані події",
+  "calendar_match_help": "Лише події з відповідною назвою (регулярний вираз); усі, якщо порожньо"
 };

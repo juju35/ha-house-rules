@@ -172,21 +172,8 @@ class SensorFlash(Rule):
     async def _escalate(self, index: int, _now: datetime) -> None:
         if not self.alerting:
             return
-        step = self.cfg["escalation"][index]
         self.level = index + 2
-        muted = self.muted()
-        if step.get("chime") and not muted:
-            await play(self, step["chime"], step.get("media"), None)
-        if step.get("notify"):
-            await self.notify(
-                None,
-                step.get("message") or self.cfg.get("message") or self.detail,
-                step["notify"] == "critical",
-                entity=self.detail,
-                level=self.level,
-            )
-        self.log("escalation", f"{self.detail} · level {self.level}", "active")
-        self.manager.update()
+        await escalate(self, self.cfg["escalation"][index], self.level, entity=self.detail)
 
     async def _end(self, why: str) -> None:
         for unsub in self._pending:
@@ -300,6 +287,22 @@ async def play(
 
         rule.later(duration, restore)
     return ok
+
+
+async def escalate(rule: Rule, step: dict[str, Any], level: int, **variables: Any) -> None:
+    """One step of an escalation: its sound (not in the quiet hours), its notification, a journal entry."""
+    if step.get("chime") and not rule.muted():
+        await play(rule, step["chime"], step.get("media"), None)
+    if step.get("notify"):
+        await rule.notify(
+            None,
+            step.get("message") or rule.cfg.get("message") or rule.detail,
+            step["notify"] == "critical",
+            level=level,
+            **variables,
+        )
+    rule.log("escalation", f"{rule.detail} · level {level}", "active")
+    rule.manager.update()
 
 
 class SensorChime(Rule):

@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import copy
 import logging
 from collections.abc import Callable, Iterable
+from contextvars import ContextVar
 from datetime import datetime, timedelta
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, State, callback
@@ -17,12 +20,13 @@ from homeassistant.helpers.entity_registry import async_get as async_get_er
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
+    async_track_time_change,
     async_track_time_interval,
 )
 from homeassistant.helpers.template import Template
 from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN, ST_ARMED, ST_DISABLED, ST_SNOOZED
+from ..const import DOMAIN, RESULT_DRY, SAVING_CAP, ST_ARMED, ST_DISABLED, ST_SNOOZED
 
 if TYPE_CHECKING:
     from ..manager import HouseRules
@@ -30,6 +34,15 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 UNAVAILABLE = ("unavailable", "unknown")
+
+# The rule in dry run whose code runs now: the manager logs its service calls instead of making them. Set by the
+# rule's listeners, timers and entry points (see Rule._scope); copied into the tasks they start.
+DRY_RUN: ContextVar[Rule | None] = ContextVar("house_rules_dry_run", default=None)
+
+# Journal entries that are not something the rule did (not counted in its statistics).
+NOT_COUNTED = ("test", "skipped", "would_call", "recovered", "cleared", "dry")
+# The rule's own entry points, run in its dry-run scope.
+ENTRY_POINTS = ("async_start", "async_test", "async_cancel", "async_acknowledge", "async_fix")
 
 
 class Rule:
@@ -51,6 +64,10 @@ class Rule:
         self.last_run: float | None = None
         self.detail = ""
         self._conditions: Callable[[Any], bool] | None = None
+        self.dry_run: bool = bool(cfg.get("dry_run"))
+        if self.dry_run:
+            for name in ENTRY_POINTS:
+                setattr(self, name, self._scope(getattr(self, name)))
 
     # ---------- persistent per-rule state ----------
     @property
@@ -104,19 +121,64 @@ class Rule:
         """Quiet hours (when respected): no light, no sound — notifications only."""
         return self.manager.muted(self.respect)
 
+    # ---------- dry run ----------
+    def _scope(self, action: Callable[..., Any]) -> Callable[..., Any]:
+        """`action` run as this rule in dry run (no-op when the rule is not): keeps it a callback or a coroutine."""
+        if not self.dry_run:
+            return action
+        target = action
+        while isinstance(target, partial):
+            target = target.func
+        if asyncio.iscoroutinefunction(target):
+
+            async def run(*args: Any, **kwargs: Any) -> Any:
+                token = DRY_RUN.set(self)
+                try:
+                    return await action(*args, **kwargs)
+                finally:
+                    DRY_RUN.reset(token)
+
+            return run
+
+        @callback
+        def run_callback(*args: Any, **kwargs: Any) -> Any:
+            token = DRY_RUN.set(self)
+            try:
+                return action(*args, **kwargs)
+            finally:
+                DRY_RUN.reset(token)
+
+        return run_callback
+
+    def would(self, what: str, detail: str = "") -> None:
+        """Dry run: what the rule would have done, in the journal."""
+        self.log("would_call", f"{what} · {detail}" if detail else what, RESULT_DRY)
+
     # ---------- helpers ----------
     def track(self, entities: Iterable[str], action: Callable[[Event], Any]) -> None:
         entities = [e for e in entities if e]
         if entities:
-            self._unsubs.append(async_track_state_change_event(self.hass, entities, action))
+            self._unsubs.append(async_track_state_change_event(self.hass, entities, self._scope(action)))
 
     def every(self, seconds: float, action: Callable[[datetime], Any]) -> None:
-        self._unsubs.append(async_track_time_interval(self.hass, action, timedelta(seconds=seconds)))
+        self._unsubs.append(async_track_time_interval(self.hass, self._scope(action), timedelta(seconds=seconds)))
 
     def later(self, seconds: float, action: Callable[[datetime], Any]) -> CALLBACK_TYPE:
-        unsub = async_call_later(self.hass, seconds, action)
+        unsub = async_call_later(self.hass, seconds, self._scope(action))
         self._unsubs.append(unsub)
         return unsub
+
+    def at(self, when: Any, action: Callable[[datetime], Any]) -> None:
+        """Every day at `when` (a time of day)."""
+        self._unsubs.append(
+            async_track_time_change(
+                self.hass, self._scope(action), hour=when.hour, minute=when.minute, second=when.second
+            )
+        )
+
+    def listen(self, event_type: str, action: Callable[[Event], Any]) -> None:
+        """An event of the bus."""
+        self._unsubs.append(self.hass.bus.async_listen(event_type, self._scope(action)))
 
     def cancel_later(self, unsub: CALLBACK_TYPE | None) -> None:
         if unsub is None:
@@ -152,24 +214,72 @@ class Rule:
         return list(dict.fromkeys(out))
 
     def log(self, action: str, detail: str = "", result: str = "ok") -> None:
+        """A journal entry. In dry run, what went "ok" is what would have been done."""
+        if self.dry_run and result == "ok" and action != "test":
+            result = RESULT_DRY
         self.last_run = dt_util.utcnow().timestamp()
+        if action not in NOT_COUNTED and result in ("ok", "active"):
+            stats = self.stats()
+            stats["count"] += 1
+            stats["last"] = self.last_run
         self.manager.log(self, action, detail, result)
+
+    # ---------- statistics ----------
+    def stats(self) -> dict[str, Any]:
+        """How many times the rule acted, and the energy it kept from being used (kWh, an estimate), since `since`."""
+        stats = self.data.setdefault("stats", {})
+        stats.setdefault("count", 0)
+        stats.setdefault("kwh", 0.0)
+        stats.setdefault("since", dt_util.utcnow().timestamp())
+        return stats
+
+    def saving_start(self, entity: str, watts: float | None) -> None:
+        """`entity` was cut while drawing `watts`: the energy it does not use from now on counts as saved."""
+        if watts is None or watts <= 0 or self.dry_run:
+            return
+        self.data.setdefault("savings", {})[entity] = {"ts": dt_util.utcnow().timestamp(), "watts": watts}
+
+    def saving_end(self, entity: str, now: float | None = None) -> None:
+        """`entity` is back on (or the cut lasted SAVING_CAP): what it did not use goes to the statistics."""
+        cut = self.data.get("savings", {}).pop(entity, None)
+        if not cut:
+            return
+        now = now or dt_util.utcnow().timestamp()
+        hours = max(0.0, min(now - cut["ts"], SAVING_CAP)) / 3600
+        kwh = cut["watts"] * hours / 1000
+        self.stats()["kwh"] = round(self.stats()["kwh"] + kwh, 4)
+        self.manager.add_saving(kwh)
+
+    def savings_tick(self) -> None:
+        """Close the cuts that reached SAVING_CAP, and those whose entity is back on."""
+        now = dt_util.utcnow().timestamp()
+        for entity, cut in list(self.data.get("savings", {}).items()):
+            if now - cut["ts"] >= SAVING_CAP or self.value(entity) == "on":
+                self.saving_end(entity, now)
 
     def friendly(self, entity: str | None) -> str:
         st = self.state(entity)
         return (st.attributes.get("friendly_name") if st else None) or (entity or "")
 
-    async def notify(self, title: str | None, message: str, critical: bool = False, **variables: Any) -> bool:
-        """Notify with the rule's target, picture, icon and link; `message` may be a template (`variables`)."""
+    # Buttons of the rule's notifications (Companion app), when the settings' and the rule's notify_actions allow.
+    notify_buttons: tuple[str, ...] = ()
+
+    async def notify(
+        self, title: str | None, message: str, critical: bool = False, *, image: str | None = None, **variables: Any
+    ) -> bool:
+        """Notify with the rule's target, picture (or `image`), icon and link; `message` may be a template."""
         message = self.render(message, variables)
         quiet = self.cfg.get("quiet_notify") if self.manager.quiet() else None
+        buttons = self.notify_buttons if self.cfg.get("notify_actions", True) else ()
         return await self.manager.notify(
             quiet or self.cfg.get("notify"),
             title or self.name,
             message,
             critical,
             tag=f"{DOMAIN}_{self.id}",
-            options=self.cfg,
+            options={**self.cfg, "image": image} if image and not self.cfg.get("image") else self.cfg,
+            rule=self,
+            buttons=buttons,
         )
 
     def render(self, text: str, variables: dict[str, Any]) -> str:
@@ -236,6 +346,8 @@ class Rule:
             "blocked": self.manager.blocked_by(self.respect),
             "snoozed_until": self.snoozed_until,
             "last_run": self.last_run or self.data.get("last_run"),
+            "dry_run": self.dry_run,
+            "stats": dict(self.stats()),
             "attributes": self.attributes(),
         }
 
@@ -249,6 +361,10 @@ class Rule:
 
     async def async_acknowledge(self) -> None:
         await self.async_cancel()
+
+    async def async_fix(self) -> None:
+        """The "fix" button of a notification: put things right (departure_check turns off what was left on)."""
+        await self.async_acknowledge()
 
 
 @callback

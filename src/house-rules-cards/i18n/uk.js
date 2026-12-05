@@ -48,8 +48,15 @@ export default {
   "type.leak_guard": "Протікання води",
   "type.cover_schedule": "Розклад штор",
   "type.button_press": "Кнопка",
+  "type.standby_cut": "Вимкнення режиму очікування",
+  "type.load_shedding": "Скидання навантаження",
+  "type.doorbell": "Дверний дзвінок",
+  "type.cold_guard": "Контроль холоду",
+  "type.presence_sim": "Імітація присутності",
+  "type.departure_check": "Перевірка при виході",
   "result.ok": "OK",
   "result.skipped": "Пропущено",
   "result.active": "Виконується",
-  "result.failed": "Збій"
+  "result.failed": "Збій",
+  "result.dry": "Пробний запуск"
 };

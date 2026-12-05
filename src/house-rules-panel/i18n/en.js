@@ -134,7 +134,20 @@ export default {
   "blocked.away": "paused (nobody home)",
   "blocked.alarm": "paused (alarm armed)",
   "blocked.nap": "paused (nap)",
+  "blocked.calendar": "paused (calendar)",
   "button_entity": "Button (event entity)",
   "button_presses": "Presses it sends — click to add",
-  "button_none": "No event entity: write button: or event: in the YAML"
+  "button_none": "No event entity: write button: or event: in the YAML",
+  "dry_run": "Dry run",
+  "stat_actions": "{n} actions",
+  "stat_kwh": "{kwh} kWh saved",
+  "actions_total": "Actions in all",
+  "energy_saved": "Energy saved (estimate)",
+  "notify_actions": "Buttons on notifications",
+  "notify_actions_help": "Acknowledge, Snooze 15 min, Fix it — Companion app",
+  "calendar": "Calendars",
+  "calendar_help": "The calendar condition: an event of these calendars is running",
+  "calendar_now": "Now: {event}",
+  "calendar_match": "Calendar events that count",
+  "calendar_match_help": "Only the events whose title matches (regular expression); all when empty"
 };

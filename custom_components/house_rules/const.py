@@ -31,18 +31,30 @@ LOCK_GUARD: Final = "lock_guard"
 LEAK_GUARD: Final = "leak_guard"
 COVER_SCHEDULE: Final = "cover_schedule"
 BUTTON_PRESS: Final = "button_press"
+STANDBY_CUT: Final = "standby_cut"
+LOAD_SHEDDING: Final = "load_shedding"
+DOORBELL: Final = "doorbell"
+COLD_GUARD: Final = "cold_guard"
+PRESENCE_SIM: Final = "presence_sim"
+DEPARTURE_CHECK: Final = "departure_check"
 
 RULE_TYPES: Final = (
     KEEP_ON,
     AUTO_OFF,
+    STANDBY_CUT,
+    LOAD_SHEDDING,
     SENSOR_FLASH,
     SENSOR_CHIME,
+    DOORBELL,
     APPLIANCE_RESUME,
     CYCLE_DONE,
+    COLD_GUARD,
     VACUUM_FOLLOW,
     VACUUM_GUARD,
     PRESENCE_LIGHT,
+    PRESENCE_SIM,
     LOCK_GUARD,
+    DEPARTURE_CHECK,
     LEAK_GUARD,
     COVER_SCHEDULE,
     BUTTON_PRESS,
@@ -56,7 +68,9 @@ COND_VACATION: Final = "vacation"
 WEEKDAYS: Final = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 # A nap in a room of the house (rooms[].naps).
 COND_NAP: Final = "nap"
-CONDITIONS: Final = (COND_QUIET, COND_AWAY, COND_ALARM, COND_VACATION, COND_NAP)
+# An event of the settings' calendar(s) is running (a bank holiday, the holidays...).
+COND_CALENDAR: Final = "calendar"
+CONDITIONS: Final = (COND_QUIET, COND_AWAY, COND_ALARM, COND_VACATION, COND_NAP, COND_CALENDAR)
 
 # Rule states, shown by the rule sensor and the panel.
 ST_DISABLED: Final = "disabled"
@@ -91,4 +105,20 @@ DEFAULT_SETTINGS: Final = {
     "notify": None,
     "alarm": None,
     "repairs": True,
+    "notify_actions": True,
+    "calendar": None,
+    "calendar_match": None,
 }
+
+# Journal result of a rule in dry run: what it would have done, not done.
+RESULT_DRY: Final = "dry"
+
+# Buttons of an actionable notification (Companion app): `house_rules:<action>:<rule id>`.
+NOTIFY_ACTION_PREFIX: Final = f"{DOMAIN}:"
+NOTIFY_ACTIONS: Final = ("ack", "snooze", "fix")
+NOTIFY_SNOOZE: Final = 15 * 60
+# Notify Hub (ha-notify-hub): its notify action, used when no target is set, and the keys it reads in `data`.
+NOTIFY_HUB: Final = "notify_hub"
+
+# An estimate of the energy a rule kept from being used, counted at most this long per cut (seconds).
+SAVING_CAP: Final = 24 * 3600

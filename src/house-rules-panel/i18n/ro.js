@@ -134,7 +134,20 @@ export default {
   "blocked.away": "în pauză (nimeni acasă)",
   "blocked.alarm": "în pauză (alarmă armată)",
   "blocked.nap": "în pauză (somn de prânz)",
+  "blocked.calendar": "în pauză (calendar)",
   "button_entity": "Buton (entitate event)",
   "button_presses": "Apăsări trimise — clic pentru a adăuga",
-  "button_none": "Nicio entitate event: scrieți button: sau event: în YAML"
+  "button_none": "Nicio entitate event: scrieți button: sau event: în YAML",
+  "dry_run": "Probă",
+  "stat_actions": "{n} acțiuni",
+  "stat_kwh": "{kwh} kWh economisiți",
+  "actions_total": "Acțiuni în total",
+  "energy_saved": "Energie economisită (estimare)",
+  "notify_actions": "Butoane în notificări",
+  "notify_actions_help": "Confirmă, Amână 15 min, Rezolvă — aplicația Companion",
+  "calendar": "Calendare",
+  "calendar_help": "Condiția calendar: un eveniment din aceste calendare este în desfășurare",
+  "calendar_now": "Acum: {event}",
+  "calendar_match": "Evenimente luate în calcul",
+  "calendar_match_help": "Doar evenimentele al căror titlu se potrivește (expresie regulată); toate dacă e gol"
 };

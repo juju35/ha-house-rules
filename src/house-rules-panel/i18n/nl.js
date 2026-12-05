@@ -134,7 +134,20 @@ export default {
   "blocked.away": "gepauzeerd (niemand thuis)",
   "blocked.alarm": "gepauzeerd (alarm ingeschakeld)",
   "blocked.nap": "gepauzeerd (dutje)",
+  "blocked.calendar": "gepauzeerd (agenda)",
   "button_entity": "Knop (event-entiteit)",
   "button_presses": "Drukken die hij stuurt — klik om toe te voegen",
-  "button_none": "Geen event-entiteit: schrijf button: of event: in de YAML"
+  "button_none": "Geen event-entiteit: schrijf button: of event: in de YAML",
+  "dry_run": "Proefdraaien",
+  "stat_actions": "{n} acties",
+  "stat_kwh": "{kwh} kWh bespaard",
+  "actions_total": "Acties in totaal",
+  "energy_saved": "Bespaarde energie (schatting)",
+  "notify_actions": "Knoppen in meldingen",
+  "notify_actions_help": "Bevestigen, 15 min sluimeren, Oplossen — Companion-app",
+  "calendar": "Agenda's",
+  "calendar_help": "De agendavoorwaarde: er loopt een afspraak in deze agenda's",
+  "calendar_now": "Nu: {event}",
+  "calendar_match": "Afspraken die meetellen",
+  "calendar_match_help": "Alleen afspraken waarvan de titel overeenkomt (reguliere expressie); alle als leeg"
 };

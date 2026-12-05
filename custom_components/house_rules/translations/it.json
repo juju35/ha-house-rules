@@ -41,6 +41,9 @@
       },
       "timers": {
         "name": "Timer in corso"
+      },
+      "energy_saved": {
+        "name": "Energia risparmiata"
       }
     },
     "button": {
@@ -58,6 +61,15 @@
     },
     "unknown_rule": {
       "message": "Regola sconosciuta: {rule}."
+    },
+    "notify_ack": {
+      "message": "Conferma"
+    },
+    "notify_snooze": {
+      "message": "Posticipa 15 min"
+    },
+    "notify_fix": {
+      "message": "Risolvi"
     }
   },
   "issues": {

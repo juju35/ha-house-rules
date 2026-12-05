@@ -134,7 +134,20 @@ export default {
   "blocked.away": "pozastaveno (nikdo doma)",
   "blocked.alarm": "pozastaveno (alarm aktivní)",
   "blocked.nap": "pozastaveno (spánek přes den)",
+  "blocked.calendar": "pozastaveno (kalendář)",
   "button_entity": "Tlačítko (entita event)",
   "button_presses": "Odesílaná stisknutí — kliknutím přidáte",
-  "button_none": "Žádná entita event: zadejte button: nebo event: v YAML"
+  "button_none": "Žádná entita event: zadejte button: nebo event: v YAML",
+  "dry_run": "Zkouška",
+  "stat_actions": "{n} akcí",
+  "stat_kwh": "{kwh} kWh ušetřeno",
+  "actions_total": "Akce celkem",
+  "energy_saved": "Ušetřená energie (odhad)",
+  "notify_actions": "Tlačítka v oznámeních",
+  "notify_actions_help": "Potvrdit, Odložit o 15 min, Opravit — aplikace Companion",
+  "calendar": "Kalendáře",
+  "calendar_help": "Podmínka kalendáře: probíhá událost z těchto kalendářů",
+  "calendar_now": "Nyní: {event}",
+  "calendar_match": "Započítané události",
+  "calendar_match_help": "Jen události se shodným názvem (regulární výraz); všechny, je-li prázdné"
 };

@@ -134,7 +134,20 @@ export default {
   "blocked.away": "паузирано (нико није код куће)",
   "blocked.alarm": "паузирано (аларм активан)",
   "blocked.nap": "паузирано (дремка)",
+  "blocked.calendar": "паузирано (календар)",
   "button_entity": "Тастер (event ентитет)",
   "button_presses": "Притисци које шаље — кликните да додате",
-  "button_none": "Нема event ентитета: упишите button: или event: у YAML"
+  "button_none": "Нема event ентитета: упишите button: или event: у YAML",
+  "dry_run": "Проба",
+  "stat_actions": "{n} радњи",
+  "stat_kwh": "{kwh} kWh уштеђено",
+  "actions_total": "Укупно радњи",
+  "energy_saved": "Уштеђена енергија (процена)",
+  "notify_actions": "Дугмад у обавештењима",
+  "notify_actions_help": "Потврди, Одложи 15 мин, Поправи — апликација Companion",
+  "calendar": "Календари",
+  "calendar_help": "Услов календара: траје догађај из ових календара",
+  "calendar_now": "Сада: {event}",
+  "calendar_match": "Догађаји који се рачунају",
+  "calendar_match_help": "Само догађаји чији наслов одговара (регуларни израз); сви ако је празно"
 };

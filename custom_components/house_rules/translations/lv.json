@@ -41,6 +41,9 @@
       },
       "timers": {
         "name": "Darbojošies taimeri"
+      },
+      "energy_saved": {
+        "name": "Ietaupītā enerģija"
       }
     },
     "button": {
@@ -58,6 +61,15 @@
     },
     "unknown_rule": {
       "message": "Nezināms noteikums: {rule}."
+    },
+    "notify_ack": {
+      "message": "Apstiprināt"
+    },
+    "notify_snooze": {
+      "message": "Atlikt uz 15 min"
+    },
+    "notify_fix": {
+      "message": "Labot"
     }
   },
   "issues": {

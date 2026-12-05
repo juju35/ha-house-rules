@@ -134,7 +134,20 @@ export default {
   "blocked.away": "спряно (няма никой)",
   "blocked.alarm": "спряно (алармата е активна)",
   "blocked.nap": "спряно (следобеден сън)",
+  "blocked.calendar": "на пауза (календар)",
   "button_entity": "Бутон (event обект)",
   "button_presses": "Изпращани натискания — щракнете, за да добавите",
-  "button_none": "Няма event обект: напишете button: или event: в YAML"
+  "button_none": "Няма event обект: напишете button: или event: в YAML",
+  "dry_run": "Проба",
+  "stat_actions": "{n} действия",
+  "stat_kwh": "{kwh} kWh спестени",
+  "actions_total": "Общо действия",
+  "energy_saved": "Спестена енергия (оценка)",
+  "notify_actions": "Бутони в известията",
+  "notify_actions_help": "Потвърди, Отложи с 15 мин, Поправи — приложение Companion",
+  "calendar": "Календари",
+  "calendar_help": "Условието за календар: тече събитие от тези календари",
+  "calendar_now": "Сега: {event}",
+  "calendar_match": "Отчитани събития",
+  "calendar_match_help": "Само събитията, чието заглавие съвпада (регулярен израз); всички, ако е празно"
 };

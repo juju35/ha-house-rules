@@ -134,7 +134,20 @@ export default {
   "blocked.away": "pozastavené (nikto doma)",
   "blocked.alarm": "pozastavené (alarm aktívny)",
   "blocked.nap": "pozastavené (spánok cez deň)",
+  "blocked.calendar": "pozastavené (kalendár)",
   "button_entity": "Tlačidlo (entita event)",
   "button_presses": "Odosielané stlačenia — kliknutím pridáte",
-  "button_none": "Žiadna entita event: zadajte button: alebo event: v YAML"
+  "button_none": "Žiadna entita event: zadajte button: alebo event: v YAML",
+  "dry_run": "Skúška",
+  "stat_actions": "{n} akcií",
+  "stat_kwh": "{kwh} kWh ušetrených",
+  "actions_total": "Akcie spolu",
+  "energy_saved": "Ušetrená energia (odhad)",
+  "notify_actions": "Tlačidlá v upozorneniach",
+  "notify_actions_help": "Potvrdiť, Odložiť o 15 min, Opraviť — aplikácia Companion",
+  "calendar": "Kalendáre",
+  "calendar_help": "Podmienka kalendára: prebieha udalosť z týchto kalendárov",
+  "calendar_now": "Teraz: {event}",
+  "calendar_match": "Zohľadnené udalosti",
+  "calendar_match_help": "Len udalosti so zhodným názvom (regulárny výraz); všetky, ak je prázdne"
 };

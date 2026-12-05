@@ -41,6 +41,9 @@
       },
       "timers": {
         "name": "Laufende Timer"
+      },
+      "energy_saved": {
+        "name": "Eingesparte Energie"
       }
     },
     "button": {
@@ -58,6 +61,15 @@
     },
     "unknown_rule": {
       "message": "Unbekannte Regel: {rule}."
+    },
+    "notify_ack": {
+      "message": "Bestätigen"
+    },
+    "notify_snooze": {
+      "message": "15 Min. schlummern"
+    },
+    "notify_fix": {
+      "message": "Beheben"
     }
   },
   "issues": {

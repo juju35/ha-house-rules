@@ -41,6 +41,9 @@
       },
       "timers": {
         "name": "Запущенные таймеры"
+      },
+      "energy_saved": {
+        "name": "Сэкономленная энергия"
       }
     },
     "button": {
@@ -58,6 +61,15 @@
     },
     "unknown_rule": {
       "message": "Неизвестное правило: {rule}."
+    },
+    "notify_ack": {
+      "message": "Подтвердить"
+    },
+    "notify_snooze": {
+      "message": "Отложить на 15 мин"
+    },
+    "notify_fix": {
+      "message": "Исправить"
     }
   },
   "issues": {

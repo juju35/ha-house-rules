@@ -43,7 +43,7 @@ class ButtonPress(Rule):
         if self.cfg.get("button"):
             self.track([self.cfg["button"]], self._on_state)
         else:
-            self._unsubs.append(self.hass.bus.async_listen(self.cfg["event"], self._on_event))
+            self.listen(self.cfg["event"], self._on_event)
 
     async def async_stop(self) -> None:
         for script in self._scripts.values():
@@ -116,6 +116,9 @@ class ButtonPress(Rule):
 
     async def _user_call(self, domain: str, service: str, data: dict[str, Any]) -> bool:
         """A press is the user's own action: a context that is not ours, so the rules treat it like a hand switch."""
+        if self.dry_run:
+            self.would(f"{domain}.{service}", ", ".join(map(str, [data.get("entity_id")])))
+            return True
         try:
             await self.hass.services.async_call(domain, service, data, blocking=True, context=Context())
         except Exception as err:  # noqa: BLE001 - a failed action must not break the rule
@@ -126,6 +129,9 @@ class ButtonPress(Rule):
     def _run_script(self, name: str, event_data: dict[str, Any]) -> None:
         """Start the press's actions without waiting for them (a delay or a wait must not hold the press)."""
         variables = {"press": name, "button": self.cfg.get("button"), "rule": self.id, "event_data": event_data}
+        if self.dry_run:
+            self.would("actions", name)
+            return
         self.hass.async_create_background_task(
             self._scripts[name].async_run(variables, context=Context()), f"{DOMAIN} {self.id} {name}"
         )

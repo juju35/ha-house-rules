@@ -134,7 +134,20 @@ export default {
   "blocked.away": "приостановлено (никого нет дома)",
   "blocked.alarm": "приостановлено (сигнализация включена)",
   "blocked.nap": "приостановлено (дневной сон)",
+  "blocked.calendar": "на паузе (календарь)",
   "button_entity": "Кнопка (объект event)",
   "button_presses": "Отправляемые нажатия — нажмите, чтобы добавить",
-  "button_none": "Нет объекта event: укажите button: или event: в YAML"
+  "button_none": "Нет объекта event: укажите button: или event: в YAML",
+  "dry_run": "Пробный запуск",
+  "stat_actions": "{n} действий",
+  "stat_kwh": "{kwh} кВт·ч сэкономлено",
+  "actions_total": "Всего действий",
+  "energy_saved": "Сэкономленная энергия (оценка)",
+  "notify_actions": "Кнопки в уведомлениях",
+  "notify_actions_help": "Подтвердить, Отложить на 15 мин, Исправить — приложение Companion",
+  "calendar": "Календари",
+  "calendar_help": "Условие календаря: идёт событие из этих календарей",
+  "calendar_now": "Сейчас: {event}",
+  "calendar_match": "Учитываемые события",
+  "calendar_match_help": "Только события с совпадающим названием (регулярное выражение); все, если пусто"
 };

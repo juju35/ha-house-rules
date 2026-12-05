@@ -5,14 +5,16 @@ from __future__ import annotations
 import asyncio
 import copy
 import logging
+import re
 from collections import deque
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 from homeassistant.const import STATE_ON
-from homeassistant.core import Context, CoreState, HomeAssistant, callback
+from homeassistant.core import Context, CoreState, Event, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import translation
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -21,6 +23,7 @@ from homeassistant.util import dt as dt_util
 from .const import (
     COND_ALARM,
     COND_AWAY,
+    COND_CALENDAR,
     COND_NAP,
     COND_QUIET,
     COND_VACATION,
@@ -29,6 +32,10 @@ from .const import (
     EVENT_FIRED,
     JOURNAL_DAYS,
     JOURNAL_SIZE,
+    NOTIFY_ACTION_PREFIX,
+    NOTIFY_ACTIONS,
+    NOTIFY_HUB,
+    NOTIFY_SNOOZE,
     SIGNAL_RULES,
     SIGNAL_UPDATE,
     STORAGE_KEY,
@@ -45,6 +52,10 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 NOTIFY_WAIT = 120  # Seconds a notification waits, during startup, for its notify service to appear.
+# Titles of the notification buttons when the translations cannot be read.
+BUTTON_TITLES = {"ack": "Acknowledge", "snooze": "Snooze 15 min", "fix": "Fix it"}
+# Notify Hub's priority for a House Rules notification.
+HUB_PRIORITY = {True: "critical", False: "alert"}
 
 
 def in_window(now: datetime, start: Any, end: Any) -> bool:
@@ -127,6 +138,8 @@ class HouseRules:
         self.blocked: dict[str, set[str]] = {}  # entity -> rule ids blocking it (leak guard)
         self.context_ids: deque[str] = deque(maxlen=200)
         self.last_reload: dict[str, Any] | None = None
+        # What the rules did, all of them, removed ones included: actions and energy kept from being used (kWh).
+        self.totals: dict[str, float] = {"kwh": 0.0}
         self._unsubs: list[Any] = []
         self._started = False
 
@@ -135,11 +148,13 @@ class HouseRules:
         stored = await self.store.async_load() or {}
         self.state = stored.get("state", {})
         self.vacation = bool(stored.get("vacation", False))
+        self.totals = {"kwh": 0.0, **stored.get("totals", {})}
         cutoff = dt_util.utcnow().timestamp() - JOURNAL_DAYS * 86400
         self.journal.extend(e for e in stored.get("journal", []) if e.get("ts", 0) >= cutoff)
         await self.source.async_load()
         await self._apply(self.source.raw, initial=True)
         self._unsubs.append(async_track_time_interval(self.hass, self._async_watch, timedelta(seconds=WATCH_INTERVAL)))
+        self._unsubs.append(self.hass.bus.async_listen("mobile_app_notification_action", self._on_notify_action))
         self._started = True
 
     async def async_stop(self) -> None:
@@ -152,7 +167,7 @@ class HouseRules:
         self._started = False
 
     def _data(self) -> dict[str, Any]:
-        return {"state": self.state, "vacation": self.vacation, "journal": list(self.journal)}
+        return {"state": self.state, "vacation": self.vacation, "journal": list(self.journal), "totals": self.totals}
 
     @callback
     def save(self) -> None:
@@ -320,6 +335,21 @@ class HouseRules:
             return COND_ALARM
         if COND_NAP in respect and self.napping():
             return COND_NAP
+        if COND_CALENDAR in respect and self.calendar_event():
+            return COND_CALENDAR
+        return None
+
+    def calendar_event(self) -> str | None:
+        """The event running now in the settings' calendar(s) (matching `calendar_match` when set): its title."""
+        calendars = self.settings.get("calendar") or []
+        pattern = self.settings.get("calendar_match")
+        for entity in [calendars] if isinstance(calendars, str) else calendars:
+            state = self.hass.states.get(entity)
+            if state is None or state.state != STATE_ON:
+                continue
+            title = str(state.attributes.get("message") or "")
+            if not pattern or re.search(pattern, title, re.IGNORECASE):
+                return title or entity
         return None
 
     def napping(self) -> list[str]:
@@ -348,6 +378,7 @@ class HouseRules:
             "alarm": self.alarm_armed(),
             "vacation": self.vacation,
             "napping": self.napping(),
+            "calendar": self.calendar_event(),
             "people_home": sum(1 for p in self.hass.states.async_all("person") if p.state == "home"),
         }
 
@@ -366,7 +397,13 @@ class HouseRules:
         return bool(ctx and (ctx.id in self.context_ids or (ctx.parent_id and ctx.parent_id in self.context_ids)))
 
     async def call(self, domain: str, service: str, data: dict[str, Any], blocking: bool = True) -> bool:
-        """A service call with our own context; False (logged) when it fails."""
+        """A service call with our own context; False (logged) when it fails. A rule in dry run only logs it."""
+        from .rules.base import DRY_RUN
+
+        if (rule := DRY_RUN.get()) is not None:
+            target = data.get("entity_id") or data.get("message") or ""
+            rule.would(f"{domain}.{service}", ", ".join(target) if isinstance(target, list) else str(target))
+            return True
         try:
             await self.hass.services.async_call(domain, service, data, blocking=blocking, context=self.context())
         except Exception as err:  # noqa: BLE001 - a failed action must not break the rule
@@ -382,12 +419,17 @@ class HouseRules:
         critical: bool = False,
         tag: str | None = None,
         options: dict[str, Any] | None = None,
+        rule: Rule | None = None,
+        buttons: tuple[str, ...] = (),
     ) -> bool:
-        """Send a notification. `options`: a rule's image / icon / url / data."""
+        """Send a notification. `options`: a rule's image / icon / url / data; `buttons`: its actionable buttons."""
         options = options or {}
         if not target and self.quiet():
             target = self.settings.get("quiet_notify")
         target = target or self.settings.get("notify")
+        if not target and self.hass.services.has_service("notify", NOTIFY_HUB):
+            # No target set, Notify Hub installed: it decides who gets what.
+            target = NOTIFY_HUB
         if not target:
             return False
         service = target.removeprefix("notify.")
@@ -405,6 +447,11 @@ class HouseRules:
             extra["attachment"] = {"url": image}
         if icon := options.get("icon"):
             extra["notification_icon"] = icon
+        if rule is not None and buttons and self.settings.get("notify_actions", True):
+            extra["actions"] = await self._buttons(rule, buttons)
+        if service == NOTIFY_HUB:
+            # Notify Hub files it under House Rules, by rule, at its priority (the rest goes to the phones as is).
+            extra.update({"source": DOMAIN, "topic": rule.name if rule else title, "priority": HUB_PRIORITY[critical]})
         data["data"] = deep_merge(extra, options.get("data") or {})
         # While Home Assistant starts, the target (another integration's notify service) may not be there yet:
         # wait for it a little rather than lose the notification.
@@ -413,6 +460,53 @@ class HouseRules:
                 break
             await asyncio.sleep(1)
         return await self.call("notify", service, data)
+
+    async def _buttons(self, rule: Rule, buttons: tuple[str, ...]) -> list[dict[str, str]]:
+        """The Companion app's buttons: `house_rules:<action>:<rule>`, titled in the language of Home Assistant."""
+        try:
+            strings = await translation.async_get_translations(
+                self.hass, self.hass.config.language, "exceptions", {DOMAIN}
+            )
+        except Exception:  # noqa: BLE001 - titles in English rather than no button
+            strings = {}
+        return [
+            {
+                "action": f"{NOTIFY_ACTION_PREFIX}{kind}:{rule.id}",
+                "title": strings.get(f"component.{DOMAIN}.exceptions.notify_{kind}.message") or BUTTON_TITLES[kind],
+            }
+            for kind in buttons
+        ]
+
+    async def _on_notify_action(self, event: Event) -> None:
+        """A button of one of our notifications was pressed on a phone."""
+        action = str(event.data.get("action") or "")
+        if not action.startswith(NOTIFY_ACTION_PREFIX):
+            return
+        kind, _, rid = action.removeprefix(NOTIFY_ACTION_PREFIX).partition(":")
+        rule = self.rules.get(rid)
+        if rule is None or kind not in NOTIFY_ACTIONS:
+            return
+        if kind == "fix":
+            await rule.async_fix()
+        else:
+            await rule.async_acknowledge()
+            if kind == "snooze":
+                rule.snooze(NOTIFY_SNOOZE)
+        self.log(rule, f"notify_{kind}", "", "ok")
+
+    # ---------- statistics ----------
+    def add_saving(self, kwh: float) -> None:
+        self.totals["kwh"] = round(self.totals.get("kwh", 0.0) + kwh, 4)
+        self.save()
+        self.update()
+
+    def stats(self) -> dict[str, Any]:
+        """Per rule and in all: how many times the rules acted, the energy they kept from being used."""
+        rules = {rid: rule.stats() for rid, rule in self.rules.items()}
+        return {
+            "count": sum(s["count"] for s in rules.values()),
+            "kwh": round(self.totals.get("kwh", 0.0), 3),
+        }
 
     # ---------- journal ----------
     def log(self, rule: Rule | None, action: str, detail: str = "", result: str = "ok") -> None:
@@ -477,6 +571,7 @@ class HouseRules:
             "conditions": self.conditions(),
             "source": {**self.source.info(), "last_reload": self.last_reload},
             "claims": {k: sorted(v) for k, v in self.arbiter.claims.items() if v},
+            "stats": self.stats(),
         }
 
 

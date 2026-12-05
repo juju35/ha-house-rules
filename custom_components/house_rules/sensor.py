@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Any, ClassVar
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
+from homeassistant.const import UnitOfEnergy
 
 from .const import RULE_TYPES, STATES
 from .entity import HouseRulesEntity, setup_rule_entities
@@ -17,7 +18,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         entry,
         async_add_entities,
         lambda m, rid: [RuleSensor(m, rid)],
-        [AlertsSensor(manager), TimersSensor(manager)],
+        [AlertsSensor(manager), TimersSensor(manager), EnergySavedSensor(manager)],
     )
 
 
@@ -46,6 +47,9 @@ class RuleSensor(HouseRulesEntity, SensorEntity):
             "blocked_by": status["blocked"],
             "snoozed_until": status["snoozed_until"],
             "last_run": status["last_run"],
+            "dry_run": status["dry_run"],
+            "actions": status["stats"]["count"],
+            "energy_saved": status["stats"]["kwh"],
             **status["attributes"],
         }
 
@@ -83,3 +87,22 @@ class TimersSensor(HouseRulesEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         return {"timers": self.manager.timers()}
+
+
+class EnergySavedSensor(HouseRulesEntity, SensorEntity):
+    """The energy the rules kept from being used (an estimate: standby_cut, auto_off with power_entity)."""
+
+    _attr_translation_key = "energy_saved"
+    _attr_unique_id = "energy_saved"
+    _attr_device_class = SensorDeviceClass.ENERGY
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+    _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
+    _attr_suggested_display_precision = 2
+
+    @property
+    def native_value(self) -> float:
+        return round(self.manager.totals.get("kwh", 0.0), 4)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"actions": self.manager.stats()["count"]}

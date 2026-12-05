@@ -48,8 +48,15 @@ export default {
   "type.leak_guard": "Vattenläcka",
   "type.cover_schedule": "Rullgardinsrutin",
   "type.button_press": "Knapp",
+  "type.standby_cut": "Standby-brytning",
+  "type.load_shedding": "Lastbortkoppling",
+  "type.doorbell": "Dörrklocka",
+  "type.cold_guard": "Kylvakt",
+  "type.presence_sim": "Närvarosimulering",
+  "type.departure_check": "Avresekontroll",
   "result.ok": "OK",
   "result.skipped": "Hoppades över",
   "result.active": "Pågår",
-  "result.failed": "Misslyckad"
+  "result.failed": "Misslyckad",
+  "result.dry": "Torrkörning"
 };

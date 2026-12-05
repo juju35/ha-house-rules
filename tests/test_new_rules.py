@@ -1,0 +1,538 @@
+"""standby_cut, load_shedding, doorbell, cold_guard, presence_sim, departure_check, and around the rules: dry run,
+notification buttons, the calendar condition, statistics and Notify Hub."""
+
+from __future__ import annotations
+
+from typing import Any
+from unittest.mock import patch
+
+import pytest
+import voluptuous as vol
+from homeassistant.core import HomeAssistant
+from pytest_homeassistant_custom_component.common import async_mock_service
+
+from custom_components.house_rules.schema import validate_config, validate_rule
+
+from .test_rules import FROZEN, later, setup
+
+
+@pytest.fixture
+def calls(hass: HomeAssistant) -> dict[str, list]:
+    """Filled by start(): the mocked services."""
+    hass.data["test_calls"] = out = {}
+    return out
+
+
+@pytest.fixture(autouse=True)
+def _freeze(freezer):
+    FROZEN["freezer"] = freezer
+    yield
+    FROZEN.clear()
+
+
+EXTRA = [
+    ("media_player", "media_pause"),
+    ("media_player", "media_play"),
+    ("media_player", "play_media"),
+    ("media_player", "volume_set"),
+    ("climate", "turn_off"),
+]
+
+
+async def start(hass: HomeAssistant, yaml_text: str, calls: dict[str, list]) -> Any:
+    manager = await setup(hass, yaml_text)
+    for domain, service in EXTRA:
+        calls[f"{domain}.{service}"] = async_mock_service(hass, domain, service)
+    return manager
+
+
+async def tick(hass: HomeAssistant, seconds: float, step: float = 5) -> None:
+    """Move the clock on by small steps, so the rules' periodic checks run along the way."""
+    while seconds > 0:
+        later(hass, min(step, seconds))
+        await hass.async_block_till_done()
+        seconds -= step
+
+
+def entities(service_calls: list) -> list[str]:
+    out: list[str] = []
+    for call in service_calls:
+        value = call.data["entity_id"]
+        out.extend(value if isinstance(value, list) else [value])
+    return out
+
+
+# ---------- standby_cut ----------
+STANDBY = """
+settings: {notify: notify.phone}
+rules:
+  - id: tv
+    type: standby_cut
+    plugs:
+      - {entity_id: switch.tv, power: sensor.tv_power}
+    below: 10
+    for: 600
+    turn_on_at: "07:00"
+    on_arrival: true
+"""
+
+
+async def test_standby_cut_after_a_while_and_back_on_arrival(hass: HomeAssistant, calls):
+    hass.states.async_set("switch.tv", "on")
+    hass.states.async_set("sensor.tv_power", "80")
+    hass.states.async_set("person.a", "home")
+    manager = await start(hass, STANDBY, calls)
+    rule = manager.rules["tv"]
+    await tick(hass, 700)
+    assert not calls["switch.turn_off"]  # watching TV: well above the threshold
+    hass.states.async_set("sensor.tv_power", "6")
+    await tick(hass, 300)
+    assert rule.current_state() == "waiting"
+    assert manager.timers()[0]["entity_id"] == "switch.tv"
+    hass.states.async_set("sensor.tv_power", "60")  # back above: the clock starts over
+    await tick(hass, 16)
+    hass.states.async_set("sensor.tv_power", "6")
+    await tick(hass, 400)
+    assert not calls["switch.turn_off"]
+    await tick(hass, 300)
+    assert entities(calls["switch.turn_off"]) == ["switch.tv"]
+    hass.states.async_set("switch.tv", "off")
+    hass.states.async_set("sensor.tv_power", "0")
+    assert rule.attributes()["cut"] == ["switch.tv"]
+    hass.states.async_set("person.a", "not_home")
+    await hass.async_block_till_done()
+    hass.states.async_set("person.a", "home")
+    await hass.async_block_till_done()
+    assert entities(calls["switch.turn_on"]) == ["switch.tv"]
+    assert rule.attributes()["cut"] == []
+
+
+async def test_standby_cut_saving_and_keep_on_wins(hass: HomeAssistant, calls):
+    hass.states.async_set("switch.tv", "on")
+    hass.states.async_set("sensor.tv_power", "8")
+    hass.states.async_set("switch.box", "on")
+    hass.states.async_set("sensor.box_power", "2")
+    manager = await start(
+        hass,
+        """
+rules:
+  - id: tv
+    type: standby_cut
+    plugs:
+      - {entity_id: switch.tv, power: sensor.tv_power}
+      - {entity_id: switch.box, power: sensor.box_power}
+    for: 60
+    below: 10
+  - {id: box_on, type: keep_on, entity_id: switch.box}
+""",
+        calls,
+    )
+    await tick(hass, 16)
+    await tick(hass, 60)
+    assert entities(calls["switch.turn_off"]) == ["switch.tv"]  # the box is kept on by another rule
+    hass.states.async_set("switch.tv", "off")
+    await tick(hass, 3600)
+    hass.states.async_set("switch.tv", "on")
+    await hass.async_block_till_done()
+    stats = manager.rules["tv"].stats()
+    assert stats["count"] == 1
+    assert stats["kwh"] == pytest.approx(0.008, abs=0.0005)  # 8 W for about an hour
+    assert manager.stats()["kwh"] == pytest.approx(0.008, abs=0.0005)
+
+
+# ---------- load_shedding ----------
+SHEDDING = """
+settings: {notify: notify.phone}
+rules:
+  - id: shed
+    type: load_shedding
+    power_entity: sensor.house_power
+    max_power: 6000
+    restore_below: 4000
+    loads: [switch.water_heater, climate.office]
+    shed_after: 10
+    restore_after: 60
+    during: {entity_id: sensor.tempo, states: [red]}
+"""
+
+
+async def test_load_shedding_cuts_in_order_and_restores_last_first(hass: HomeAssistant, calls):
+    hass.states.async_set("sensor.house_power", "3000", {"unit_of_measurement": "W"})
+    hass.states.async_set("switch.water_heater", "on")
+    hass.states.async_set("climate.office", "heat")
+    hass.states.async_set("sensor.tempo", "blue")
+    manager = await start(hass, SHEDDING, calls)
+    rule = manager.rules["shed"]
+    hass.states.async_set("sensor.house_power", "7", {"unit_of_measurement": "kW"})
+    await tick(hass, 16)
+    assert entities(calls["homeassistant.turn_off"]) == ["switch.water_heater"]
+    assert calls["notify.phone"]  # the first load shed is notified
+    assert manager.is_blocked("switch.water_heater")
+    hass.states.async_set("switch.water_heater", "off", context=calls["homeassistant.turn_off"][-1].context)
+    await tick(hass, 10)
+    assert entities(calls["homeassistant.turn_off"]) == ["switch.water_heater", "climate.office"]
+    hass.states.async_set("climate.office", "off", context=calls["homeassistant.turn_off"][-1].context)
+    hass.states.async_set("sensor.house_power", "3500", {"unit_of_measurement": "W"})
+    await tick(hass, 65)
+    assert entities(calls["homeassistant.turn_on"]) == ["climate.office"]
+    await tick(hass, 60)
+    assert entities(calls["homeassistant.turn_on"]) == ["climate.office", "switch.water_heater"]
+    assert rule.attributes()["shed"] == []
+    assert not manager.is_blocked("switch.water_heater")
+
+
+async def test_load_shedding_during_and_taken_back(hass: HomeAssistant, calls):
+    hass.states.async_set("sensor.house_power", "1000")
+    hass.states.async_set("switch.water_heater", "on")
+    hass.states.async_set("climate.office", "off")  # already off: left alone, never turned on
+    hass.states.async_set("sensor.tempo", "blue")
+    manager = await start(hass, SHEDDING, calls)
+    rule = manager.rules["shed"]
+    hass.states.async_set("sensor.tempo", "red")
+    await tick(hass, 6)
+    assert entities(calls["homeassistant.turn_off"]) == ["switch.water_heater"]
+    hass.states.async_set("switch.water_heater", "off")
+    await hass.async_block_till_done()
+    hass.states.async_set("switch.water_heater", "on")  # someone turned it back on: no longer the rule's
+    await hass.async_block_till_done()
+    assert rule.attributes()["shed"] == []
+    await rule.async_fix()  # the notification's button: restore all (nothing left to restore)
+    assert not calls["homeassistant.turn_on"]
+
+
+# ---------- doorbell ----------
+DOORBELL = """
+settings: {notify: notify.phone}
+rooms:
+  Living: {lights: [light.living], presence: binary_sensor.living_presence}
+  Office: {lights: [light.office], presence: binary_sensor.office_presence}
+rules:
+  - id: bell
+    type: doorbell
+    trigger: {entity_id: event.doorbell}
+    pause: [media_player.tv, media_player.radio]
+    resume_after: 120
+    rooms: [Living, Office]
+    flash_for: 10
+    camera: camera.front
+    message: Someone at the door
+"""
+
+
+async def test_doorbell_pauses_flashes_occupied_rooms_and_notifies(hass: HomeAssistant, calls):
+    hass.states.async_set("event.doorbell", "2026-01-01T00:00:00")
+    hass.states.async_set("media_player.tv", "playing")
+    hass.states.async_set("media_player.radio", "idle")
+    hass.states.async_set("binary_sensor.living_presence", "on")
+    hass.states.async_set("binary_sensor.office_presence", "off")
+    manager = await start(hass, DOORBELL, calls)
+    rule = manager.rules["bell"]
+    hass.states.async_set("event.doorbell", "2026-01-01T10:00:00")
+    await hass.async_block_till_done()
+    assert entities(calls["media_player.media_pause"]) == ["media_player.tv"]
+    assert rule.flasher is not None and rule.flasher.lights == ["light.living"]
+    sent = calls["notify.phone"][-1].data
+    assert sent["message"] == "Someone at the door"
+    assert sent["data"]["image"] == "/api/camera_proxy/camera.front"
+    hass.states.async_set("event.doorbell", "2026-01-01T10:00:05")  # within the cooldown
+    await hass.async_block_till_done()
+    assert len(calls["notify.phone"]) == 1
+    await tick(hass, 11)
+    assert not rule.flasher.running
+    hass.states.async_set("media_player.tv", "paused")
+    await tick(hass, 120)
+    assert entities(calls["media_player.media_play"]) == ["media_player.tv"]
+
+
+def test_doorbell_chime_needs_a_sound():
+    with pytest.raises(vol.Invalid):
+        validate_rule({"id": "b", "type": "doorbell", "trigger": {"entity_id": "event.d"}, "chime": "media_player.x"})
+
+
+# ---------- cold_guard ----------
+COLD = """
+settings: {notify: notify.phone}
+rules:
+  - id: freezer
+    type: cold_guard
+    temperature: sensor.freezer
+    above: -12
+    for: 600
+    door: binary_sensor.freezer_door
+    door_for: 120
+    escalation:
+      - {after: 900, notify: critical, message: still warm}
+"""
+
+
+async def test_cold_guard_temperature_with_hysteresis_and_escalation(hass: HomeAssistant, calls):
+    hass.states.async_set("sensor.freezer", "-18")
+    hass.states.async_set("binary_sensor.freezer_door", "off")
+    manager = await start(hass, COLD, calls)
+    rule = manager.rules["freezer"]
+    hass.states.async_set("sensor.freezer", "-10")
+    await tick(hass, 300)
+    assert rule.current_state() == "waiting"
+    await tick(hass, 320)
+    assert rule.current_state() == "alert"
+    first = calls["notify.phone"][-1].data
+    assert first["data"]["push"]["interruption-level"] == "critical"
+    assert [a["action"] for a in first["data"]["actions"]] == ["house_rules:ack:freezer", "house_rules:snooze:freezer"]
+    hass.states.async_set("sensor.freezer", "-12.5")  # under the limit, not under the hysteresis
+    await tick(hass, 16)
+    assert rule.current_state() == "alert"
+    await tick(hass, 900)
+    assert calls["notify.phone"][-1].data["message"] == "still warm"
+    hass.states.async_set("sensor.freezer", "-14")
+    await tick(hass, 16)
+    assert rule.current_state() == "armed"
+
+
+async def test_cold_guard_door_and_acknowledge(hass: HomeAssistant, calls):
+    hass.states.async_set("sensor.freezer", "-18")
+    hass.states.async_set("binary_sensor.freezer_door", "off", {"friendly_name": "Freezer door"})
+    manager = await start(hass, COLD, calls)
+    rule = manager.rules["freezer"]
+    hass.states.async_set("binary_sensor.freezer_door", "on", {"friendly_name": "Freezer door"})
+    await tick(hass, 150)
+    assert rule.current_state() == "alert"
+    assert "critical" not in str(calls["notify.phone"][-1].data["data"].get("push"))  # a door: not critical
+    await rule.async_acknowledge()
+    assert rule.current_state() == "waiting"
+    await tick(hass, 900)
+    assert len(calls["notify.phone"]) == 1  # acknowledged: no escalation
+    hass.states.async_set("binary_sensor.freezer_door", "off")
+    await tick(hass, 16)
+    assert rule.current_state() == "armed"
+
+
+def test_cold_guard_schema():
+    with pytest.raises(vol.Invalid):
+        validate_rule({"id": "c", "type": "cold_guard"})
+    with pytest.raises(vol.Invalid):
+        validate_rule({"id": "c", "type": "cold_guard", "temperature": "sensor.t"})
+
+
+# ---------- departure_check ----------
+DEPARTURE = """
+settings: {notify: notify.phone}
+rules:
+  - id: leaving
+    type: departure_check
+    watch: [switch.iron, binary_sensor.window, lock.front, cover.garage]
+    delay: 60
+"""
+
+
+async def test_departure_check_lists_and_fixes(hass: HomeAssistant, calls):
+    for entity, state in (
+        ("person.a", "home"),
+        ("person.b", "not_home"),
+        ("switch.iron", "on"),
+        ("binary_sensor.window", "on"),
+        ("lock.front", "unlocked"),
+        ("cover.garage", "closed"),
+    ):
+        hass.states.async_set(entity, state, {"friendly_name": entity.split(".")[1].capitalize()})
+    manager = await start(hass, DEPARTURE, calls)
+    rule = manager.rules["leaving"]
+    hass.states.async_set("person.a", "not_home")
+    await hass.async_block_till_done()
+    assert rule.current_state() == "waiting"
+    await tick(hass, 61)
+    assert rule.current_state() == "alert"
+    sent = calls["notify.phone"][-1].data
+    assert sent["message"] == "Iron, Window, Front"
+    assert sent["data"]["actions"][0]["action"] == "house_rules:fix:leaving"
+    # The phone's "fix" button.
+    hass.bus.async_fire("mobile_app_notification_action", {"action": "house_rules:fix:leaving"})
+    await hass.async_block_till_done()
+    assert entities(calls["homeassistant.turn_off"]) == ["switch.iron"]
+    assert entities(calls["lock.lock"]) == ["lock.front"]
+    assert not calls["cover.close_cover"]  # closed already
+    assert rule.left == ["binary_sensor.window"]  # a sensor cannot be put right
+    hass.states.async_set("person.a", "home")
+    await hass.async_block_till_done()
+    assert rule.current_state() == "armed"
+
+
+async def test_departure_check_auto_fix_and_nothing_left(hass: HomeAssistant, calls):
+    hass.states.async_set("person.a", "home")
+    hass.states.async_set("switch.iron", "off")
+    manager = await start(
+        hass,
+        """
+settings: {notify: notify.phone}
+rules:
+  - {id: leaving, type: departure_check, watch: [switch.iron], auto_fix: true, delay: 0}
+""",
+        calls,
+    )
+    hass.states.async_set("person.a", "not_home")
+    await tick(hass, 1)
+    assert not calls["notify.phone"]  # nothing left on
+    hass.states.async_set("person.a", "home")
+    hass.states.async_set("switch.iron", "on")
+    await hass.async_block_till_done()
+    hass.states.async_set("person.a", "not_home")
+    await tick(hass, 1)
+    assert entities(calls["homeassistant.turn_off"]) == ["switch.iron"]
+    assert calls["notify.phone"]
+    assert manager.rules["leaving"].left == []  # put right: nothing left to list
+
+
+# ---------- presence_sim ----------
+async def test_presence_sim_runs_on_vacation_within_windows(hass: HomeAssistant, calls):
+    hass.states.async_set("light.living", "off")
+    manager = await start(
+        hass,
+        """
+rules:
+  - id: sim
+    type: presence_sim
+    lights: [light.living]
+    windows: [{start: "00:00", end: "23:59"}]
+    jitter: 0
+""",
+        calls,
+    )
+    rule = manager.rules["sim"]
+    assert rule.current_state() == "idle"
+    rule.plan_day = "x"
+    with patch.object(type(rule), "_make_plan", autospec=True) as make:
+
+        async def plan(self, _now):
+            self.plan = {"light.living": [(0, 86400)]}
+            self.plan_day = _now.date().isoformat()
+
+        make.side_effect = plan
+        await manager.async_set_vacation(True)
+        await tick(hass, 61)
+    assert entities(calls["light.turn_on"]) == ["light.living"]
+    hass.states.async_set("light.living", "on")
+    await manager.async_set_vacation(False)
+    await tick(hass, 61)
+    assert entities(calls["light.turn_off"]) == ["light.living"]
+
+
+async def test_presence_sim_random_plan_is_stable_and_in_window(hass: HomeAssistant, calls):
+    manager = await start(
+        hass,
+        """
+rules:
+  - {id: sim, type: presence_sim, lights: [light.a, light.b], windows: [{start: "18:00", end: "23:00"}], jitter: 0}
+""",
+        calls,
+    )
+    rule = manager.rules["sim"]
+    await rule.async_test()
+    first = dict(rule.plan)
+    await rule.async_test()
+    assert rule.plan == first
+    assert rule.source == "random"
+    for periods in first.values():
+        for start_s, end_s in periods:
+            assert 18 * 3600 <= start_s < end_s <= 23 * 3600
+
+
+# ---------- dry run ----------
+async def test_dry_run_logs_instead_of_acting(hass: HomeAssistant, calls):
+    hass.states.async_set("switch.kettle", "off")
+    manager = await start(
+        hass,
+        """
+settings: {notify: notify.phone}
+rules:
+  - {id: kettle, type: auto_off, entity_id: switch.kettle, duration: 60, dry_run: true}
+""",
+        calls,
+    )
+    hass.states.async_set("switch.kettle", "on")
+    await hass.async_block_till_done()
+    await tick(hass, 76)
+    assert not calls["switch.turn_off"]
+    actions = [(e["action"], e["result"]) for e in manager.journal]
+    assert ("would_call", "dry") in actions
+    assert ("turned_off", "dry") in actions
+    assert manager.rules["kettle"].stats()["count"] == 0
+    assert manager.rules["kettle"].status()["dry_run"] is True
+
+
+async def test_dry_run_covers_the_test_button_and_tasks(hass: HomeAssistant, calls):
+    hass.states.async_set("binary_sensor.door", "off")
+    manager = await start(
+        hass,
+        """
+settings: {notify: notify.phone}
+rules:
+  - {id: door, type: sensor_flash, trigger: {entity_id: binary_sensor.door}, lights: [light.hall], message: open,
+     dry_run: true}
+""",
+        calls,
+    )
+    hass.states.async_set("binary_sensor.door", "on")
+    await hass.async_block_till_done()
+    await tick(hass, 1)
+    assert not calls["light.turn_on"]
+    assert not calls["notify.phone"]
+    await manager.rules["door"].async_cancel()
+    assert any(e["action"] == "would_call" and "notify.phone" in e["detail"] for e in manager.journal)
+
+
+# ---------- notification buttons ----------
+async def test_notification_buttons_ack_snooze_and_setting(hass: HomeAssistant, calls):
+    hass.states.async_set("sensor.freezer", "-20")
+    manager = await start(hass, COLD, calls)
+    rule = manager.rules["freezer"]
+    hass.states.async_set("sensor.freezer", "0")
+    await tick(hass, 620)
+    assert rule.current_state() == "alert"
+    hass.bus.async_fire("mobile_app_notification_action", {"action": "house_rules:snooze:freezer"})
+    hass.bus.async_fire("mobile_app_notification_action", {"action": "other:thing"})
+    hass.bus.async_fire("mobile_app_notification_action", {"action": "house_rules:ack:gone"})
+    await hass.async_block_till_done()
+    assert rule.acknowledged and rule.snoozed_until
+    manager.config["settings"]["notify_actions"] = False
+    await rule.notify(None, "x")
+    assert "actions" not in calls["notify.phone"][-1].data["data"]
+
+
+# ---------- calendar condition ----------
+async def test_calendar_condition(hass: HomeAssistant, calls):
+    hass.states.async_set("calendar.holidays", "off")
+    hass.states.async_set("calendar.family", "on", {"message": "Dentist"})
+    manager = await start(
+        hass,
+        """
+settings: {calendar: [calendar.holidays, calendar.family], calendar_match: "holiday|férié"}
+rules:
+  - {id: kettle, type: auto_off, entity_id: switch.kettle, duration: 60, respect: [calendar]}
+""",
+        calls,
+    )
+    assert manager.blocked_by(["calendar"]) is None  # "Dentist" does not match
+    hass.states.async_set("calendar.holidays", "on", {"message": "Bank holiday"})
+    assert manager.blocked_by(["calendar"]) == "calendar"
+    assert manager.conditions()["calendar"] == "Bank holiday"
+    assert not manager.rules["kettle"].active()
+
+
+def test_calendar_settings_schema():
+    with pytest.raises(vol.Invalid):
+        validate_config({"settings": {"calendar": "sensor.x"}})
+    with pytest.raises(vol.Invalid):
+        validate_config({"settings": {"calendar_match": "("}})
+
+
+# ---------- Notify Hub ----------
+async def test_notify_hub_by_default_with_its_keys(hass: HomeAssistant, calls):
+    hub = async_mock_service(hass, "notify", "notify_hub")
+    hass.states.async_set("sensor.freezer", "-20")
+    manager = await start(hass, COLD.replace("settings: {notify: notify.phone}\n", ""), calls)
+    hass.states.async_set("sensor.freezer", "0")
+    await tick(hass, 620)
+    data = hub[-1].data["data"]
+    assert data["source"] == "house_rules"
+    assert data["topic"] == "Freezer"
+    assert data["priority"] == "critical"
+    assert manager.rules["freezer"].current_state() == "alert"

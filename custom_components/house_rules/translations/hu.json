@@ -41,6 +41,9 @@
       },
       "timers": {
         "name": "Futó időzítők"
+      },
+      "energy_saved": {
+        "name": "Megtakarított energia"
       }
     },
     "button": {
@@ -58,6 +61,15 @@
     },
     "unknown_rule": {
       "message": "Ismeretlen szabály: {rule}."
+    },
+    "notify_ack": {
+      "message": "Nyugtázás"
+    },
+    "notify_snooze": {
+      "message": "Szundi 15 percre"
+    },
+    "notify_fix": {
+      "message": "Javítás"
     }
   },
   "issues": {
