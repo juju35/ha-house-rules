@@ -1,7 +1,7 @@
 import { HouseRulesPanel } from "./panel.js";
 
 export const HRP_CSS = `
-  :host { display: block; height: 100%; background: var(--primary-background-color); color: var(--primary-text-color); }
+  :host { display: block; height: 100%; background: transparent; color: var(--primary-text-color); }
   .page { min-height: 100%; }
   .hdr { position: relative; height: 96px; overflow: hidden; background: var(--hr-sky); container-type: inline-size; }
   .hdr .hr-scene { position: absolute; right: 24px; bottom: 10px; opacity: .9; }
