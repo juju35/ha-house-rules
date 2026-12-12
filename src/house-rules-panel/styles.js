@@ -52,8 +52,8 @@ export const HRP_CSS = `
   .picker > .cell { width: 100%; }
   .pickrow.nap .ffield { min-width: 120px; }
   .days { display: inline-flex; flex-wrap: wrap; gap: 4px; }
-  .day { min-width: 40px; height: 32px; border-radius: 16px; border: 1px solid var(--divider-color); background: transparent; color: var(--primary-text-color); font-family: inherit; font-size: 12px; cursor: pointer; }
-  .day.on { background: var(--primary-color); border-color: var(--primary-color); color: var(--text-primary-color, #fff); }
+  .day { min-width: 40px; height: 32px; border-radius: 16px; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); background: transparent; color: var(--primary-text-color); font-family: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }
+  .day.on { border-color: color-mix(in srgb, var(--primary-color) 60%, transparent); color: color-mix(in srgb, var(--primary-color) 40%, var(--primary-text-color, #212121)); }
   .chip.dashed { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-color) 45%, transparent); color: var(--primary-color); }
   .room .chips { padding-top: 12px; border-top: 1px solid var(--divider-color); }
   .secbody .chip.dashed { align-self: flex-start; }
@@ -71,7 +71,7 @@ export const HRP_CSS = `
   .grid2.tight { gap: 10px; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
   .tile { position: relative; display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 10px; background: var(--hr-tile); min-width: 0; }
-  .rrow { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--hr-tile); }
+  .rrow { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: var(--hr-tile); }
   .rrow .grow { flex: 1; min-width: 0; }
   .rrow .acts { display: flex; align-items: center; gap: 8px; flex: none; }
   @media (max-width: 600px) { .rrow { flex-wrap: wrap; } .rrow .acts { width: 100%; justify-content: flex-end; } }
@@ -92,11 +92,13 @@ export const HRP_CSS = `
   .badge { position: absolute; top: 8px; right: 8px; width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 0 2px var(--hr-tile); }
   .pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 12px; font-size: 12px; font-weight: 600; white-space: nowrap; }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--divider-color); background: transparent; color: var(--primary-text-color); font-family: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
-  .btn:hover { background: color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
+  /* No filled button (ha-* charter): an outline on a see-through face; the main action shows by its accent outline and
+     text, a destructive one in red, a chosen chip or day by its accent outline. */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 18px; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); background: transparent; color: var(--primary-text-color); font-family: inherit; font-weight: 500; font-size: 13px; cursor: pointer; }
+  .btn:not([disabled]):hover { background: color-mix(in srgb, var(--primary-color) 8%, transparent); border-color: color-mix(in srgb, var(--primary-color) 40%, transparent); }
   .btn.sm { min-height: 32px; }
-  .btn.red { border-color: var(--hr-red); color: var(--hr-red); }
-  .btn.primary { border-color: var(--primary-color); color: var(--primary-color); }
+  .btn.red { border-color: color-mix(in srgb, var(--hr-red) 60%, transparent); color: color-mix(in srgb, var(--hr-red) 40%, var(--primary-text-color, #212121)); }
+  .btn.primary { border-color: color-mix(in srgb, var(--primary-color) 60%, transparent); color: color-mix(in srgb, var(--primary-color) 40%, var(--primary-text-color, #212121)); }
   .btn[disabled] { opacity: .5; cursor: default; }
   .rbtn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--divider-color); background: color-mix(in srgb, var(--card-background-color) 70%, transparent); color: var(--primary-text-color); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; flex: none; }
   .rbtn.plain { border: 0; background: transparent; }
@@ -110,8 +112,9 @@ export const HRP_CSS = `
   .note.red { background: var(--hr-red-bg); color: var(--hr-red); }
   .note ha-icon { --mdc-icon-size: 16px; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-  .chip { height: 32px; border: 0; border-radius: 16px; padding: 0 12px; cursor: pointer; font-family: inherit; font-weight: 600; font-size: 13px; background: var(--card-background-color); color: var(--primary-text-color); box-shadow: inset 0 0 0 1px var(--divider-color); }
-  .chip.on { background: var(--primary-color); color: var(--text-primary-color, #fff); box-shadow: none; }
+  .chip { height: 32px; border: 0; border-radius: 18px; padding: 0 12px; cursor: pointer; font-family: inherit; font-weight: 500; font-size: 13px; background: transparent; color: var(--primary-text-color); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
+  .chip:hover { background: color-mix(in srgb, var(--primary-color) 8%, transparent); }
+  .chip.on { background: transparent; color: color-mix(in srgb, var(--primary-color) 40%, var(--primary-text-color, #212121)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-color) 60%, transparent); }
   .sw { position: relative; display: inline-block; width: 40px; height: 24px; flex: none; }
   .sw input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
   .sw span { position: absolute; inset: 0; border-radius: 12px; background: var(--divider-color); pointer-events: none; }
