@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.6 - 2026-12-12
+
+### Fixes
+- **Buttons follow the ha-* charter**: no filled button. The panel's buttons (Test, Edit, Save, Cancel, Delete…) and the cards' are an outline on a see-through face, radius 18 px, the same height as before: Save shows by its accent outline and text, Delete by red ones. The rule filters, the room chips and the days of the week no longer turn into a filled pill when chosen: an accent outline marks them. The rule rows and the activity card's rings take the 10 px tile radius.
+- Folded top bar: the tab pills and the round buttons look as in the other ha-* panels — a thin grey outline at rest, the selected tab and the active button outlined in the accent (1.5 px) with the icon in the accent, without a tinted fill.
+
 ## 1.11.5 - 2026-12-09
 
 ### Fixes

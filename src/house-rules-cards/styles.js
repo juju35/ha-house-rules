@@ -39,10 +39,13 @@ export const HR_CSS = `
   .tstate { font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .badge { position: absolute; top: 8px; right: 8px; width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 0 2px var(--hr-tile); }
   .banner { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 12px; background: var(--hr-red-bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hr-red) 35%, transparent); }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--divider-color); background: transparent; color: var(--primary-text-color); font-family: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
-  .btn.red { border-color: var(--hr-red); color: var(--hr-red); }
+  /* No filled button (ha-* charter): an outline on a see-through face; the main action shows by its accent outline and
+     text, a destructive one in red, a chosen chip or day by its accent outline. */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 18px; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); background: transparent; color: var(--primary-text-color); font-family: inherit; font-weight: 500; font-size: 13px; cursor: pointer; }
+  .btn:hover { background: color-mix(in srgb, var(--primary-color) 8%, transparent); border-color: color-mix(in srgb, var(--primary-color) 40%, transparent); }
+  .btn.red { border-color: color-mix(in srgb, var(--hr-red) 60%, transparent); color: color-mix(in srgb, var(--hr-red) 40%, var(--primary-text-color, #212121)); }
   .rings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .ring { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 8px; border-radius: 12px; background: var(--hr-tile); text-align: center; }
+  .ring { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 8px; border-radius: 10px; background: var(--hr-tile); text-align: center; }
   .ring .tname { white-space: normal; font-size: 13px; }
   .row { display: flex; gap: 6px; }
   .empty { padding: 8px 0; color: var(--secondary-text-color); font-size: 13px; }
@@ -50,8 +53,9 @@ export const HR_CSS = `
   li { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--divider-color); }
   li:last-child { border-bottom: 0; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-  .chip { height: 28px; border: 0; border-radius: 14px; padding: 0 12px; cursor: pointer; font-family: inherit; font-weight: 600; font-size: 12px; background: var(--hr-tile); color: var(--primary-text-color); }
-  .chip.on { background: var(--primary-color); color: var(--text-primary-color, #fff); }
+  .chip { height: 28px; border: 0; border-radius: 18px; padding: 0 12px; cursor: pointer; font-family: inherit; font-weight: 500; font-size: 12px; background: transparent; color: var(--primary-text-color); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
+  .chip:hover { background: color-mix(in srgb, var(--primary-color) 8%, transparent); }
+  .chip.on { color: color-mix(in srgb, var(--primary-color) 40%, var(--primary-text-color, #212121)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-color) 60%, transparent); }
 `;
 
 export const HR_TONES_LIGHT = {
