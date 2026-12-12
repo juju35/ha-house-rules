@@ -1,6 +1,6 @@
 import { HR_STRINGS } from "./i18n/strings.js";
 
-export const HR_VERSION = '1.11.6';
+export const HR_VERSION = '1.11.7';
 
 
 export function hrLang(hass) {

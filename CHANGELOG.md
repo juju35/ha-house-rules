@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.7 - 2026-12-12
+
+### Fixes
+- Panel tiles (rules, rooms, activity rows) are opaque in a dark theme, with the same look as before on a plain page: with a theme that paints scenery behind the page (`ha-panel-background`, e.g. ha-seasons or ha-christmas), Santa, the tree or the moon no longer show through their text.
+
 ## 1.11.6 - 2026-12-12
 
 ### Fixes
