@@ -7,7 +7,7 @@ from typing import Final
 DOMAIN: Final = "house_rules"
 TITLE: Final = "House Rules"
 PANEL_URL: Final = "house-rules"
-PANEL_ICON: Final = "house-rules:emblem"
+PANEL_ICON: Final = "mdi:home-automation"
 
 YAML_FILE: Final = "house_rules.yaml"
 STORAGE_KEY: Final = DOMAIN
