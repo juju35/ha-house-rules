@@ -1,5 +1,5 @@
 import { HRP_ROOM_COVER_CLASSES, HRP_ROOM_FILTERS, HRP_ROOM_LABELS, HRP_ROOM_LISTS, HRP_ROOM_SECTIONS, HRP_WEEKDAYS } from "./constants.js";
-import { HRP_RESULT_TONE, HRP_TEMPLATES, HRP_TYPES, hrpAddPress, hrpEsc, hrpHasPress, hrpSetButton, hrs } from "./helpers.js";
+import { HRP_RESULT_TONE, HRP_TEMPLATES, HRP_TYPES, hrpAddPress, hrpCopyText, hrpEsc, hrpHasPress, hrpSetButton, hrs } from "./helpers.js";
 import { houseRulesPanelFold } from "./fold.js";
 import { HRP_CSS } from "./styles.js";
 import { HRP_STRINGS } from "./i18n/strings.js";
@@ -938,7 +938,7 @@ export class HouseRulesPanel extends HTMLElement {
           await this.ws({ type: 'house_rules/yaml/enable' });
           break;
         case 'copy':
-          await navigator.clipboard?.writeText(this._ui.yaml?.text || '');
+          await hrpCopyText(this._ui.yaml?.text || '', this.shadowRoot);
           this.toast(this.t('copied'));
           break;
         case 'yaml-revert':
