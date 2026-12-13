@@ -75,3 +75,28 @@ export function hrpAddPress(text, press) {
   if (/^presses:\s*$/m.test(text)) return text.replace(/^(presses:\s*\n)/m, `$1${entry}`);
   return `${text.replace(/\n*$/, '\n')}presses:\n${entry}`;
 }
+
+// Copies text to the clipboard. The Clipboard API exists only in a secure context (HTTPS, localhost): over plain HTTP
+// (Home Assistant reached by its LAN address) it falls back to a hidden textarea and execCommand('copy'), then gives
+// the focus back. Throws when neither works, so that the caller never shows a false "Copied".
+export async function hrpCopyText(text, root) {
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
+    await navigator.clipboard.writeText(text);
+  } catch (error) {
+    const previous = root?.activeElement || document.activeElement;
+    const field = document.createElement('textarea');
+    field.value = text;
+    field.readOnly = true;
+    field.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    document.body.appendChild(field);
+    try {
+      field.focus({ preventScroll: true });
+      field.select();
+      if (!document.execCommand?.('copy')) throw error;
+    } finally {
+      field.remove();
+      previous?.focus?.({ preventScroll: true });
+    }
+  }
+}

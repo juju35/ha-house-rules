@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.1 - 2026-12-13
+
+### Fixes
+- **Copy the YAML over plain HTTP**: the Clipboard API exists only in a secure context, so with Home Assistant reached by its LAN address the panel's Copy button copied nothing yet still said *Copied*. It now falls back to a hidden text field and the browser's copy command, and reports an error when neither works.
+
 ## 1.12.0 - 2026-12-13
 
 ### Features
