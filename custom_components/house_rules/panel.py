@@ -48,7 +48,7 @@ async def async_register_panel(hass: HomeAssistant) -> None:
         data["static_registered"] = True
     version = await hass.async_add_executor_job(_version)
     # The sidebar icon set, loaded on every page (once per run), versioned so a new release is fetched again, before
-    # the panel is registered so `house-rules:emblem` resolves when the sidebar first draws the icon.
+    # the panel is registered so `mdi:home-automation` resolves when the sidebar first draws the icon.
     if not data.get("icon_registered"):
         frontend.add_extra_js_url(hass, f"{STATIC_URL}/{ICON_MODULE}?v={version}")
         data["icon_registered"] = True
