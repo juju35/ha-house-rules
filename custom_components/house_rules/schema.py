@@ -208,8 +208,9 @@ COMMON = {
     vol.Optional("notify_actions", default=True): cv.boolean,
     # Step back when an entity the rule drives is operated by hand: the rule does nothing for this long.
     vol.Optional("manual_backoff"): DURATION,
-    # What counts as "by hand": any change not made by House Rules nor an automation / script, or only the device.
-    vol.Optional("manual_from", default="any"): vol.In(("any", "physical")),
+    # What counts as "by hand": any change not made by House Rules nor an automation / script, only the device itself
+    # (physical), or only a person through Home Assistant (user: the app, a dashboard). None: per type (see Rule).
+    vol.Optional("manual_from"): vol.In(("any", "physical", "user")),
 }
 
 # What one press of a button does: shortcuts, Home Assistant actions and House Rules' own actions, run in this order.

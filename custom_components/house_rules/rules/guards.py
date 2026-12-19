@@ -286,6 +286,9 @@ class Doorbell(Rule):
     async def async_cancel(self) -> None:
         await self._stop_flash()
 
+    async def async_quiet(self) -> None:
+        await self._stop_flash()
+
     def current_state(self) -> str:
         return ST_ACTIVE if self.flasher and self.flasher.running else ST_ARMED
 

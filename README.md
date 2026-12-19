@@ -188,7 +188,7 @@ The file is picked up within a few seconds, no restart needed. The cards are add
 | YAML | Edit the whole `house_rules.yaml` (read-only copy when the configuration is stored by the integration) |
 | Settings | Configuration source, global conditions, notification target, Assist sentences, import |
 
-The **All rules** switch of the top bar pauses every rule (`switch.house_rules_all_rules`). Editing is for administrators. **+15 min** and **turn off** on a timer or a lit room are open to every user.
+The **All rules** switch of the top bar pauses every rule (`switch.house_rules_all_rules`); switched off, it also ends the alerts running (flashing lights, chimes, escalations, a doorbell's flash) — what a leak cut stays cut. Editing is for administrators. **+15 min** and **turn off** on a timer or a lit room are open to every user.
 
 ### house_rules.yaml
 
@@ -278,8 +278,8 @@ rooms:
 | `message` | per type | Notification text; may be a template (`{{ rule }}`, `{{ detail }}` and the type's variables) |
 | `image` / `icon` / `url` | none / none / the panel | Notification picture (`/local/…`, sent as `image` for Android and `attachment` for iOS), icon (`mdi:…`, Android), page opened on tap |
 | `data` | none | Extra notification data, merged as is (e.g. `push: {sound: {volume: 0}}`) |
-| `manual_backoff` | none | Step back when an entity the rule drives is switched by hand: the rule does nothing for this long (state `backoff`, **Resume** ends it). For `keep_on`, `auto_off`, `standby_cut`, `presence_light` and `presence_sim`; the rule editor has a picker for it. A change within 15 s of House Rules' own action on the entity is never taken for one by hand (a device reporting late). With `keep_on`, a plug that cuts out by itself also looks like a change by hand: prefer `manual_from: physical` there, or no step back |
-| `manual_from` | `any` | What counts as by hand: `any` change not made by House Rules nor an automation or script (the device, the app, a dashboard), or only the device itself (`physical`) |
+| `manual_backoff` | none | Step back when an entity the rule drives is switched by hand: the rule does nothing for this long (state `backoff`, **Resume** ends it). For `keep_on`, `auto_off`, `standby_cut`, `presence_light` and `presence_sim`; the rule editor has a picker for it. A change within 15 s of House Rules' own action on the entity is never taken for one by hand (a device reporting late) |
+| `manual_from` | `any` (`keep_on`: `user`) | What counts as by hand: `any` change not made by House Rules nor an automation or script (the device, the app, a dashboard), only the device itself (`physical`), or only a person through Home Assistant (`user`: the app, a dashboard). `keep_on` takes `user` by default: a plug that cuts out by itself looks just like one switched off at the plug, and must be turned back on |
 
 Template variables: `sensor_flash` → `entity`, `level`; `leak_guard` → `sensors`; `vacuum_guard` → `room`, `openings`; `appliance_resume` → `entity`, `progress`, `attempt`; `cold_guard` → `reason` (`temperature` / `door`), `temperature`, `level`; `departure_check` → `left`, `fixed` (with `auto_fix`); `load_shedding` → `power`; `cycle_done` → `duration` (minutes), `energy` (kWh), `cost` at the end, `minutes` before it (`before_message`), `cycles` (`maintenance_message`).
 
@@ -900,7 +900,7 @@ One device per rule, plus the House Rules device:
 | `switch.<rule>_enabled` | Rule on/off (writes `enabled`) |
 | `sensor.<rule>_state` | `disabled`, `snoozed`, `backoff`, `idle`, `armed`, `active`, `alert`, `waiting`, `failed` — attributes: `rule_id`, `rule_type`, `detail`, `blocked_by` (a condition, or `master`), `snoozed_until`, `last_run`, `dry_run`, `actions`, `energy_saved` and the type's own |
 | `button.<rule>_test` | Runs the rule's action once |
-| `switch.house_rules_all_rules` | Master switch: off, no rule acts (kept over a restart) |
+| `switch.house_rules_all_rules` | Master switch: off, no rule acts and the running alerts end; a leak's appliances stay cut (kept over a restart) |
 | `switch.house_rules_vacation_mode` | Vacation mode |
 | `sensor.house_rules_active_alerts` | Rules in alert (`house_rules_alerts` attribute: which) |
 | `sensor.house_rules_running_timers` | Running timers (`timers` attribute) |

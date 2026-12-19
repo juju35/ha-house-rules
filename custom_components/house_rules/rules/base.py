@@ -96,6 +96,7 @@ ENTRY_POINTS = (
     "extend",
     "async_press",
     "async_ring",
+    "async_quiet",
 )
 
 
@@ -104,6 +105,8 @@ class Rule:
 
     type: str = ""
     depends_on_rooms = False
+    # What counts as "by hand" for manual_backoff when the rule doesn't say (manual_from).
+    manual_default = "any"
 
     def __init__(self, manager: HouseRules, cfg: dict[str, Any], raw: dict[str, Any]) -> None:
         self.manager = manager
@@ -197,8 +200,10 @@ class Rule:
         # Ours (also a late report of our own action), or an automation / script (a parent context): not by hand.
         if self.manager.ours(ctx) or ctx.parent_id is not None or self.manager.acted_recently(new.entity_id):
             return
-        # `physical`: only the device itself (no user behind the change: not the app, not the dashboard).
-        if self.cfg.get("manual_from") == "physical" and ctx.user_id is not None:
+        how = self.cfg.get("manual_from") or self.manual_default
+        # `physical`: only the device itself (no user behind the change: not the app, not the dashboard);
+        # `user`: only a person through Home Assistant (a device cutting out by itself is not by hand).
+        if (how == "physical" and ctx.user_id is not None) or (how == "user" and ctx.user_id is None):
             return
         until = dt_util.utcnow().timestamp() + self.cfg["manual_backoff"].total_seconds()
         self.shared["backoff_until"] = until
@@ -571,6 +576,12 @@ class Rule:
     async def async_test(self) -> None:
         """The panel's / button's Test: run the rule's action once."""
         self.log("test", "no test action for this rule type", "skipped")
+
+    async def async_quiet(self) -> None:
+        """The master switch went off: end the alert running now (lights, sound, escalation). What a rule cut or
+        holds for safety (a leak's appliances) stays as it is."""
+        if self.current_state() == ST_ALERT:
+            await self.async_acknowledge()
 
     async def async_cancel(self) -> None:
         """Stop what the rule is doing (alert, timer...)."""

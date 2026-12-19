@@ -501,6 +501,13 @@ class HouseRules:
         if value == self.master:
             return
         self.master = value
+        if not value:
+            # The alerts running now end too (a leak's appliances stay cut: that is not an alert's light or sound).
+            for rule in list(self.rules.values()):
+                try:
+                    await rule.async_quiet()
+                except Exception as err:  # noqa: BLE001 - one rule must not keep the others going
+                    _LOGGER.warning("%s: could not end its alert: %s", rule.id, err)
         self.log(None, "master_on" if value else "master_off", "", "ok")
         await self.async_save_now()
         self.update()

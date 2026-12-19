@@ -65,7 +65,10 @@ SENTENCES: dict[str, dict[str, list[str]]] = {
             "quando finisce [la|il|lo] {name}",
             "quanto manca (alla|al|allo) {name}",
         ],
-        "HouseRulesPause": ["metti in pausa [la regola] {name} per {minutes} minuti", "metti in pausa [la regola] {name}"],
+        "HouseRulesPause": [
+            "metti in pausa [la regola] {name} per {minutes} minuti",
+            "metti in pausa [la regola] {name}",
+        ],
         "HouseRulesResume": ["riprendi [la regola] {name}"],
         "HouseRulesWhy": ["perché [la regola] {name} non (funziona|fa niente)"],
     },
@@ -92,7 +95,16 @@ def render(language: str) -> str:
     for intent, sentences in SENTENCES[language].items():
         lines += [f"  {intent}:", "    data:", "      - sentences:"]
         lines += [f'          - "{s}"' for s in sentences]
-    lines += ["lists:", "  name:", "    wildcard: true", "  minutes:", "    range:", "      from: 1", "      to: 1440", ""]
+    lines += [
+        "lists:",
+        "  name:",
+        "    wildcard: true",
+        "  minutes:",
+        "    range:",
+        "      from: 1",
+        "      to: 1440",
+        "",
+    ]
     return "\n".join(lines)
 
 
@@ -111,9 +123,7 @@ def write(config_dir: str, language: str) -> str:
 
 async def async_install(hass: HomeAssistant) -> list[str]:
     """Write the sentences (English and Home Assistant's language), then have Assist read them again."""
-    files = [
-        await hass.async_add_executor_job(write, hass.config.config_dir, language) for language in languages(hass)
-    ]
+    files = [await hass.async_add_executor_job(write, hass.config.config_dir, language) for language in languages(hass)]
     if hass.services.has_service("conversation", "reload"):
         try:
             await hass.services.async_call("conversation", "reload", {}, blocking=True)

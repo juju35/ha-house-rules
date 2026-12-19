@@ -23,6 +23,9 @@ class KeepOn(Rule):
     """Turns the target entities back on when they go off (after `delay`), at most `max_attempts` per `window`."""
 
     type = KEEP_ON
+    # A plug that cuts out by itself looks like one switched off at the plug: only a person through Home Assistant
+    # (the app, a dashboard) counts as "by hand", unless the rule says otherwise.
+    manual_default = "user"
 
     async def async_start(self) -> None:
         self.track(self.targets(), self._on_change)

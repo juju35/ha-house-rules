@@ -26,7 +26,11 @@ The room's `door` sensor reads closed (`off`). Open the door, or call the action
 
 ## *Stepped back* although nobody touched the plug
 
-A plug that cuts out on its own, or reports late long after House Rules switched it, looks like a change by hand. Set `manual_from: physical`, or remove `manual_backoff` from a `keep_on` rule.
+A device reporting its state long after House Rules switched it (more than 15 seconds) looks like a change by hand. Set `manual_from: user` on the rule: only a change from the app or a dashboard then counts. A `keep_on` rule already works that way, so a plug that cuts out by itself is turned back on as usual.
+
+## I switched every rule off, and the leak appliance stayed off
+
+That's on purpose: the **All rules** switch ends the alerts running (lights, sounds), but what a leak cut stays cut until the leak is gone, for safety. Turn it back on yourself once the floor is dry.
 
 ## No estimated end for my washing machine
 

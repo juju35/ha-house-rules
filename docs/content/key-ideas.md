@@ -43,7 +43,7 @@ Add `dry_run: true` to a rule: it does nothing, but the **Journal** shows what i
 
 ## Hands off when you take over
 
-Add `manual_backoff` to a rule: when you switch one of its devices yourself (the switch on the wall, the app, a dashboard), it steps back for that long instead of undoing what you did. Its state says *Stepped back*, with until when; **Resume** ends it. And the **All rules** switch at the top of the panel pauses every rule at once.
+Add `manual_backoff` to a rule: when you switch one of its devices yourself (the switch on the wall, the app, a dashboard), it steps back for that long instead of undoing what you did. Its state says *Stepped back*, with until when; **Resume** ends it. A `keep_on` rule only counts a change from the app or a dashboard, so a plug that cuts out by itself is still turned back on. And the **All rules** switch at the top of the panel pauses every rule at once, and ends the alerts running.
 
 > [!EXAMPLE]
 > The hallway light goes off on its own when the hallway is empty. Tonight you switch it on by hand to sort the shoes: with `manual_backoff: "00:30:00"`, the rule leaves it alone for half an hour.

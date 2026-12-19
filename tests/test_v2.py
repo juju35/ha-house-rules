@@ -553,3 +553,45 @@ async def test_removed_surplus_rule_turns_its_loads_off(hass: HomeAssistant, cal
     await manager.async_delete_rule("sun")
     await hass.async_block_till_done()
     assert entities(calls["switch.turn_off"]) == ["switch.water_heater"]
+
+
+# ---------- the two limits ----------
+async def test_keep_on_plug_cutting_out_is_not_by_hand(hass: HomeAssistant, calls):
+    hass.states.async_set("switch.fridge", "on")
+    manager = await start(
+        hass, "rules:\n  - {id: fridge, type: keep_on, entity_id: switch.fridge, manual_backoff: 1800}\n", calls
+    )
+    rule = manager.rules["fridge"]
+    hass.states.async_set("switch.fridge", "off")  # the plug cut out: no user behind it
+    await hass.async_block_till_done()
+    assert rule.backoff_until is None
+    await tick(hass, 30)
+    assert "switch.fridge" in entities(calls["switch.turn_on"])  # turned back on (the mock never confirms it)
+    hass.states.async_set("switch.fridge", "on")
+    await tick(hass, 30)
+    hass.states.async_set("switch.fridge", "off", context=Context(user_id="someone"))  # from the app
+    await hass.async_block_till_done()
+    assert rule.backoff_until is not None
+
+
+async def test_master_off_ends_the_running_alerts_but_keeps_a_leak_cut(hass: HomeAssistant, calls):
+    hass.states.async_set("switch.dishwasher", "on")
+    manager = await start(
+        hass,
+        """
+rules:
+  - {id: door, type: sensor_flash, trigger: {entity_id: binary_sensor.door}, lights: light.hall}
+  - {id: leak, type: leak_guard, sensors: binary_sensor.leak, cut: switch.dishwasher, lights: light.kitchen}
+""",
+        calls,
+    )
+    hass.states.async_set("binary_sensor.door", "on")
+    hass.states.async_set("binary_sensor.leak", "on")
+    await tick(hass, 2, 1)
+    assert manager.rules["door"].flasher.running and manager.rules["leak"].flasher.running
+    await manager.async_set_master(False)
+    await hass.async_block_till_done()
+    assert not manager.rules["door"].flasher.running
+    assert not manager.rules["leak"].flasher.running
+    assert manager.is_blocked("switch.dishwasher")  # still kept off
+    assert not [c for c in calls["homeassistant.turn_on"] if c.data["entity_id"] == "switch.dishwasher"]
