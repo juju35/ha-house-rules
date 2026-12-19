@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Režim dovolenky"
+      },
+      "master": {
+        "name": "Všetky pravidlá"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Vypnuté",
           "snoozed": "Pozastavené",
+          "backoff": "Stiahnuté",
           "idle": "V pokoji",
           "armed": "Aktivované",
           "active": "Aktívne",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Opraviť"
+    },
+    "intent_unknown": {
+      "message": "Nepoznám pravidlo s názvom {name}."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: zostáva asi {minutes} min, koniec okolo {time}."
+    },
+    "intent_cycle_running": {
+      "message": "{rule} beží."
+    },
+    "intent_cycle_door": {
+      "message": "{rule} skončilo o {time}. Dvierka ešte neboli otvorené."
+    },
+    "intent_cycle_done": {
+      "message": "{rule} skončilo o {time}."
+    },
+    "intent_cycle_idle": {
+      "message": "{rule} nebeží."
+    },
+    "intent_paused": {
+      "message": "{rule} je pozastavené do {time}."
+    },
+    "intent_resumed": {
+      "message": "{rule} je znova aktívne."
+    },
+    "intent_why_master": {
+      "message": "Všetky pravidlá sú pozastavené: hlavný vypínač je vypnutý."
+    },
+    "intent_why_snoozed": {
+      "message": "{rule} je pozastavené do {time}."
+    },
+    "intent_why_backoff": {
+      "message": "{rule} sa stiahlo: {entity} bolo ovládané ručne. Znova koná o {time}."
+    },
+    "intent_why_blocked": {
+      "message": "{rule} čaká: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {

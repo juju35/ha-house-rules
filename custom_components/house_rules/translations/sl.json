@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Način dopusta"
+      },
+      "master": {
+        "name": "Vsa pravila"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Onemogočeno",
           "snoozed": "Začasno ustavljeno",
+          "backoff": "Umaknjeno",
           "idle": "Mirovanje",
           "armed": "Vklopljeno",
           "active": "Aktivno",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Popravi"
+    },
+    "intent_unknown": {
+      "message": "Ne poznam pravila z imenom {name}."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: ostalo je približno {minutes} min, konec okoli {time}."
+    },
+    "intent_cycle_running": {
+      "message": "{rule} teče."
+    },
+    "intent_cycle_door": {
+      "message": "{rule} je končalo ob {time}. Vrata še niso bila odprta."
+    },
+    "intent_cycle_done": {
+      "message": "{rule} je končalo ob {time}."
+    },
+    "intent_cycle_idle": {
+      "message": "{rule} ne teče."
+    },
+    "intent_paused": {
+      "message": "{rule} je ustavljeno do {time}."
+    },
+    "intent_resumed": {
+      "message": "{rule} je spet dejavno."
+    },
+    "intent_why_master": {
+      "message": "Vsa pravila so začasno ustavljena: glavno stikalo je izklopljeno."
+    },
+    "intent_why_snoozed": {
+      "message": "{rule} je ustavljeno do {time}."
+    },
+    "intent_why_backoff": {
+      "message": "{rule} se je umaknilo: {entity} je bil uporabljen ročno. Spet deluje ob {time}."
+    },
+    "intent_why_blocked": {
+      "message": "{rule} čaka: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {

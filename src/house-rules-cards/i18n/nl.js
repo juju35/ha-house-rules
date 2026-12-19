@@ -29,6 +29,7 @@ export default {
   "left": "nog {t}",
   "state.disabled": "Uitgeschakeld",
   "state.snoozed": "Gepauzeerd",
+  "state.backoff": "Teruggetrokken",
   "state.idle": "In rust",
   "state.armed": "Actief gesteld",
   "state.active": "Actief",

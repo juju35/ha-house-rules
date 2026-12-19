@@ -8,17 +8,17 @@ subtitle: A tour of the House Rules page in the sidebar, tab by tab.
 > [!SUMMARY]
 > The **House Rules** page of the sidebar holds everything. **Activity** shows what is happening now, **Rules** lists your rules, **Journal** tells you what happened — the first place to look when something surprised you.
 
-Six tabs, from left to right. The panel follows your Home Assistant theme; this guide too.
+Seven tabs, from left to right. At the top, the **All rules** switch pauses every rule at once (and back on, they all act again). The panel follows your Home Assistant theme; this guide too.
 
 ## Activity
 
-What is happening now: alerts (acknowledge, snooze), running timers and plugs in standby counting down (+15 min, turn off), rooms lit by presence, and the state of every rule.
+What is happening now: alerts (acknowledge, snooze), the appliances running a cycle (their estimated end, energy, cost and next maintenance), running timers and plugs in standby counting down (+15 min, turn off — after a restart, a badge says they were restored), rooms lit by presence, and the state of every rule (**Resume** one that is paused or stepped back).
 
 ![Activity tab](shot:panel-activity|700)
 
 ## Rules
 
-Your rules by type. Switch one on or off, **Test** it, click it to edit it. **+** at the top creates a new one. Under each rule, how many times it acted and the energy it saved; a rule in dry run carries a *Dry run* badge.
+Your rules by type. Switch one on or off, **Test** it, **Pause** it for 30 min to 24 h (or **Resume** it), click it to edit it. **+** at the top creates a new one. Under each rule, how many times it acted and the energy it saved; a rule in dry run carries a *Dry run* badge.
 
 ![Rules tab](shot:panel-rules|700)
 
@@ -36,9 +36,15 @@ One card per room: its lights, windows and doors, presence and light level, shut
 
 ## Journal
 
-Everything the rules did, day by day, searchable. The first place to look when something surprised you. At the top: today's runs, the alerts, the failures, the actions in all and the energy saved.
+Everything the rules did, day by day, searchable — and what they did not do, with the reason (**Not done**), and the pauses (**Pauses**: paused, resumed, stepped back, master switch). The first place to look when something surprised you. At the top: today's runs, the alerts, the failures, the actions in all and the energy saved.
 
 ![Journal tab](shot:panel-journal|700)
+
+## Suggestions
+
+Rules proposed from the habits of the house over the last 30 days, read again each night (or now, with **Analyze now**): a plug you always turn off about the same time after switching it on, a plug that draws standby power all night. Each comes with what was seen and its YAML. **Create the rule** opens it in the editor; **Ignore** never proposes it again. Nothing is created without you.
+
+![Suggestions tab](shot:panel-suggestions|700)
 
 ## YAML
 

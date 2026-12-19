@@ -26,7 +26,21 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.template import Template
 from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN, RESULT_DRY, SAVING_CAP, ST_ALERT, ST_ARMED, ST_DISABLED, ST_SNOOZED
+from ..const import (
+    BLOCK_BACKOFF,
+    BLOCK_CONDITIONS,
+    BLOCK_DISABLED,
+    BLOCK_MASTER,
+    BLOCK_SNOOZED,
+    DOMAIN,
+    RESULT_DRY,
+    SAVING_CAP,
+    ST_ALERT,
+    ST_ARMED,
+    ST_BACKOFF,
+    ST_DISABLED,
+    ST_SNOOZED,
+)
 
 if TYPE_CHECKING:
     from ..manager import HouseRules
@@ -56,6 +70,16 @@ NOT_COUNTED = (
     "notify_ack",
     "notify_snooze",
     "notify_fix",
+    "snoozed",
+    "pause_end",
+    "backoff",
+    "backoff_end",
+    "restored",
+    "room_entered",
+    "room_left",
+    "before_end",
+    "progress",
+    "maintenance",
 )
 # The rule's own entry points, run in its dry-run scope (async_stop too: what it puts back on stop is not done).
 # Every method the panel, the services or a notification button call goes here, or it would really act in dry run
@@ -130,12 +154,80 @@ class Rule:
         return None
 
     def snooze(self, seconds: float | None) -> None:
+        """Pause the rule for `seconds`; none (0) resumes it now, and ends a step back too."""
         if seconds:
-            self.shared["snoozed_until"] = dt_util.utcnow().timestamp() + seconds
+            until = dt_util.utcnow().timestamp() + seconds
+            self.shared["snoozed_until"] = until
+            self.log("snoozed", dt_util.as_local(dt_util.utc_from_timestamp(until)).strftime("%H:%M"), "ok")
         else:
+            was = self.snoozed_until or self.backoff_until
             self.shared.pop("snoozed_until", None)
+            self.shared.pop("backoff_until", None)
+            self.shared.pop("backoff_entity", None)
+            if was:
+                self.log("pause_end", "", "ok")
         self.manager.save()
         self.manager.update()
+
+    # ---------- stepping back on manual control (manual_backoff) ----------
+    @property
+    def backoff_until(self) -> float | None:
+        until = self.shared.get("backoff_until")
+        if until and until > dt_util.utcnow().timestamp():
+            return until
+        return None
+
+    def controlled(self) -> list[str]:
+        """The entities the rule drives: operated by hand, the rule steps back (`manual_backoff`)."""
+        return []
+
+    def watch_manual(self) -> None:
+        """Follow the driven entities when the rule steps back on manual control (called after async_start)."""
+        if self.cfg.get("manual_backoff"):
+            self.track(self.controlled(), self._on_manual)
+
+    @callback
+    def _on_manual(self, event: Event) -> None:
+        old, new = changed(event)
+        if old is None or new is None or old.state == new.state:
+            return
+        if new.state in UNAVAILABLE or old.state in UNAVAILABLE:
+            return
+        ctx = new.context
+        # Ours, or an automation / script (it has a parent context): not by hand.
+        if self.manager.ours(ctx) or ctx.parent_id is not None:
+            return
+        # `physical`: only the device itself (no user behind the change: not the app, not the dashboard).
+        if self.cfg.get("manual_from") == "physical" and ctx.user_id is not None:
+            return
+        until = dt_util.utcnow().timestamp() + self.cfg["manual_backoff"].total_seconds()
+        self.shared["backoff_until"] = until
+        self.shared["backoff_entity"] = new.entity_id
+        local = dt_util.as_local(dt_util.utc_from_timestamp(until)).strftime("%H:%M")
+        self.log("backoff", f"{self.friendly(new.entity_id)} · {local}", "ok")
+        self.manager.save()
+        self.manager.update()
+
+    def why_not(self) -> str | None:
+        """Why the rule does not act now: master, disabled, snoozed, backoff, a respected condition, conditions."""
+        if not self.manager.master:
+            return BLOCK_MASTER
+        if not self.enabled:
+            return BLOCK_DISABLED
+        if self.snoozed_until:
+            return BLOCK_SNOOZED
+        if self.backoff_until:
+            return BLOCK_BACKOFF
+        if blocked := self.manager.blocked_by(self.respect):
+            return blocked
+        if not self.conditions_hold():
+            return BLOCK_CONDITIONS
+        return None
+
+    def skip(self, detail: str = "") -> None:
+        """A journal entry for an action not done, with the reason (the journal's "why")."""
+        reason = self.why_not()
+        self.log("skipped", " · ".join(x for x in (detail, reason) if x), "skipped")
 
     # ---------- lifecycle ----------
     async def async_start(self) -> None:
@@ -148,8 +240,8 @@ class Rule:
 
     # ---------- gates ----------
     def active(self) -> bool:
-        """The rule may act now: enabled, not snoozed, no respected condition stopping it."""
-        if not self.enabled or self.snoozed_until:
+        """The rule may act now: master switch on, enabled, not snoozed nor stepping back, no condition stopping it."""
+        if not self.manager.master or not self.enabled or self.snoozed_until or self.backoff_until:
             return False
         return self.manager.blocked_by(self.respect) is None and self.conditions_hold()
 
@@ -359,22 +451,44 @@ class Rule:
         return True
 
     async def notify(
-        self, title: str | None, message: str, critical: bool = False, *, image: str | None = None, **variables: Any
+        self,
+        title: str | None,
+        message: str,
+        critical: bool = False,
+        *,
+        image: str | None = None,
+        extra: dict[str, Any] | None = None,
+        buttons: bool = True,
+        **variables: Any,
     ) -> bool:
-        """Notify with the rule's target, picture (or `image`), icon and link; `message` may be a template."""
+        """Notify with the rule's target, picture (or `image`), icon and link; `message` may be a template.
+
+        `extra`: more notification data (progress bar, sticky...), merged under the rule's own `data`."""
+        from ..manager import deep_merge
+
         message = self.render(message, variables)
-        quiet = self.cfg.get("quiet_notify") if self.manager.quiet() else None
-        buttons = self.buttons()
+        options: dict[str, Any] = {**self.cfg, "image": image} if image and not self.cfg.get("image") else self.cfg
+        if extra:
+            options = {**options, "data": deep_merge(extra, self.cfg.get("data") or {})}
         return await self.manager.notify(
-            quiet or self.cfg.get("notify"),
+            self.target(),
             title or self.name,
             message,
             critical,
             tag=f"{DOMAIN}_{self.id}",
-            options={**self.cfg, "image": image} if image and not self.cfg.get("image") else self.cfg,
+            options=options,
             rule=self,
-            buttons=buttons,
+            buttons=self.buttons() if buttons else (),
         )
+
+    def target(self) -> str | None:
+        """The rule's notification target now (its quiet-hours one while they run)."""
+        quiet = self.cfg.get("quiet_notify") if self.manager.quiet() else None
+        return quiet or self.cfg.get("notify")
+
+    async def clear_notification(self) -> None:
+        """Take the rule's last notification off the phones (Companion app)."""
+        await self.manager.clear_notification(self.target(), f"{DOMAIN}_{self.id}")
 
     def render(self, text: str, variables: dict[str, Any]) -> str:
         """A message with `{{ … }}` / `{% … %}`: rendered with the rule's variables; the raw text if it fails."""
@@ -420,6 +534,10 @@ class Rule:
     def timers(self) -> list[dict[str, Any]]:
         return []
 
+    def cycle(self) -> dict[str, Any] | None:
+        """cycle_done: the cycle running now (see CycleDone)."""
+        return None
+
     def lit_room(self) -> dict[str, Any] | None:
         """presence_light: the room it keeps lit (see PresenceLight)."""
         return None
@@ -429,6 +547,8 @@ class Rule:
             state = ST_DISABLED
         elif self.snoozed_until:
             state = ST_SNOOZED
+        elif self.backoff_until:
+            state = ST_BACKOFF
         else:
             state = self.current_state()
         return {
@@ -437,8 +557,10 @@ class Rule:
             "name": self.name,
             "state": state,
             "detail": self.detail,
-            "blocked": self.manager.blocked_by(self.respect),
+            "blocked": BLOCK_MASTER if not self.manager.master else self.manager.blocked_by(self.respect),
             "snoozed_until": self.snoozed_until,
+            "backoff_until": self.backoff_until,
+            "backoff_entity": self.shared.get("backoff_entity") if self.backoff_until else None,
             "last_run": self.last_run or self.shared.get("last_run"),
             "dry_run": self.dry_run,
             "stats": dict(self.stats()),

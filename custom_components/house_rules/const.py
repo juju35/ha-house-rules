@@ -16,6 +16,8 @@ STORAGE_VERSION: Final = 1
 SIGNAL_UPDATE: Final = f"{DOMAIN}_update"
 SIGNAL_RULES: Final = f"{DOMAIN}_rules"
 EVENT_FIRED: Final = f"{DOMAIN}_fired"
+# vacuum_follow: the robot came into a room / left it (data: rule, vacuum, room, event, duration).
+EVENT_VACUUM_ROOM: Final = f"{DOMAIN}_vacuum_room"
 
 # Rule types, in the order the panel lists them.
 KEEP_ON: Final = "keep_on"
@@ -81,7 +83,16 @@ ST_ACTIVE: Final = "active"
 ST_ALERT: Final = "alert"
 ST_WAITING: Final = "waiting"
 ST_FAILED: Final = "failed"
-STATES: Final = (ST_DISABLED, ST_SNOOZED, ST_IDLE, ST_ARMED, ST_ACTIVE, ST_ALERT, ST_WAITING, ST_FAILED)
+# Stepped back: one of the entities it drives was operated by hand (manual_backoff), it waits before acting again.
+ST_BACKOFF: Final = "backoff"
+STATES: Final = (ST_DISABLED, ST_SNOOZED, ST_BACKOFF, ST_IDLE, ST_ARMED, ST_ACTIVE, ST_ALERT, ST_WAITING, ST_FAILED)
+
+# Why a rule does not act now (beside the respected conditions): the master switch is off, it steps back.
+BLOCK_MASTER: Final = "master"
+BLOCK_BACKOFF: Final = "backoff"
+BLOCK_SNOOZED: Final = "snoozed"
+BLOCK_DISABLED: Final = "disabled"
+BLOCK_CONDITIONS: Final = "conditions"
 
 
 JOURNAL_SIZE: Final = 300

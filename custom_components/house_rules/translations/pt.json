@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Modo férias"
+      },
+      "master": {
+        "name": "Todas as regras"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Desativada",
           "snoozed": "Em pausa",
+          "backoff": "Afastada",
           "idle": "Em repouso",
           "armed": "Armada",
           "active": "Ativa",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Corrigir"
+    },
+    "intent_unknown": {
+      "message": "Não conheço nenhuma regra chamada {name}."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: faltam cerca de {minutes} min, termina por volta das {time}."
+    },
+    "intent_cycle_running": {
+      "message": "{rule} está em curso."
+    },
+    "intent_cycle_door": {
+      "message": "{rule} terminou às {time}. A porta ainda não foi aberta."
+    },
+    "intent_cycle_done": {
+      "message": "{rule} terminou às {time}."
+    },
+    "intent_cycle_idle": {
+      "message": "{rule} não está a funcionar."
+    },
+    "intent_paused": {
+      "message": "{rule} está em pausa até às {time}."
+    },
+    "intent_resumed": {
+      "message": "{rule} está de novo ativa."
+    },
+    "intent_why_master": {
+      "message": "Todas as regras estão em pausa: o interruptor geral está desligado."
+    },
+    "intent_why_snoozed": {
+      "message": "{rule} está em pausa até às {time}."
+    },
+    "intent_why_backoff": {
+      "message": "{rule} afastou-se: {entity} foi usado à mão. Volta a atuar às {time}."
+    },
+    "intent_why_blocked": {
+      "message": "{rule} aguarda: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {

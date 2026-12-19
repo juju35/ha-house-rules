@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Semesterläge"
+      },
+      "master": {
+        "name": "Alla regler"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Inaktiverad",
           "snoozed": "Pausad",
+          "backoff": "Tillbakadragen",
           "idle": "Vilande",
           "armed": "Aktiverad",
           "active": "Aktiv",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Åtgärda"
+    },
+    "intent_unknown": {
+      "message": "Jag känner inte till någon regel som heter {name}."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: cirka {minutes} min kvar, klar runt {time}."
+    },
+    "intent_cycle_running": {
+      "message": "{rule} pågår."
+    },
+    "intent_cycle_door": {
+      "message": "{rule} blev klar kl. {time}. Luckan har inte öppnats än."
+    },
+    "intent_cycle_done": {
+      "message": "{rule} blev klar kl. {time}."
+    },
+    "intent_cycle_idle": {
+      "message": "{rule} är inte igång."
+    },
+    "intent_paused": {
+      "message": "{rule} är pausad till {time}."
+    },
+    "intent_resumed": {
+      "message": "{rule} är aktiv igen."
+    },
+    "intent_why_master": {
+      "message": "Alla regler är pausade: huvudbrytaren är av."
+    },
+    "intent_why_snoozed": {
+      "message": "{rule} är pausad till {time}."
+    },
+    "intent_why_backoff": {
+      "message": "{rule} har dragit sig tillbaka: {entity} användes för hand. Den agerar igen kl. {time}."
+    },
+    "intent_why_blocked": {
+      "message": "{rule} väntar: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {

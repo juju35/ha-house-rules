@@ -49,6 +49,9 @@ def async_register(hass: HomeAssistant) -> None:
         ws_import_analyze,
         ws_import_apply,
         ws_vacation,
+        ws_master,
+        ws_suggestions,
+        ws_suggestion_dismiss,
         ws_yaml_get,
         ws_yaml_save,
     ):
@@ -312,6 +315,39 @@ async def ws_import_analyze(
     if (manager := _manager(hass)) is None:
         return _not_loaded(connection, msg)
     connection.send_result(msg["id"], await analyze(hass, manager))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/master", vol.Required("value"): bool})
+@websocket_api.async_response
+async def ws_master(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The master switch: every rule on, or none."""
+    if (manager := _manager(hass)) is None:
+        return _not_loaded(connection, msg)
+    await manager.async_set_master(msg["value"])
+    connection.send_result(msg["id"])
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/suggestions"})
+@websocket_api.async_response
+async def ws_suggestions(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Read the habits of the house again now: the suggested rules."""
+    if (manager := _manager(hass)) is None:
+        return _not_loaded(connection, msg)
+    connection.send_result(msg["id"], {"suggestions": await manager.async_suggest()})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/suggestions/dismiss", vol.Required("id"): str})
+@websocket_api.async_response
+async def ws_suggestion_dismiss(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    if (manager := _manager(hass)) is None:
+        return _not_loaded(connection, msg)
+    manager.dismiss_suggestion(msg["id"])
+    connection.send_result(msg["id"])
 
 
 @websocket_api.require_admin

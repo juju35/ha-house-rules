@@ -29,6 +29,7 @@ export default {
   "left": "še {t}",
   "state.disabled": "Onemogočeno",
   "state.snoozed": "Začasno ustavljeno",
+  "state.backoff": "Umaknjeno",
   "state.idle": "Mirovanje",
   "state.armed": "Vklopljeno",
   "state.active": "Aktivno",

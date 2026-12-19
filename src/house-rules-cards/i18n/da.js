@@ -29,6 +29,7 @@ export default {
   "left": "{t} tilbage",
   "state.disabled": "Deaktiveret",
   "state.snoozed": "På pause",
+  "state.backoff": "Trukket tilbage",
   "state.idle": "Inaktiv",
   "state.armed": "Tilkoblet",
   "state.active": "Aktiv",

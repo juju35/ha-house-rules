@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Режим отпуск"
+      },
+      "master": {
+        "name": "Всички правила"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Изключено",
           "snoozed": "Спряно временно",
+          "backoff": "Отдръпнато",
           "idle": "В покой",
           "armed": "Активирано",
           "active": "Активно",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Поправи"
+    },
+    "intent_unknown": {
+      "message": "Не познавам правило с име {name}."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: остават около {minutes} мин, край около {time}."
+    },
+    "intent_cycle_running": {
+      "message": "{rule} работи."
+    },
+    "intent_cycle_door": {
+      "message": "{rule} приключи в {time}. Вратата още не е отворена."
+    },
+    "intent_cycle_done": {
+      "message": "{rule} приключи в {time}."
+    },
+    "intent_cycle_idle": {
+      "message": "{rule} не работи."
+    },
+    "intent_paused": {
+      "message": "{rule} е на пауза до {time}."
+    },
+    "intent_resumed": {
+      "message": "{rule} отново е активно."
+    },
+    "intent_why_master": {
+      "message": "Всички правила са на пауза: главният превключвател е изключен."
+    },
+    "intent_why_snoozed": {
+      "message": "{rule} е на пауза до {time}."
+    },
+    "intent_why_backoff": {
+      "message": "{rule} се отдръпна: {entity} беше използвано на ръка. Действа отново в {time}."
+    },
+    "intent_why_blocked": {
+      "message": "{rule} чака: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {

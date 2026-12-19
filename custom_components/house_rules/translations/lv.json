@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Atvaļinājuma režīms"
+      },
+      "master": {
+        "name": "Visi noteikumi"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Atspējots",
           "snoozed": "Apturēts",
+          "backoff": "Atkāpies",
           "idle": "Dīkstāvē",
           "armed": "Aktivizēts",
           "active": "Aktīvs",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Labot"
+    },
+    "intent_unknown": {
+      "message": "Es nezinu noteikumu ar nosaukumu {name}."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: atlikušas ap {minutes} min, beigas ap {time}."
+    },
+    "intent_cycle_running": {
+      "message": "{rule} darbojas."
+    },
+    "intent_cycle_door": {
+      "message": "{rule} beidza plkst. {time}. Durvis vēl nav atvērtas."
+    },
+    "intent_cycle_done": {
+      "message": "{rule} beidza plkst. {time}."
+    },
+    "intent_cycle_idle": {
+      "message": "{rule} nedarbojas."
+    },
+    "intent_paused": {
+      "message": "{rule} ir apturēts līdz {time}."
+    },
+    "intent_resumed": {
+      "message": "{rule} atkal ir aktīvs."
+    },
+    "intent_why_master": {
+      "message": "Visi noteikumi ir apturēti: galvenais slēdzis ir izslēgts."
+    },
+    "intent_why_snoozed": {
+      "message": "{rule} ir apturēts līdz {time}."
+    },
+    "intent_why_backoff": {
+      "message": "{rule} atkāpās: {entity} tika lietots ar roku. Atkal darbojas plkst. {time}."
+    },
+    "intent_why_blocked": {
+      "message": "{rule} gaida: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {

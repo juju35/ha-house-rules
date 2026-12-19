@@ -36,7 +36,7 @@ export class HouseRulesPanel extends HTMLElement {
     super();
     this.attachShadow({ mode: 'open' });
     this._data = undefined;
-    this._ui = { tab: 'activity', filter: null, editing: null, search: '', jfilter: 'all', rooms: null, settings: null, open: new Set(), secs: new Set() };
+    this._ui = { tab: 'activity', filter: null, editing: null, search: '', jfilter: 'all', pausing: null, rooms: null, settings: null, open: new Set(), secs: new Set() };
   }
 
   set hass(hass) {
@@ -89,6 +89,7 @@ export class HouseRulesPanel extends HTMLElement {
         rules: 'mdi:format-list-checks',
         rooms: 'mdi:floor-plan',
         journal: 'mdi:history',
+        suggestions: 'mdi:lightbulb-outline',
         yaml: 'mdi:code-tags',
         settings: 'mdi:cog',
       },
@@ -243,7 +244,7 @@ export class HouseRulesPanel extends HTMLElement {
       )
       .join('');
     const scene = hrs().scene(d.rules || [], this.dark);
-    return `<header class="hdr">${scene}<div class="ground"></div><div class="hdrc"><button class="rbtn menu" data-action="menu" aria-label="Menu"><ha-icon icon="mdi:menu"></ha-icon></button>${this.icon('house-rules:emblem', alerts ? 'red' : 'indigo')}<div class="grow"><div class="ttl" style="font-size:20px;line-height:24px">House Rules</div><div class="sub">${hrpEsc(sub)}</div></div><div class="row">${status}<button class="rbtn" data-action="reload" aria-label="${this.t('reload')}" title="${this.t('reload')}"><ha-icon icon="mdi:refresh"></ha-icon></button><button class="rbtn" data-action="new" aria-label="${this.t('new_rule')}" title="${this.t('new_rule')}"><ha-icon icon="mdi:plus"></ha-icon></button></div></div></header><nav class="tabs" role="tablist">${tabs}</nav>`;
+    return `<header class="hdr">${scene}<div class="ground"></div><div class="hdrc"><button class="rbtn menu" data-action="menu" aria-label="Menu"><ha-icon icon="mdi:menu"></ha-icon></button>${this.icon('house-rules:emblem', alerts ? 'red' : 'indigo')}<div class="grow"><div class="ttl" style="font-size:20px;line-height:24px">House Rules</div><div class="sub">${hrpEsc(sub)}</div></div><div class="row">${status}${this.masterSwitch(d)}<button class="rbtn" data-action="reload" aria-label="${this.t('reload')}" title="${this.t('reload')}"><ha-icon icon="mdi:refresh"></ha-icon></button><button class="rbtn" data-action="new" aria-label="${this.t('new_rule')}" title="${this.t('new_rule')}"><ha-icon icon="mdi:plus"></ha-icon></button></div></div></header><nav class="tabs" role="tablist">${tabs}</nav>`;
   }
 
   tile(icon, tone, name, state, extra = '') {
@@ -254,8 +255,48 @@ export class HouseRulesPanel extends HTMLElement {
   ruleLine(r) {
     let text = this.t(`state.${r.state}`);
     if (r.blocked) text = this.t(`blocked.${r.blocked}`);
+    if (r.state === 'snoozed' && r.snoozed_until) text = this.t('paused_until', { time: this.time(r.snoozed_until) });
+    if (r.state === 'backoff' && r.backoff_until) {
+      const entity = this._hass?.states?.[r.backoff_entity]?.attributes?.friendly_name || r.backoff_entity || '';
+      text = this.t('backoff_until', { entity, time: this.time(r.backoff_until) });
+    }
     if (r.detail) text += ` · ${r.detail}`;
     return text;
+  }
+
+  // The master switch, in the top bar: off, no rule acts.
+  masterSwitch(d) {
+    const on = d.master !== false;
+    return `<span class="master" title="${hrpEsc(this.t('master_help'))}"><span class="mlabel">${hrpEsc(this.t('master'))}</span><label class="sw"><input type="checkbox" data-master ${on ? 'checked' : ''} aria-label="${hrpEsc(this.t('master'))}"><span></span></label></span>`;
+  }
+
+  // A rule paused or stepping back: Resume; else Pause, which opens its durations.
+  pauseButtons(r) {
+    if (r.state === 'disabled') return '';
+    if (r.state === 'snoozed' || r.state === 'backoff') return `<button class="btn sm" data-unsnooze="${hrpEsc(r.id)}">${this.t('resume')}</button>`;
+    return `<button class="btn sm" data-pause="${hrpEsc(r.id)}" aria-expanded="${this._ui.pausing === r.id}">${this.t('pause')}</button>`;
+  }
+
+  // The durations of a pause, at the top of the rule's row.
+  pauseMenu(r) {
+    if (this._ui.pausing !== r.id) return '';
+    const chips = HRP_PAUSES.map((m) => `<button class="chip" data-pause-for="${hrpEsc(r.id)}|${m}">${hrpEsc(m < 60 ? `${m} min` : `${m / 60} h`)}</button>`).join('');
+    return `<div class="pausemenu" role="group" aria-label="${hrpEsc(this.t('pause_for', { name: r.name }))}"><span class="sub small">${hrpEsc(this.t('pause_for', { name: r.name }))}</span><div class="chips">${chips}</div><button class="rbtn plain" data-pause="" aria-label="${this.t('close')}"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
+  }
+
+  // An appliance's cycle: its ring (estimated end), or its icon.
+  cycleTile(c) {
+    const ring = c.ends && c.total ? this.ring({ ends: c.ends, total: c.total }) : this.icon('mdi:washing-machine', c.phase === 'done' ? 'red' : 'blue', 64);
+    let line;
+    if (c.phase === 'done') line = this.t('cycle_done_at', { time: this.time(c.done_at) });
+    else if (c.ends) line = this.t('cycle_ends', { pct: c.progress ?? 0, time: this.time(c.ends) });
+    else line = this.t('cycle_learning', { n: c.learnt || 0 });
+    const parts = [];
+    if (c.energy_kwh) parts.push(`${c.energy_kwh.toFixed(2)} kWh`);
+    if (c.cost != null && c.energy_kwh) parts.push(c.cost.toFixed(2));
+    parts.push(this.count('cycles', c.cycles || 0));
+    const care = c.maintenance_in != null ? `<div class="sub small">${hrpEsc(this.count('maintenance_in', c.maintenance_in))}</div>` : '';
+    return `<div class="tile" style="gap:14px">${ring}<div class="grow"><div class="tname">${hrpEsc(c.name)}</div><div class="tstate" style="color:${this.tone(c.phase === 'done' ? 'red' : 'blue')[0]}">${hrpEsc(line)}</div><div class="sub small">${hrpEsc(parts.join(' · '))}</div>${care}</div></div>`;
   }
 
   // "12 actions · 1.4 kWh saved": what the rule did since its statistics started.
@@ -311,14 +352,25 @@ export class HouseRulesPanel extends HTMLElement {
       .join('');
     const watch = (d.rules || [])
       .filter((r) => r.state !== 'alert')
-      .map((r) => this.tile(hrs().icons[r.type], hrs().tone[r.state] || 'grey', r.name, this.ruleLine(r)))
+      .map((r) =>
+        this.tile(
+          hrs().icons[r.type],
+          hrs().tone[r.state] || 'grey',
+          r.name,
+          this.ruleLine(r),
+          r.state === 'snoozed' || r.state === 'backoff' ? `<div class="row" style="margin-top:8px">${this.pauseButtons(r)}</div>` : '',
+        ),
+      )
       .join('');
+    const cycles = (d.cycles || []).map((c) => this.cycleTile(c)).join('');
+    const restored = d.restored && Date.now() / 1000 - d.restored.ts < 3600 ? ` ${this.pill(this.t('restored', { time: this.time(d.restored.ts) }), 'blue')}` : '';
+    const off = d.master === false ? `<div class="note red"><ha-icon icon="mdi:pause-circle-outline"></ha-icon><b>${hrpEsc(this.t('master_off'))}</b></div>` : '';
     const latest = [...(d.journal || [])]
       .reverse()
       .slice(0, 8)
       .map((e) => this.journalRow(e))
       .join('');
-    return `<div class="cols"><div class="main">${alerts ? `<section><h2>${this.t('in_progress')}</h2>${alerts}</section>` : ''}${timers ? `<section><h2>${this.t('timers')} · ${(d.timers || []).length}</h2><div class="tiles">${timers}</div></section>` : ''}${lit ? `<section><h2>${this.t('presence_lights')} · ${(d.presence || []).length}</h2><div class="tiles">${lit}</div></section>` : ''}<section><h2>${this.t('watch')}</h2><div class="tiles">${watch}</div></section></div><aside class="card side"><h2>${this.t('latest')}</h2><ul>${latest}</ul><button class="link" data-tab="journal">${this.t('see_journal')}</button></aside></div>`;
+    return `<div class="cols"><div class="main">${off}${alerts ? `<section><h2>${this.t('in_progress')}</h2>${alerts}</section>` : ''}${cycles ? `<section><h2>${this.t('cycles_title')} · ${(d.cycles || []).length}</h2><div class="tiles">${cycles}</div></section>` : ''}${timers ? `<section><h2>${this.t('timers')} · ${(d.timers || []).length}${restored}</h2><div class="tiles">${timers}</div></section>` : ''}${lit ? `<section><h2>${this.t('presence_lights')} · ${(d.presence || []).length}</h2><div class="tiles">${lit}</div></section>` : ''}<section><h2>${this.t('watch')}</h2><div class="tiles">${watch}</div></section></div><aside class="card side"><h2>${this.t('latest')}</h2><ul>${latest}</ul><button class="link" data-tab="journal">${this.t('see_journal')}</button></aside></div>`;
   }
 
   // ---------- tab: rules ----------
@@ -348,7 +400,7 @@ export class HouseRulesPanel extends HTMLElement {
           .map((r) => {
             const tone = hrs().tone[r.state] || 'grey';
             const sel = this._ui.editing?.previous_id === r.id;
-            return `<div class="rrow ${sel ? 'sel' : ''}">${this.icon(hrs().icons[r.type], tone)}<div class="grow"><div class="tname">${hrpEsc(r.name)}${r.dry_run ? ` ${this.pill(this.t('dry_run'), 'blue')}` : ''}</div><div class="tstate" style="color:${this.tone(tone)[0]}">${hrpEsc(this.ruleLine(r))}</div><div class="sub small">${hrpEsc(r.id)}${this.ruleStats(r)}</div></div><div class="acts"><button class="btn sm" data-test="${hrpEsc(r.id)}"><ha-icon icon="mdi:play" style="--mdc-icon-size:14px"></ha-icon>${this.t('test')}</button>${r.state === 'snoozed' ? `<button class="btn sm" data-unsnooze="${hrpEsc(r.id)}">${this.t('resume')}</button>` : ''}<label class="sw"><input type="checkbox" data-enable="${hrpEsc(r.id)}" ${r.state !== 'disabled' ? 'checked' : ''} aria-label="${hrpEsc(r.name)}"><span></span></label><button class="btn sm" data-edit="${hrpEsc(r.id)}">${this.t('edit')}</button></div></div>`;
+            return `${this.pauseMenu(r)}<div class="rrow ${sel ? 'sel' : ''}">${this.icon(hrs().icons[r.type], tone)}<div class="grow"><div class="tname">${hrpEsc(r.name)}${r.dry_run ? ` ${this.pill(this.t('dry_run'), 'blue')}` : ''}</div><div class="tstate" style="color:${this.tone(tone)[0]}">${hrpEsc(this.ruleLine(r))}</div><div class="sub small">${hrpEsc(r.id)}${this.ruleStats(r)}</div></div><div class="acts"><button class="btn sm" data-test="${hrpEsc(r.id)}"><ha-icon icon="mdi:play" style="--mdc-icon-size:14px"></ha-icon>${this.t('test')}</button>${this.pauseButtons(r)}<label class="sw"><input type="checkbox" data-enable="${hrpEsc(r.id)}" ${r.state !== 'disabled' ? 'checked' : ''} aria-label="${hrpEsc(r.name)}"><span></span></label><button class="btn sm" data-edit="${hrpEsc(r.id)}">${this.t('edit')}</button></div></div>`;
           })
           .join('');
         return `<section><h2>${hrpEsc(this.t(`type.${t}`))}</h2>${rows}</section>`;
@@ -649,6 +701,8 @@ export class HouseRulesPanel extends HTMLElement {
       plugs: ['keep_on', 'auto_off', 'standby_cut', 'load_shedding'],
       lights: ['presence_light', 'presence_sim', 'vacuum_follow'],
       appliances: ['appliance_resume', 'cycle_done', 'cold_guard'],
+      skipped: 'skipped',
+      pauses: HRP_PAUSE_ACTIONS,
       failures: 'failed',
     };
     const labels = {
@@ -657,6 +711,8 @@ export class HouseRulesPanel extends HTMLElement {
       plugs: this.t('plugs'),
       lights: this.t('lights'),
       appliances: this.t('appliances'),
+      skipped: this.t('j_skipped'),
+      pauses: this.t('j_pauses'),
       failures: this.t('failures'),
     };
     const chips = Object.keys(filters)
@@ -666,6 +722,8 @@ export class HouseRulesPanel extends HTMLElement {
     const q = this._ui.search.toLowerCase();
     const items = journal.filter((e) => {
       if (f === 'failed' && e.result !== 'failed') return false;
+      if (f === 'skipped' && e.result !== 'skipped') return false;
+      if (f === HRP_PAUSE_ACTIONS) return f.includes(e.action);
       if (Array.isArray(f) && !f.includes(e.type)) return false;
       return !q || `${e.name} ${e.rule} ${e.detail}`.toLowerCase().includes(q);
     });
@@ -675,6 +733,29 @@ export class HouseRulesPanel extends HTMLElement {
       .map(([day, list]) => `<h2>${hrpEsc(day)}</h2><div class="card scroll"><table>${list.map((e) => this.journalRow(e, true)).join('')}</table></div>`)
       .join('');
     return `<div class="stack"><div class="row wrap">${stats}</div><div class="row wrap"><div class="chips">${chips}</div><span class="grow"></span><input id="hrp-search" class="cell" style="width:280px" placeholder="${this.t('search')}" value="${hrpEsc(this._ui.search)}" aria-label="${this.t('search')}"></div>${tables || `<div class="empty">—</div>`}</div>`;
+  }
+
+  // ---------- tab: suggestions ----------
+  tab_suggestions() {
+    const d = this._data;
+    const list = d.suggestions || [];
+    const name = (id) => this._hass?.states?.[id]?.attributes?.friendly_name || id;
+    const cards = list
+      .map((s) => {
+        let title;
+        let why;
+        if (s.type === 'auto_off') {
+          title = this.t('sg_auto_off', { name: name(s.entity_id), duration: this.dur(hrpSeconds(s.rule.duration)) });
+          why = this.t('sg_auto_off_why', { n: s.count, minutes: s.minutes });
+        } else {
+          title = this.t('sg_standby', { name: name(s.entity_id) });
+          why = this.t('sg_standby_why', { watts: s.watts, n: s.count, kwh: s.kwh_year });
+        }
+        return `<div class="card pad stack sugg">${this.pill(this.t(`type.${s.type}`), s.type === 'auto_off' ? 'amber' : 'green')}<div class="ttl">${hrpEsc(title)}</div><div class="sub small">${hrpEsc(why)}</div><pre class="code">${hrpEsc(s.yaml)}</pre><div class="row wrap"><button class="btn primary" data-sugg-create="${hrpEsc(s.id)}">${this.t('sg_create')}</button><button class="btn" data-sugg-dismiss="${hrpEsc(s.id)}">${this.t('sg_dismiss')}</button></div></div>`;
+      })
+      .join('');
+    const head = `<section class="card pad stack"><div class="row wrap">${this.icon('mdi:lightbulb-outline', 'indigo')}<div class="grow" style="flex-basis:220px"><div class="ttl">${this.t('tabs').suggestions}</div><div class="sub small">${this.t('sg_help')}</div></div><button class="btn primary" data-action="suggest" ${this._ui.suggesting ? 'disabled' : ''}>${this.t(this._ui.suggesting ? 'sg_reading' : 'sg_analyze')}</button></div></section>`;
+    return `<div class="stack">${head}${cards ? `<div class="suggs">${cards}</div>` : `<div class="empty">${this.t('sg_none')}</div>`}</div>`;
   }
 
   // ---------- tab: yaml ----------
@@ -795,6 +876,25 @@ export class HouseRulesPanel extends HTMLElement {
     on('[data-ack]', 'click', (el) => this.ws({ type: 'house_rules/action', rule: el.dataset.ack, action: 'acknowledge' }));
     on('[data-snooze]', 'click', (el) => this.ws({ type: 'house_rules/action', rule: el.dataset.snooze, action: 'snooze', minutes: 15 }));
     on('[data-unsnooze]', 'click', (el) => this.ws({ type: 'house_rules/action', rule: el.dataset.unsnooze, action: 'snooze', minutes: 0 }));
+    on('[data-pause]', 'click', (el) => {
+      this._ui.pausing = el.dataset.pause && this._ui.pausing !== el.dataset.pause ? el.dataset.pause : null;
+      this._render();
+    });
+    on('[data-pause-for]', 'click', (el) => {
+      const [rule, minutes] = el.dataset.pauseFor.split('|');
+      this._ui.pausing = null;
+      this.ws({ type: 'house_rules/action', rule, action: 'snooze', minutes: Number(minutes) });
+    });
+    on('input[data-master]', 'change', (el) => this.ws({ type: 'house_rules/master', value: el.checked }));
+    on('[data-sugg-create]', 'click', (el) => {
+      const s = (this._data.suggestions || []).find((x) => x.id === el.dataset.suggCreate);
+      if (!s) return;
+      this._ui.tab = 'rules';
+      this._ui.editing = { previous_id: null, text: s.yaml, error: null };
+      history.replaceState(null, '', '/house-rules/rules');
+      this._render();
+    });
+    on('[data-sugg-dismiss]', 'click', (el) => this.ws({ type: 'house_rules/suggestions/dismiss', id: el.dataset.suggDismiss }));
     on('[data-test]', 'click', (el) => this.ws({ type: 'house_rules/action', rule: el.dataset.test, action: 'test' }));
     on('[data-extend]', 'click', (el) => this.ws({ type: 'house_rules/timer', entity_id: el.dataset.extend, action: 'extend', minutes: 15 }));
     on('[data-off]', 'click', (el) => this.ws({ type: 'house_rules/timer', entity_id: el.dataset.off, action: 'off' }));
@@ -849,6 +949,17 @@ export class HouseRulesPanel extends HTMLElement {
           break;
         case 'reload': {
           await this.ws({ type: 'house_rules/reload' });
+          break;
+        }
+        case 'suggest': {
+          this._ui.suggesting = true;
+          this._render();
+          try {
+            await this.ws({ type: 'house_rules/suggestions' });
+          } finally {
+            this._ui.suggesting = false;
+            this._render();
+          }
           break;
         }
         case 'new':

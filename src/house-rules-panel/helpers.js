@@ -100,3 +100,9 @@ export async function hrpCopyText(text, root) {
     }
   }
 }
+
+/** "01:30:00" (a rule's duration) → seconds. */
+export function hrpSeconds(text) {
+  const [h = 0, m = 0, s = 0] = String(text || '').split(':').map(Number);
+  return h * 3600 + m * 60 + s;
+}

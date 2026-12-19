@@ -29,6 +29,7 @@ export default {
   "left": "{t} left",
   "state.disabled": "Disabled",
   "state.snoozed": "Snoozed",
+  "state.backoff": "Stepped back",
   "state.idle": "Idle",
   "state.armed": "Armed",
   "state.active": "Active",

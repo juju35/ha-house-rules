@@ -206,6 +206,10 @@ COMMON = {
     vol.Optional("dry_run", default=False): cv.boolean,
     # The buttons of its notifications (Companion app), when the settings' notify_actions is on.
     vol.Optional("notify_actions", default=True): cv.boolean,
+    # Step back when an entity the rule drives is operated by hand: the rule does nothing for this long.
+    vol.Optional("manual_backoff"): DURATION,
+    # What counts as "by hand": any change not made by House Rules nor an automation / script, or only the device.
+    vol.Optional("manual_from", default="any"): vol.In(("any", "physical")),
 }
 
 # What one press of a button does: shortcuts, Home Assistant actions and House Rules' own actions, run in this order.
@@ -276,8 +280,27 @@ STATE_MATCH = vol.Schema(
 )
 
 
+# A load of the solar surplus mode: turned on, in this order, once the surplus covers its power for `for`.
+SURPLUS_LOAD = vol.Schema(
+    {
+        vol.Required("entity_id"): cv.entity_id,
+        vol.Required("power"): vol.All(vol.Coerce(float), vol.Range(min=1)),
+        vol.Optional("for", default="00:05:00"): DELAY,
+        # Left on at least this long once turned on (an appliance is not switched on and off every minute).
+        vol.Optional("min_on", default="00:10:00"): DELAY,
+    }
+)
+
+
 def _load_shedding(data: dict[str, Any]) -> dict[str, Any]:
-    if data.get("restore_below") is not None and data["restore_below"] >= data["max_power"]:
+    shedding = [k for k in ("power_entity", "max_power", "loads") if data.get(k)]
+    if shedding and len(shedding) < 3:
+        raise vol.Invalid("power_entity, max_power and loads go together")
+    if bool(data.get("surplus_entity")) != bool(data.get("surplus_loads")):
+        raise vol.Invalid("surplus_entity and surplus_loads go together")
+    if not shedding and not data.get("surplus_loads"):
+        raise vol.Invalid("loads (shedding) or surplus_loads (solar surplus) is required")
+    if data.get("restore_below") is not None and data["restore_below"] >= data.get("max_power", 0):
         raise vol.Invalid("restore_below must be below max_power")
     return data
 
@@ -319,6 +342,8 @@ TYPE_SCHEMAS: dict[str, vol.Schema] = {
                 vol.Optional("duration"): DURATION,
                 vol.Optional("power_entity"): cv.entity_id,
                 vol.Optional("power_above"): vol.Coerce(float),
+                # A timer kept from before a restart that ran out meanwhile: turn off at once, or count again.
+                vol.Optional("expired_on_restart", default="turn_off"): vol.In(("turn_off", "restart")),
             }
         ),
         _targets,
@@ -340,11 +365,18 @@ TYPE_SCHEMAS: dict[str, vol.Schema] = {
             {
                 **COMMON,
                 # The power of the whole house (W, kW or VA: a Linky's apparent power).
-                vol.Required("power_entity"): cv.entity_id,
-                vol.Required("max_power"): vol.All(vol.Coerce(float), vol.Range(min=1)),
+                vol.Optional("power_entity"): cv.entity_id,
+                vol.Optional("max_power"): vol.All(vol.Coerce(float), vol.Range(min=1)),
                 vol.Optional("restore_below"): WATTS,
                 # In shedding order: the first is cut first, restored last.
-                vol.Required("loads"): vol.All(ENTITIES, vol.Length(min=1)),
+                vol.Optional("loads", default=list): ENTITIES,
+                # Solar surplus: the power sent to the grid (W, kW), or the grid's power where < 0 is sent
+                # (surplus_negative). The surplus loads are turned on in this order, off in the reverse one.
+                vol.Optional("surplus_entity"): cv.entity_id,
+                vol.Optional("surplus_negative", default=False): cv.boolean,
+                vol.Optional("surplus_loads", default=list): [SURPLUS_LOAD],
+                vol.Optional("surplus_margin", default=200.0): WATTS,
+                vol.Optional("surplus_off_after", default="00:05:00"): DELAY,
                 vol.Optional("shed_after", default="00:00:10"): DELAY,
                 vol.Optional("restore_after", default="00:05:00"): DURATION,
                 # Every load is shed while this entity is in one of these states (a red Tempo day...).
@@ -429,6 +461,20 @@ TYPE_SCHEMAS: dict[str, vol.Schema] = {
             vol.Optional("max_reminders", default=3): vol.All(vol.Coerce(int), vol.Range(min=0, max=20)),
             vol.Optional("message"): cv.string,
             vol.Optional("critical", default=False): cv.boolean,
+            # The price of a kWh (a number, or an entity giving it): the cost of each cycle.
+            vol.Optional("price"): vol.All(vol.Coerce(float), vol.Range(min=0)),
+            vol.Optional("price_entity"): cv.entity_id,
+            # A notification this long before the estimated end (learnt from the past cycles).
+            vol.Optional("notify_before"): DURATION,
+            vol.Optional("before_message"): cv.string,
+            # One notification kept up to date during the cycle (progress bar on Android), every `progress_every`.
+            vol.Optional("progress_notify", default=False): cv.boolean,
+            vol.Optional("progress_every", default="00:10:00"): DURATION,
+            # Every this many cycles, a maintenance reminder (clean the filter...).
+            vol.Optional("maintenance_every"): vol.All(vol.Coerce(int), vol.Range(min=1, max=10000)),
+            vol.Optional("maintenance_message"): cv.string,
+            # The door opened: the reminder leaves the phone (Companion app).
+            vol.Optional("clear_on_open", default=True): cv.boolean,
         }
     ),
     COLD_GUARD: vol.All(
@@ -470,6 +516,8 @@ TYPE_SCHEMAS: dict[str, vol.Schema] = {
             vol.Required("vacuum"): cv.entity_id,
             vol.Required("room_sensor"): cv.entity_id,
             vol.Optional("message"): cv.string,
+            # The robot going into a room that has its nap is sent back to its base too.
+            vol.Optional("during_naps", default=False): cv.boolean,
         }
     ),
     PRESENCE_LIGHT: vol.Schema(
@@ -500,6 +548,11 @@ TYPE_SCHEMAS: dict[str, vol.Schema] = {
             # The lights replay what they did this many days ago (at random when there is no history).
             vol.Optional("days_back", default=7): vol.All(vol.Coerce(int), vol.Range(min=1, max=28)),
             vol.Optional("jitter", default="00:15:00"): DELAY,
+            # learned: the habits of the same weekday over the last `weeks`, each evening drawn anew (each period
+            # moved by up to `jitter`, its length changed by up to `duration_jitter` %) - instead of one day replayed.
+            vol.Optional("mode", default="replay"): vol.In(("replay", "learned")),
+            vol.Optional("weeks", default=4): vol.All(vol.Coerce(int), vol.Range(min=1, max=8)),
+            vol.Optional("duration_jitter", default=25): vol.All(vol.Coerce(int), vol.Range(min=0, max=90)),
         }
     ),
     LOCK_GUARD: vol.Schema(

@@ -69,7 +69,7 @@ class LockGuard(Rule):
         if self.value(lock) != "unlocked" or not self.door_closed():
             return
         if not self.active():
-            self.log("skipped", self.friendly(lock), "skipped")
+            self.skip(self.friendly(lock))
             return
         ok = await self.manager.call("lock", "lock", {"entity_id": lock})
         self.log("locked", f"{self.friendly(lock)} · {self.reason}", "ok" if ok else "failed")

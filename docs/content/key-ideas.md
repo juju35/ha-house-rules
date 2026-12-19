@@ -41,6 +41,20 @@ Add `dry_run: true` to a rule: it does nothing, but the **Journal** shows what i
 > [!EXAMPLE]
 > You just imported your automations. Set the new load-shedding rule in dry run for a few days: the Journal shows when it would have cut the water heater, and nothing is cut.
 
+## Hands off when you take over
+
+Add `manual_backoff` to a rule: when you switch one of its devices yourself (the switch on the wall, the app, a dashboard), it steps back for that long instead of undoing what you did. Its state says *Stepped back*, with until when; **Resume** ends it. And the **All rules** switch at the top of the panel pauses every rule at once.
+
+> [!EXAMPLE]
+> The hallway light goes off on its own when the hallway is empty. Tonight you switch it on by hand to sort the shoes: with `manual_backoff: "00:30:00"`, the rule leaves it alone for half an hour.
+
+## The Journal says why
+
+A rule that does not act writes it in the Journal, with the reason: the master switch is off, it is paused, it stepped back, a condition stopped it. The **Not done** filter shows only those.
+
+> [!EXAMPLE]
+> The kettle wasn't turned off? The Journal says *Timed plugs · Kettle · snoozed*: someone had paused the rule.
+
 ## Answer from the notification
 
 On the Companion app, alert notifications carry buttons: **Acknowledge**, **Snooze 15 min**, and **Fix it** where the rule can put things right. Untick *Buttons on notifications* in Settings to remove them.
@@ -54,6 +68,13 @@ Each rule counts what it did, shown on its row in the Rules tab. Plugs turned of
 
 > [!EXAMPLE]
 > “Turn off the TV left in standby”: 41 actions · 6.20 kWh saved.
+
+## It learns your house
+
+The end-of-cycle rule learns how long your machine runs: after three cycles it tells you when it will be done, can warn you a few minutes before, and counts the energy and the cost of each cycle. The **Suggestions** tab reads the habits of the house each night and proposes rules — you decide.
+
+> [!EXAMPLE]
+> You always turn the iron off by hand about an hour after switching it on: the Suggestions tab proposes “Turn Iron off after 1 h 00”, ready to create.
 
 ## Lights are shared fairly
 

@@ -29,6 +29,7 @@ export default {
   "left": "{t} kvar",
   "state.disabled": "Inaktiverad",
   "state.snoozed": "Pausad",
+  "state.backoff": "Tillbakadragen",
   "state.idle": "Vilande",
   "state.armed": "Aktiverad",
   "state.active": "Aktiv",

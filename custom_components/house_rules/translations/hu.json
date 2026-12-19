@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Szabadság mód"
+      },
+      "master": {
+        "name": "Minden szabály"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Letiltva",
           "snoozed": "Szüneteltetve",
+          "backoff": "Visszahúzódott",
           "idle": "Tétlen",
           "armed": "Élesítve",
           "active": "Aktív",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Javítás"
+    },
+    "intent_unknown": {
+      "message": "Nem ismerek {name} nevű szabályt."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: még kb. {minutes} perc, kész kb. {time}-kor."
+    },
+    "intent_cycle_running": {
+      "message": "{rule} fut."
+    },
+    "intent_cycle_door": {
+      "message": "{rule} {time}-kor végzett. Az ajtót még nem nyitották ki."
+    },
+    "intent_cycle_done": {
+      "message": "{rule} {time}-kor végzett."
+    },
+    "intent_cycle_idle": {
+      "message": "{rule} nem fut."
+    },
+    "intent_paused": {
+      "message": "{rule} szünetel eddig: {time}."
+    },
+    "intent_resumed": {
+      "message": "{rule} ismét aktív."
+    },
+    "intent_why_master": {
+      "message": "Minden szabály szünetel: a főkapcsoló ki van kapcsolva."
+    },
+    "intent_why_snoozed": {
+      "message": "{rule} szünetel eddig: {time}."
+    },
+    "intent_why_backoff": {
+      "message": "{rule} visszahúzódott: {entity} kézzel lett kezelve. {time}-kor működik újra."
+    },
+    "intent_why_blocked": {
+      "message": "{rule} vár: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {

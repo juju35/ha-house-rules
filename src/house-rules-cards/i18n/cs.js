@@ -29,6 +29,7 @@ export default {
   "left": "zbývá {t}",
   "state.disabled": "Vypnuto",
   "state.snoozed": "Pozastaveno",
+  "state.backoff": "Stažené",
   "state.idle": "V klidu",
   "state.armed": "Aktivováno",
   "state.active": "Aktivní",

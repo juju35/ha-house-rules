@@ -10,7 +10,23 @@ subtitle: The usual cases, and what to do.
 
 ## A rule does nothing
 
-Look at its state on the Rules tab (or `sensor.<rule>_state`): *snoozed*, *disabled*, or paused by a condition — the `blocked_by` attribute says which (quiet hours, nobody home, alarm, vacation, nap, your own `conditions`). Then **Test** runs its action regardless.
+Look at its state on the Rules tab (or `sensor.<rule>_state`): *snoozed*, *stepped back*, *disabled*, or paused by a condition — the `blocked_by` attribute says which (the master switch, quiet hours, nobody home, alarm, vacation, nap, your own `conditions`). The Journal's **Not done** filter lists what it did not do, with the reason. Then **Test** runs its action regardless.
+
+## The rule says *Stepped back*
+
+It has `manual_backoff`: one of its devices was switched by hand (the Journal says which, and until when). It acts again by itself after that time; **Resume** ends it now. With `manual_from: physical`, only the device's own button counts, not the app.
+
+## Assist doesn't understand me
+
+House Rules gives Assist its intents, not the sentences: add your own in `config/custom_sentences/<language>/house_rules.yaml` (the README has one ready to copy), then restart Home Assistant. Say a part of the rule's name, as written in the panel.
+
+## No estimated end for my washing machine
+
+The rule needs three finished cycles to learn their length, and a power sensor (`power_entity`) to see a cycle start. A cycle shorter than twice `done_for` doesn't count. Until then, the Activity tab says how many it has learnt.
+
+## The Suggestions tab is empty
+
+It reads the recorder's last 30 days: a plug needs at least 8 similar on-times, or 10 nights of standby on its power sensor (on the same device). Plugs a rule already drives are left out, and so are the suggestions you ignored. **Analyze now** reads it again.
 
 ## It worked during the day but not at night
 

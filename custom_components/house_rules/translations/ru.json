@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Режим отпуска"
+      },
+      "master": {
+        "name": "Все правила"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Отключено",
           "snoozed": "Приостановлено",
+          "backoff": "Отступило",
           "idle": "Ожидание",
           "armed": "Взведено",
           "active": "Активно",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Исправить"
+    },
+    "intent_unknown": {
+      "message": "Я не знаю правила с именем {name}."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: осталось около {minutes} мин, окончание около {time}."
+    },
+    "intent_cycle_running": {
+      "message": "{rule} работает."
+    },
+    "intent_cycle_door": {
+      "message": "{rule} закончило в {time}. Дверца ещё не открыта."
+    },
+    "intent_cycle_done": {
+      "message": "{rule} закончило в {time}."
+    },
+    "intent_cycle_idle": {
+      "message": "{rule} не работает."
+    },
+    "intent_paused": {
+      "message": "{rule} приостановлено до {time}."
+    },
+    "intent_resumed": {
+      "message": "{rule} снова активно."
+    },
+    "intent_why_master": {
+      "message": "Все правила приостановлены: главный выключатель выключен."
+    },
+    "intent_why_snoozed": {
+      "message": "{rule} приостановлено до {time}."
+    },
+    "intent_why_backoff": {
+      "message": "{rule} отступило: {entity} включали вручную. Снова действует в {time}."
+    },
+    "intent_why_blocked": {
+      "message": "{rule} ждёт: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {

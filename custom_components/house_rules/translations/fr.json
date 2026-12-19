@@ -14,7 +14,8 @@
     "switch": {
       "rule_enabled": { "name": "Activée" },
       "cover_routine": { "name": "Routine {cover}" },
-      "vacation": { "name": "Mode vacances" }
+      "vacation": { "name": "Mode vacances" },
+      "master": { "name": "Toutes les règles" }
     },
     "sensor": {
       "rule": {
@@ -22,6 +23,7 @@
         "state": {
           "disabled": "Désactivée",
           "snoozed": "En pause",
+          "backoff": "En retrait",
           "idle": "Au repos",
           "armed": "Armée",
           "active": "Active",
@@ -44,7 +46,20 @@
     "unknown_rule": { "message": "Règle inconnue : {rule}." },
     "notify_ack": { "message": "Acquitter" },
     "notify_snooze": { "message": "Reporter 15 min" },
-    "notify_fix": { "message": "Corriger" }
+    "notify_fix": { "message": "Corriger" },
+    "intent_unknown": { "message": "Je ne connais pas de règle nommée {name}." },
+    "intent_cycle_left": { "message": "{rule} : environ {minutes} min restantes, fin vers {time}." },
+    "intent_cycle_running": { "message": "{rule} est en cours." },
+    "intent_cycle_door": { "message": "{rule} a fini à {time}. La porte n'a pas encore été ouverte." },
+    "intent_cycle_done": { "message": "{rule} a fini à {time}." },
+    "intent_cycle_idle": { "message": "{rule} n'est pas en marche." },
+    "intent_paused": { "message": "{rule} est en pause jusqu'à {time}." },
+    "intent_resumed": { "message": "{rule} est de nouveau active." },
+    "intent_why_master": { "message": "Toutes les règles sont en pause : l'interrupteur général est coupé." },
+    "intent_why_snoozed": { "message": "{rule} est en pause jusqu'à {time}." },
+    "intent_why_backoff": { "message": "{rule} s'est mise en retrait : {entity} a été actionné à la main. Elle agit de nouveau à {time}." },
+    "intent_why_blocked": { "message": "{rule} attend : {condition}." },
+    "intent_why_state": { "message": "{rule} : {state}." }
   },
   "issues": {
     "yaml_error": {

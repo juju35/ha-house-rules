@@ -29,6 +29,7 @@ export default {
   "left": "faltam {t}",
   "state.disabled": "Desativada",
   "state.snoozed": "Em pausa",
+  "state.backoff": "Afastada",
   "state.idle": "Em repouso",
   "state.armed": "Armada",
   "state.active": "Ativa",

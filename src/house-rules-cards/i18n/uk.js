@@ -29,6 +29,7 @@ export default {
   "left": "залишилось {t}",
   "state.disabled": "Вимкнено",
   "state.snoozed": "Призупинено",
+  "state.backoff": "Відступило",
   "state.idle": "Очікування",
   "state.armed": "Зведено",
   "state.active": "Активно",

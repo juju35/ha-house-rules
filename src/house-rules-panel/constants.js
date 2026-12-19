@@ -1,7 +1,7 @@
 // House Rules sidebar panel (administrators): Activity, Rules, Rooms, Journal, Settings.
 // Plain web component (ES modules in src/house-rules-panel/, assembled by scripts/build-frontend.mjs). Data: house_rules/subscribe; writes: house_rules/* WebSocket commands.
 // The panel draws its own content (it does not embed the Lovelace cards).
-export const HOUSE_RULES_PANEL_VERSION = '1.12.1';
+export const HOUSE_RULES_PANEL_VERSION = '2.0.0';
 
 // Rooms tab: the sections of a room (as on Smart Comfort's Rooms tab), the entities each field takes, the list fields.
 export const HRP_WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -41,3 +41,8 @@ export const HRP_ROOM_SECTIONS = [
   { key: 'devices', icon: 'mdi:air-conditioner', fields: [{ f: 'climate', label: 'rm_climate' }] },
   { key: 'naps', icon: 'mdi:weather-night', naps: true },
 ];
+
+// The durations a rule can be paused for from the Rules tab (minutes).
+export const HRP_PAUSES = [30, 60, 120, 240, 480, 1440];
+// The journal's "Pauses" filter: what pauses a rule, ends a pause, steps back, or switches every rule off / on.
+export const HRP_PAUSE_ACTIONS = ['snoozed', 'pause_end', 'backoff', 'master_off', 'master_on', 'notify_snooze'];

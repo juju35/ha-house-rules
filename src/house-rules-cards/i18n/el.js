@@ -29,6 +29,7 @@ export default {
   "left": "απομένουν {t}",
   "state.disabled": "Απενεργοποιημένο",
   "state.snoozed": "Σε παύση",
+  "state.backoff": "Σε υποχώρηση",
   "state.idle": "Αδρανές",
   "state.armed": "Οπλισμένο",
   "state.active": "Ενεργό",

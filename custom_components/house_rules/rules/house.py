@@ -15,6 +15,10 @@ from .base import UNAVAILABLE, Rule
 
 _LOGGER = logging.getLogger(__name__)
 
+# The learned habits of presence_sim: the day in 5-minute slots.
+SLOT = 300
+SLOTS = 86400 // SLOT
+
 # The state of a watched entity that was left on / open / unlocked, by domain (any other domain: "on").
 LEFT_STATES: dict[str, tuple[str, ...]] = {
     "lock": ("unlocked", "unlocking", "open", "opening"),
@@ -106,7 +110,7 @@ class DepartureCheck(Rule):
         if not self.gone():
             return
         if not self.active():
-            self.log("skipped", "", "skipped")
+            self.skip()
             return
         left = [e for e in self.cfg["watch"] if left_on(self.hass, e)]
         if not left:
@@ -212,6 +216,9 @@ class PresenceSim(Rule):
         await self._release_all()
         await super().async_stop()
 
+    def controlled(self) -> list[str]:
+        return list(self.cfg["lights"])
+
     def running(self) -> bool:
         when = self.manager.vacation if self.cfg["when"] == "vacation" else self.manager.away()
         return bool(when) and self.active() and self.in_windows()
@@ -247,20 +254,65 @@ class PresenceSim(Rule):
         self.manager.save()
 
     async def _make_plan(self, now: datetime) -> None:
-        """Today's on periods of each light: its history `days_back` days ago, else random ones within the windows."""
+        """Today's on periods of each light: its history `days_back` days ago (or, learned, its habits on this
+        weekday), else random ones within the windows."""
         day = now.date().isoformat()
         jitter = self.cfg["jitter"].total_seconds()
-        history = await self._history(now)
+        if self.cfg["mode"] == "learned":
+            history = await self._habits(now)
+        else:
+            history = await self._history(now, self.cfg["days_back"])
         self.plan = {}
         for light in self.cfg["lights"]:
             rand = random.Random(f"{self.id}|{light}|{day}")  # noqa: S311 - not security: stable over a restart
-            shift = rand.uniform(-jitter, jitter)
             periods = history.get(light)
             if periods is None:
                 periods = self._random_periods(rand)
-            self.plan[light] = [(start + shift, end + shift) for start, end in periods]
+            if self.cfg["mode"] == "learned":
+                # Each period on its own: moved, and made longer or shorter.
+                stretch = self.cfg["duration_jitter"] / 100
+                plan = []
+                for start, end in periods:
+                    shift = rand.uniform(-jitter, jitter)
+                    length = (end - start) * rand.uniform(1 - stretch, 1 + stretch)
+                    plan.append((start + shift, start + shift + max(60.0, length)))
+                self.plan[light] = plan
+            else:
+                shift = rand.uniform(-jitter, jitter)
+                self.plan[light] = [(start + shift, end + shift) for start, end in periods]
         self.plan_day = day
-        self.source = "history" if history else "random"
+        self.source = ("habits" if self.cfg["mode"] == "learned" else "history") if history else "random"
+
+    async def _habits(self, now: datetime) -> dict[str, list[tuple[float, float]]]:
+        """When each light is usually on this weekday: the 5-minute slots it was on in at least half of the last
+        `weeks` same weekdays, joined into periods."""
+        weeks = self.cfg["weeks"]
+        counts: dict[str, list[int]] = {}
+        seen = 0
+        for week in range(1, weeks + 1):
+            day = await self._history(now, 7 * week)
+            if not day:
+                continue
+            seen += 1
+            for light, periods in day.items():
+                bins = counts.setdefault(light, [0] * SLOTS)
+                for start, end in periods:
+                    for slot in range(int(start // SLOT), min(SLOTS, int(-(-end // SLOT)))):
+                        bins[slot] += 1
+        if not seen:
+            return {}
+        out: dict[str, list[tuple[float, float]]] = {}
+        for light, bins in counts.items():
+            periods: list[tuple[float, float]] = []
+            start: int | None = None
+            for slot, count in enumerate([*bins, 0]):
+                if count * 2 >= seen and count:
+                    start = slot if start is None else start
+                elif start is not None:
+                    periods.append((start * SLOT, slot * SLOT))
+                    start = None
+            out[light] = periods
+        return out
 
     def _random_periods(self, rand: random.Random) -> list[tuple[float, float]]:
         """One period per window: a start in its first half, 20 min to 2 h, never past its end."""
@@ -277,7 +329,7 @@ class PresenceSim(Rule):
             out.append((begin % 86400, stop % 86400 if stop % 86400 > begin % 86400 else 86400))
         return out
 
-    async def _history(self, now: datetime) -> dict[str, list[tuple[float, float]]]:
+    async def _history(self, now: datetime, days_back: int) -> dict[str, list[tuple[float, float]]]:
         """The on periods of the lights that day (seconds since its midnight); empty without the recorder."""
         if "recorder" not in self.hass.config.components:
             return {}
@@ -285,7 +337,7 @@ class PresenceSim(Rule):
             from homeassistant.components.recorder import get_instance, history
         except ImportError:
             return {}
-        start = dt_util.start_of_local_day(now - timedelta(days=self.cfg["days_back"]))
+        start = dt_util.start_of_local_day(now - timedelta(days=days_back))
         end = start + timedelta(days=1)
         try:
             states = await get_instance(self.hass).async_add_executor_job(
@@ -336,7 +388,16 @@ class PresenceSim(Rule):
         return ST_ARMED if self.running() else ST_IDLE
 
     def attributes(self) -> dict[str, Any]:
-        return {"lights": self.cfg["lights"], "lit": sorted(self.lit), "source": self.source, "running": self.running()}
+        return {
+            "lights": self.cfg["lights"],
+            "lit": sorted(self.lit),
+            "source": self.source,
+            "mode": self.cfg["mode"],
+            "running": self.running(),
+            "plan": {
+                light: [f"{_hm(a)}–{_hm(b)}" for a, b in periods] for light, periods in self.plan.items() if periods
+            },
+        }
 
 
 def _hm(seconds: float) -> str:

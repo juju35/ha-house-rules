@@ -16,7 +16,7 @@ from homeassistant.core import Context, CoreState, Event, HomeAssistant, callbac
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers import translation
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.event import async_track_time_change, async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -141,6 +141,16 @@ class HouseRules:
         self.journal: deque[dict[str, Any]] = deque(maxlen=JOURNAL_SIZE)
         self.state: dict[str, Any] = {}
         self.vacation = False
+        # The master switch: off, no rule acts (they keep watching, and their timers keep running).
+        self.master = True
+        # Home Assistant is starting: the timers kept from before the restart are restored (see AutoOff).
+        self.starting = False
+        self.restored: dict[str, Any] | None = None
+        # The rules paused (snooze) or stepping back at the last check: their end goes in the journal.
+        self._paused: set[str] = set()
+        # Rules suggested from the habits of the house (Suggestions tab), and those the user dismissed.
+        self.suggestions: list[dict[str, Any]] = []
+        self.dismissed: list[str] = []
         self.blocked: dict[str, set[str]] = {}  # entity -> rule ids blocking it (leak guard)
         self.context_ids: deque[str] = deque(maxlen=200)
         self.last_reload: dict[str, Any] | None = None
@@ -154,13 +164,20 @@ class HouseRules:
         stored = await self.store.async_load() or {}
         self.state = stored.get("state", {})
         self.vacation = bool(stored.get("vacation", False))
+        self.master = bool(stored.get("master", True))
+        self.suggestions = list(stored.get("suggestions", []))
+        self.dismissed = list(stored.get("dismissed", []))
         self.totals = {"kwh": 0.0, **stored.get("totals", {})}
         cutoff = dt_util.utcnow().timestamp() - JOURNAL_DAYS * 86400
         self.journal.extend(e for e in stored.get("journal", []) if e.get("ts", 0) >= cutoff)
         await self.source.async_load()
+        self.starting = True
         await self._apply(self.source.raw, initial=True)
+        self.starting = False
         self._unsubs.append(async_track_time_interval(self.hass, self._async_watch, timedelta(seconds=WATCH_INTERVAL)))
         self._unsubs.append(self.hass.bus.async_listen("mobile_app_notification_action", self._on_notify_action))
+        # The suggestions, read again each night.
+        self._unsubs.append(async_track_time_change(self.hass, self._nightly, hour=4, minute=10, second=0))
         self._started = True
 
     async def async_stop(self) -> None:
@@ -173,7 +190,15 @@ class HouseRules:
         self._started = False
 
     def _data(self) -> dict[str, Any]:
-        return {"state": self.state, "vacation": self.vacation, "journal": list(self.journal), "totals": self.totals}
+        return {
+            "state": self.state,
+            "vacation": self.vacation,
+            "master": self.master,
+            "suggestions": self.suggestions,
+            "dismissed": self.dismissed,
+            "journal": list(self.journal),
+            "totals": self.totals,
+        }
 
     @callback
     def save(self) -> None:
@@ -240,6 +265,7 @@ class HouseRules:
             self.rules[rid] = rule
             await rule.async_setup_conditions()
             await rule.async_start()
+            rule.watch_manual()
             changed.append(rid)
         # Keep the panel's order.
         self.rules = {r["id"]: self.rules[r["id"]] for r in rules if r["id"] in self.rules}
@@ -264,6 +290,7 @@ class HouseRules:
         return changed
 
     async def _async_watch(self, _now: datetime) -> None:
+        self._check_paused()
         if await self.source.async_changed():
             _LOGGER.debug("house_rules.yaml changed: reloading")
             await self.async_reload()
@@ -400,6 +427,60 @@ class HouseRules:
             "people_home": sum(1 for p in self.hass.states.async_all("person") if p.state == "home"),
         }
 
+    def _check_paused(self) -> None:
+        """A pause (snooze) or a step back that ran out: the rule acts again, and the journal says so."""
+        now = {rid for rid, rule in self.rules.items() if rule.snoozed_until or rule.backoff_until}
+        for rid in self._paused - now:
+            rule = self.rules.get(rid)
+            # Resumed by hand already logged it (and cleared the keys).
+            if rule is not None and (rule.shared.get("snoozed_until") or rule.shared.get("backoff_until")):
+                rule.shared.pop("snoozed_until", None)
+                rule.shared.pop("backoff_until", None)
+                rule.shared.pop("backoff_entity", None)
+                rule.log("pause_end", "", "ok")
+        self._paused = now
+
+    async def async_set_master(self, value: bool) -> None:
+        """The master switch: off, no rule acts until it is back on."""
+        if value == self.master:
+            return
+        self.master = value
+        self.log(None, "master_on" if value else "master_off", "", "ok")
+        await self.async_save_now()
+        self.update()
+
+    async def _nightly(self, _now: datetime) -> None:
+        await self.async_suggest()
+
+    async def async_suggest(self) -> list[dict[str, Any]]:
+        """Read the habits of the house again: the rules it suggests (Suggestions tab)."""
+        from .suggestions import async_analyze
+        from .yamlsource import dump
+
+        found = await async_analyze(self)
+        for item in found:
+            item["yaml"] = dump(item["rule"])
+        self.suggestions = [item for item in found if item["id"] not in self.dismissed]
+        self.save()
+        self.update()
+        return self.suggestions
+
+    def dismiss_suggestion(self, sid: str) -> None:
+        """Never suggest it again (and drop it from the list)."""
+        if sid not in self.dismissed:
+            self.dismissed.append(sid)
+        self.suggestions = [item for item in self.suggestions if item["id"] != sid]
+        self.save()
+        self.update()
+
+    def note_restored(self, count: int = 1) -> None:
+        """A rule restored timers kept from before the restart (the Activity tab says so)."""
+        now = dt_util.utcnow().timestamp()
+        if self.restored and now - self.restored["ts"] < 600:
+            self.restored["count"] += count
+        else:
+            self.restored = {"ts": now, "count": count}
+
     async def async_set_vacation(self, value: bool) -> None:
         self.vacation = value
         self.save()
@@ -475,6 +556,22 @@ class HouseRules:
                 break
             await asyncio.sleep(1)
         return await self.call("notify", service, data)
+
+    def _target(self, target: str | None) -> str | None:
+        """The notify service a notification goes to (none set: the settings', then Notify Hub)."""
+        if not target and self.quiet():
+            target = self.settings.get("quiet_notify")
+        target = target or self.settings.get("notify")
+        if not target and self.hass.services.has_service("notify", NOTIFY_HUB):
+            target = NOTIFY_HUB
+        return target.removeprefix("notify.") if target else None
+
+    async def clear_notification(self, target: str | None, tag: str) -> bool:
+        """Remove a notification from the phones (Companion app). Not through Notify Hub, which keeps its own list."""
+        service = self._target(target)
+        if not service or service == NOTIFY_HUB or not self.hass.services.has_service("notify", service):
+            return False
+        return await self.call("notify", service, {"message": "clear_notification", "data": {"tag": tag}})
 
     async def _buttons(self, rule: Rule, buttons: tuple[str, ...]) -> list[dict[str, str]]:
         """The Companion app's buttons: `house_rules:<action>:<rule>`, titled in the language of Home Assistant."""
@@ -588,6 +685,11 @@ class HouseRules:
             out.extend(rule.timers())
         return sorted(out, key=lambda t: t["ends"])
 
+    def cycles(self) -> list[dict[str, Any]]:
+        """The appliances running a cycle (cycle_done), with their estimated end when it is known."""
+        out = [c for rule in self.rules.values() if (c := rule.cycle()) is not None]
+        return sorted(out, key=lambda c: (c["ends"] is None, c["ends"] or 0))
+
     def presence(self) -> list[dict[str, Any]]:
         """The rooms lit by presence: counting down first (soonest off first), then those with someone there."""
         lit = [room for rule in self.rules.values() if (room := rule.lit_room())]
@@ -602,6 +704,10 @@ class HouseRules:
             "rooms": self.raw.get("rooms", {}),
             "settings": {**DEFAULT_SETTINGS, **(self.raw.get("settings") or {})},
             "timers": self.timers(),
+            "restored": self.restored,
+            "cycles": self.cycles(),
+            "master": self.master,
+            "suggestions": [s for s in self.suggestions if s["id"] not in self.rules],
             "presence": self.presence(),
             "alerts": self.alerts(),
             "journal": list(self.journal)[-100:],

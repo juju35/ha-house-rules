@@ -43,6 +43,9 @@ class StandbyCut(Rule):
             self.at(at, self._scheduled)
         self.every(TICK, self._tick)
 
+    def controlled(self) -> list[str]:
+        return [p["entity_id"] for p in self.cfg["plugs"]]
+
     def _low(self) -> dict[str, float]:
         """Plug -> when its power went under the threshold."""
         return self.data.setdefault("low", {})
@@ -195,11 +198,15 @@ class LoadShedding(Rule):
         self.below_since: float | None = None
         # Load -> when it may be tried again: its last turn_off / turn_on failed (an offline device).
         self.failed: dict[str, float] = {}
+        self.surplus_ok_since: float | None = None
+        self.surplus_for: str | None = None
+        self.surplus_low_since: float | None = None
 
     async def async_start(self) -> None:
         for entity in self._shed():
             self.manager.block(entity, self.id)
         self.track(self.cfg["loads"], self._on_load)
+        self.track([load["entity_id"] for load in self.cfg["surplus_loads"]], self._on_surplus_load)
         self.every(5, self._tick)
 
     async def async_stop(self) -> None:
@@ -235,11 +242,96 @@ class LoadShedding(Rule):
 
     def power(self) -> float | None:
         """The house's power, in W (a kW sensor converted)."""
-        return power_w(self, self.cfg["power_entity"])
+        return power_w(self, self.cfg.get("power_entity"))
 
     def restore_below(self) -> float:
         value = self.cfg.get("restore_below")
-        return value if value is not None else self.cfg["max_power"] * 0.8
+        return value if value is not None else self.cfg.get("max_power", 0) * 0.8
+
+    # ---------- solar surplus ----------
+    def surplus(self) -> float | None:
+        """What the house sends to the grid now (W): > 0 a surplus, < 0 drawn from the grid."""
+        value = power_w(self, self.cfg.get("surplus_entity"))
+        if value is None:
+            return None
+        return -value if self.cfg["surplus_negative"] else value
+
+    def _surplus_on(self) -> dict[str, float]:
+        """The surplus loads this rule turned on, and when (persisted)."""
+        return self.data.setdefault("surplus_on", {})
+
+    @callback
+    def _on_surplus_load(self, event: Event) -> None:
+        """A surplus load turned off by someone else: no longer ours."""
+        _old, new = changed(event)
+        if (
+            new is not None
+            and new.state == "off"
+            and new.entity_id in self._surplus_on()
+            and not self.manager.ours(new.context)
+        ):
+            self._surplus_on().pop(new.entity_id, None)
+            self.log("taken_back", self.friendly(new.entity_id), "skipped")
+            self.manager.save()
+
+    def _count_surplus(self, now: float) -> None:
+        """The energy the surplus loads used while on (their nominal power: an estimate)."""
+        last = self.data.get("surplus_at") or now
+        self.data["surplus_at"] = now
+        powers = {load["entity_id"]: load["power"] for load in self.cfg["surplus_loads"]}
+        watts = sum(powers.get(e, 0.0) for e in self._surplus_on())
+        if watts and not self.dry_run:
+            kwh = watts * max(0.0, min(now - last, 60)) / 3_600_000
+            self.shared["surplus_kwh"] = round(self.shared.get("surplus_kwh", 0.0) + kwh, 4)
+
+    async def _surplus_tick(self, now: float) -> None:
+        self._count_surplus(now)
+        surplus = self.surplus()
+        if surplus is None:
+            return
+        margin = self.cfg["surplus_margin"]
+        started = self._surplus_on()
+        waiting = next(
+            (
+                load
+                for load in self.cfg["surplus_loads"]
+                if load["entity_id"] not in started
+                and self.value(load["entity_id"]) == "off"
+                and not self.manager.is_blocked(load["entity_id"])
+            ),
+            None,
+        )
+        if waiting is not None and surplus >= waiting["power"] + margin:
+            self.surplus_low_since = None
+            if self.surplus_ok_since is None or self.surplus_for != waiting["entity_id"]:
+                self.surplus_ok_since, self.surplus_for = now, waiting["entity_id"]
+            if now - self.surplus_ok_since >= waiting["for"].total_seconds():
+                entity = waiting["entity_id"]
+                ok = await self.manager.call(_service_domain(entity), "turn_on", {"entity_id": entity})
+                if ok:
+                    started[entity] = now
+                self.log("surplus_on", f"{self.friendly(entity)} · {surplus:.0f} W", "ok" if ok else "failed")
+                self.surplus_ok_since = None
+                self.manager.save()
+            return
+        self.surplus_ok_since = None
+        if surplus < -margin and started:
+            self.surplus_low_since = self.surplus_low_since or now
+            last = next(reversed(started))
+            load = next((x for x in self.cfg["surplus_loads"] if x["entity_id"] == last), None)
+            min_on = load["min_on"].total_seconds() if load else 0
+            if (
+                now - self.surplus_low_since >= self.cfg["surplus_off_after"].total_seconds()
+                and now - started[last] >= min_on
+            ):
+                ok = await self.manager.call(_service_domain(last), "turn_off", {"entity_id": last})
+                if ok:
+                    started.pop(last, None)
+                self.log("surplus_off", f"{self.friendly(last)} · {surplus:.0f} W", "ok" if ok else "failed")
+                self.surplus_low_since = now
+                self.manager.save()
+        else:
+            self.surplus_low_since = None
 
     def forced(self) -> bool:
         """`during` matches now: everything is shed."""
@@ -277,8 +369,13 @@ class LoadShedding(Rule):
             await self._give_back(force=False)
         if not self.active():
             self.above_since = self.below_since = None
+            self.surplus_ok_since = self.surplus_low_since = None
             return
         now = dt_util.utcnow().timestamp()
+        if self.cfg["surplus_loads"]:
+            await self._surplus_tick(now)
+        if not self.cfg["loads"]:
+            return
         if self.forced():
             # One pass (a load that fails to turn off waits RETRY_AFTER before it is tried again).
             for entity in [e for e in self.cfg["loads"] if self._can_cut(e) and e not in self._kept()]:
@@ -394,17 +491,20 @@ class LoadShedding(Rule):
         await self.async_cancel()
 
     def current_state(self) -> str:
-        if self._shed():
+        if self._shed() or self._surplus_on():
             return ST_ACTIVE
-        return ST_WAITING if self.above_since else ST_ARMED
+        return ST_WAITING if self.above_since or self.surplus_ok_since else ST_ARMED
 
     def attributes(self) -> dict[str, Any]:
         return {
             "power": self.power(),
-            "max_power": self.cfg["max_power"],
+            "max_power": self.cfg.get("max_power"),
             "restore_below": self.restore_below(),
             "loads": self.cfg["loads"],
             "shed": list(self._shed()),
             "kept": list(self._kept()),
             "forced": self.forced(),
+            "surplus": self.surplus(),
+            "surplus_on": list(self._surplus_on()),
+            "surplus_kwh": round(self.shared.get("surplus_kwh", 0.0), 3),
         }

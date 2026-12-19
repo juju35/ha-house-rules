@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Ferietilstand"
+      },
+      "master": {
+        "name": "Alle regler"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Deaktiveret",
           "snoozed": "På pause",
+          "backoff": "Trukket tilbage",
           "idle": "Inaktiv",
           "armed": "Tilkoblet",
           "active": "Aktiv",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Ret det"
+    },
+    "intent_unknown": {
+      "message": "Jeg kender ingen regel ved navn {name}."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: omkring {minutes} min tilbage, færdig omkring {time}."
+    },
+    "intent_cycle_running": {
+      "message": "{rule} kører."
+    },
+    "intent_cycle_door": {
+      "message": "{rule} var færdig kl. {time}. Lågen er endnu ikke åbnet."
+    },
+    "intent_cycle_done": {
+      "message": "{rule} var færdig kl. {time}."
+    },
+    "intent_cycle_idle": {
+      "message": "{rule} kører ikke."
+    },
+    "intent_paused": {
+      "message": "{rule} er på pause til {time}."
+    },
+    "intent_resumed": {
+      "message": "{rule} er aktiv igen."
+    },
+    "intent_why_master": {
+      "message": "Alle regler er på pause: hovedafbryderen er slukket."
+    },
+    "intent_why_snoozed": {
+      "message": "{rule} er på pause til {time}."
+    },
+    "intent_why_backoff": {
+      "message": "{rule} har trukket sig tilbage: {entity} blev betjent i hånden. Den handler igen kl. {time}."
+    },
+    "intent_why_blocked": {
+      "message": "{rule} venter: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {

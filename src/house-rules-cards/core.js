@@ -1,6 +1,6 @@
 import { HR_STRINGS } from "./i18n/strings.js";
 
-export const HR_VERSION = '1.12.1';
+export const HR_VERSION = '2.0.0';
 
 
 export function hrLang(hass) {
@@ -54,6 +54,7 @@ export const HR_TONE = {
   idle: 'grey',
   disabled: 'grey',
   snoozed: 'grey',
+  backoff: 'blue',
 };
 export const HR_TONE_RANK = { red: 4, amber: 3, blue: 2, green: 1, grey: 0 };
 

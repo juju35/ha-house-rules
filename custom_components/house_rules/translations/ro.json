@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Mod vacanță"
+      },
+      "master": {
+        "name": "Toate regulile"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Dezactivată",
           "snoozed": "În pauză",
+          "backoff": "Retrasă",
           "idle": "Inactivă",
           "armed": "Armată",
           "active": "Activă",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Rezolvă"
+    },
+    "intent_unknown": {
+      "message": "Nu cunosc nicio regulă numită {name}."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: mai sunt circa {minutes} min, gata pe la {time}."
+    },
+    "intent_cycle_running": {
+      "message": "{rule} este în curs."
+    },
+    "intent_cycle_door": {
+      "message": "{rule} s-a terminat la {time}. Ușa nu a fost încă deschisă."
+    },
+    "intent_cycle_done": {
+      "message": "{rule} s-a terminat la {time}."
+    },
+    "intent_cycle_idle": {
+      "message": "{rule} nu funcționează."
+    },
+    "intent_paused": {
+      "message": "{rule} este în pauză până la {time}."
+    },
+    "intent_resumed": {
+      "message": "{rule} este din nou activă."
+    },
+    "intent_why_master": {
+      "message": "Toate regulile sunt în pauză: comutatorul general este oprit."
+    },
+    "intent_why_snoozed": {
+      "message": "{rule} este în pauză până la {time}."
+    },
+    "intent_why_backoff": {
+      "message": "{rule} s-a retras: {entity} a fost folosit manual. Acționează din nou la {time}."
+    },
+    "intent_why_blocked": {
+      "message": "{rule} așteaptă: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {

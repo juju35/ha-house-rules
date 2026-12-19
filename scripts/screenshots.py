@@ -186,6 +186,9 @@ ENTITIES = {
     "cover.bedroom_shutter": ("Bedroom shutter", "open"),
     "sensor.hallway_illuminance": ("Hallway illuminance", "12"),
     "sensor.office_illuminance": ("Office illuminance", "240"),
+    "switch.tv": ("TV plug", "on"),
+    "switch.iron": ("Iron", "off"),
+    "switch.office_strip": ("Office power strip", "on"),
 }
 UNITS = {"sensor.hallway_illuminance": "lx", "sensor.office_illuminance": "lx"}
 DEVICE_CLASSES = {
@@ -327,6 +330,56 @@ RULES = [
     rule("bedroom_covers", "cover_schedule", "Bedroom shutters", "armed", "close 21:42", ago(290)),
     LEAK,
 ]
+# A rule paused from the Rules tab, one stepping back after its plug was switched by hand (2.0.0).
+for _r in RULES:
+    if _r["id"] == "garage_chime":
+        _r.update(state="snoozed", snoozed_until=NOW_TS + 90 * 60)
+    if _r["id"] == "tv_standby":
+        _r.update(state="backoff", backoff_until=NOW_TS + 25 * 60, backoff_entity="switch.tv")
+
+# The appliance running a cycle (Activity tab): its end estimated from the past cycles.
+CYCLES = [
+    {
+        "rule": "washer_done",
+        "name": "Washing machine",
+        "entity_id": "sensor.washer_power",
+        "phase": "running",
+        "started": ago(52),
+        "ends": NOW_TS + 41 * 60,
+        "total": 93 * 60,
+        "accuracy": 240,
+        "learnt": 14,
+        "energy_kwh": 0.62,
+        "cost": 0.13,
+        "cycles": 412,
+        "maintenance_in": 8,
+        "done_at": None,
+        "progress": 56,
+    }
+]
+
+# Rules suggested from the habits of the house (Suggestions tab).
+SUGGESTIONS = [
+    {
+        "id": "auto_off_iron",
+        "type": "auto_off",
+        "entity_id": "switch.iron",
+        "count": 23,
+        "minutes": 58,
+        "rule": {"id": "auto_off_iron", "type": "auto_off", "entity_id": ["switch.iron"], "duration": "01:00:00"},
+        "yaml": "id: auto_off_iron\ntype: auto_off\nentity_id:\n  - switch.iron\nduration: 01:00:00\n",
+    },
+    {
+        "id": "standby_cut_office_strip",
+        "type": "standby_cut",
+        "entity_id": "switch.office_strip",
+        "count": 18,
+        "watts": 6.0,
+        "kwh_year": 17.5,
+        "rule": {"id": "standby_cut_office_strip", "type": "standby_cut"},
+        "yaml": "id: standby_cut_office_strip\ntype: standby_cut\nplugs:\n  - entity_id: switch.office_strip\n    power: sensor.office_strip_power\nbelow: 8\n",
+    },
+]
 
 JOURNAL_LINES = [
     (310, "vacuum_guard", "Vacuum guard", "vacuum_guard", "return to base", "Bedroom window open", "ok"),
@@ -347,6 +400,10 @@ JOURNAL_LINES = [
     (6, "vacuum_lights", "Vacuum lights", "vacuum_follow", "turn on", "Kitchen (living room off)", "ok"),
     (4, "kitchen_leak", "Kitchen leak", "leak_guard", "alert", "Under the sink · dishwasher cut off", "active"),
     (4, "dishwasher_resume", "Dishwasher resume", "appliance_resume", "blocked", "Kept off by Kitchen leak", "skipped"),
+    (20, "timed_plugs", "Timed plugs", "auto_off", "restored", "Iron · 52 min", "ok"),
+    (30, "garage_chime", "Garage door chime", "sensor_chime", "snoozed", "16:00", "ok"),
+    (35, "tv_standby", "TV standby", "standby_cut", "backoff", "TV plug · 14:55", "ok"),
+    (28, "garage_chime", "Garage door chime", "sensor_chime", "skipped", "Garage door · snoozed", "skipped"),
 ]
 JOURNAL = [
     {"ts": ago(m), "rule": rid, "name": name, "type": rtype, "action": action, "detail": detail, "result": result}
@@ -489,6 +546,10 @@ def snapshot(rules=None):
         "raw": {"rooms": ROOMS, "rules": RAW_RULES},
         "settings": SETTINGS,
         "timers": timers,
+        "restored": {"ts": ago(20), "count": 3},
+        "cycles": CYCLES,
+        "master": True,
+        "suggestions": SUGGESTIONS,
         "presence": [
             p
             for r in rules
@@ -603,6 +664,7 @@ SHOTS = [
     {"file": "panel-rule-edit", "tab": "rules", "clicks": ['[data-edit="kitchen_leak"]']},
     {"file": "panel-rooms", "tab": "rooms", "clicks": ['[data-toggle-room="4"]']},
     {"file": "panel-journal", "tab": "journal"},
+    {"file": "panel-suggestions", "tab": "suggestions"},
     {"file": "panel-yaml", "tab": "yaml"},
     {"file": "panel-settings", "tab": "settings", "clicks": ['[data-action="analyze"]']},
 ]

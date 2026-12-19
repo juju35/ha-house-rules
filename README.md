@@ -51,7 +51,12 @@ Each reflex is a **rule**. Rules survive restarts (timers included), share the s
 
 And around the rules:
 
-- **One switch, one state sensor and one test button per rule**
+- **One switch, one state sensor and one test button per rule**, and a **master switch** that pauses every rule at once
+- **Pause** a rule for 30 min to a day from the panel (or by voice), the end of the pause logged
+- **Steps back when you take over**: a rule whose entity you switch by hand waits a while before acting again (`manual_backoff`)
+- **The journal says why**: a rule that does not act logs the reason (master switch, paused, stepping back, a condition)
+- **Suggestions**: rules proposed from the habits of the house (a plug always turned off after an hour, a plug drawing standby power all night)
+- **Assist**: ask whether the washing machine is done, pause a rule or ask why it does nothing ([details](#assist))
 - **YAML both ways**: edit in the panel or in the file, the other side follows ([details](#yaml-both-ways))
 - **Global conditions** a rule can respect: quiet hours, nobody home, alarm armed, vacation, nap, a calendar event
 - **Dry run**: a rule can log what it would do, without doing it — handy right after an import
@@ -86,6 +91,10 @@ And around the rules:
 | Journal tab: what the rules did, by day | Dark mode |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-journal.png" alt="Journal tab: what the rules did, by day" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-journal-dark.png" alt="Journal tab: what the rules did, by day, dark mode" width="700"> |
+
+| Suggestions tab: rules proposed from the habits of the house | Dark mode |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-suggestions.png" alt="Suggestions tab: rules proposed from the habits of the house" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-suggestions-dark.png" alt="Suggestions tab: rules proposed from the habits of the house, dark mode" width="700"> |
 
 | YAML tab: the whole house_rules.yaml, editable | Dark mode |
 |---|---|
@@ -171,14 +180,15 @@ The file is picked up within a few seconds, no restart needed. The cards are add
 
 | Tab | What you do there |
 |---|---|
-| Activity | Follow alerts (acknowledge, snooze), running timers and lit rooms (**+15 min**, turn off), every rule's state and the latest runs |
-| Rules | Browse rules by type, enable them, **Test** them, edit one as YAML |
+| Activity | Follow alerts (acknowledge, snooze), the appliances' cycles (estimated end, energy, cost, maintenance), running timers (restored after a restart) and lit rooms (**+15 min**, turn off), every rule's state (**Resume** a paused one) and the latest runs |
+| Rules | Browse rules by type, enable them, **Test** them, **Pause** them (30 min to 24 h) or **Resume** them, edit one as YAML |
 | Rooms | Describe each room (lights, openings, presence, light level, covers, naps); **Discover** fills them from your Home Assistant areas |
-| Journal | Search what the rules did, day by day |
+| Journal | Search what the rules did, day by day — and what they did not do, and why (**Not done**, **Pauses**) |
+| Suggestions | Rules proposed from the habits of the house over the last 30 days (read again each night, or **Analyze now**): **Create the rule** opens it in the editor, **Ignore** never proposes it again |
 | YAML | Edit the whole `house_rules.yaml` (read-only copy when the configuration is stored by the integration) |
 | Settings | Configuration source, global conditions, notification target, import |
 
-Editing is for administrators. **+15 min** and **turn off** on a timer or a lit room are open to every user.
+The **All rules** switch of the top bar pauses every rule (`switch.house_rules_all_rules`). Editing is for administrators. **+15 min** and **turn off** on a timer or a lit room are open to every user.
 
 ### house_rules.yaml
 
@@ -266,8 +276,10 @@ rooms:
 | `message` | per type | Notification text; may be a template (`{{ rule }}`, `{{ detail }}` and the type's variables) |
 | `image` / `icon` / `url` | none / none / the panel | Notification picture (`/local/…`, sent as `image` for Android and `attachment` for iOS), icon (`mdi:…`, Android), page opened on tap |
 | `data` | none | Extra notification data, merged as is (e.g. `push: {sound: {volume: 0}}`) |
+| `manual_backoff` | none | Step back when an entity the rule drives is switched by hand: the rule does nothing for this long (state `backoff`, **Resume** ends it). For `keep_on`, `auto_off`, `standby_cut`, `presence_light` and `presence_sim` |
+| `manual_from` | `any` | What counts as by hand: `any` change not made by House Rules nor an automation or script (the device, the app, a dashboard), or only the device itself (`physical`) |
 
-Template variables: `sensor_flash` → `entity`, `level`; `leak_guard` → `sensors`; `vacuum_guard` → `room`, `openings`; `appliance_resume` → `entity`, `progress`, `attempt`; `cold_guard` → `reason` (`temperature` / `door`), `temperature`, `level`; `departure_check` → `left`, `fixed` (with `auto_fix`); `load_shedding` → `power`.
+Template variables: `sensor_flash` → `entity`, `level`; `leak_guard` → `sensors`; `vacuum_guard` → `room`, `openings`; `appliance_resume` → `entity`, `progress`, `attempt`; `cold_guard` → `reason` (`temperature` / `door`), `temperature`, `level`; `departure_check` → `left`, `fixed` (with `auto_fix`); `load_shedding` → `power`; `cycle_done` → `duration` (minutes), `energy` (kWh), `cost` at the end, `minutes` before it (`before_message`), `cycles` (`maintenance_message`).
 
 ### Rule types
 
@@ -292,7 +304,7 @@ Turns the entities back on `delay` after they go off. After `max_attempts` withi
 
 #### `auto_off` — turn off after a while
 
-Turns the entities off `duration` after they were turned on. Timers survive restarts; turned back on, an entity starts a new timer; **+15 min** pushes the end back.
+Turns the entities off `duration` after they were turned on. Timers survive restarts: each timer kept is restored in the journal (`restored`) and the Activity tab says so; one that ran out while Home Assistant was off turns its entity off at once, or counts again from the restart (`expired_on_restart: restart`). Turned back on, an entity starts a new timer; **+15 min** pushes the end back.
 
 ```yaml
 - id: kettle
@@ -306,6 +318,7 @@ Turns the entities off `duration` after they were turned on. Timers survive rest
 | `entity_id` / `label` | — | Entities to turn off |
 | `duration` | — | Time before turning off. Without it, taken from a label per entity (`duree_5min`, `duree_1h30`, `duration_1h`…); entities with none are listed in the `no_duration` attribute |
 | `power_entity` / `power_above` | none | Not turned off while this power sensor reads more than this many watts |
+| `expired_on_restart` | `turn_off` | A timer that ran out during a restart: `turn_off` at once, or `restart` (counts again from the restart) |
 
 #### `sensor_flash` — light alert with escalation
 
@@ -378,7 +391,7 @@ If the appliance's progress becomes unavailable (or its plug turns off) mid-prog
 
 #### `cycle_done` — end of a cycle
 
-Detects the end of a cycle by power (above `start_above`, then below `done_below` for `done_for`) or by state, notifies, and with `door` + `reminder`, reminds until the door is opened.
+Detects the end of a cycle by power (above `start_above`, then below `done_below` for `done_for`) or by state, notifies, and with `door` + `reminder`, reminds until the door is opened — the reminder stays on the phone and goes once the door opens (`clear_on_open`). It learns how long a cycle lasts (the median of the last 20, once 3 are known) to estimate its end: shown on the Activity tab, notified `notify_before` it, and in a notification kept up to date during the cycle (`progress_notify`, a progress bar on Android). Each cycle's energy (from the power sensor) and cost (`price`) go in the end notification; every `maintenance_every` cycles, a maintenance reminder.
 
 ```yaml
 - id: washing_machine
@@ -396,7 +409,14 @@ Detects the end of a cycle by power (above `start_above`, then below `done_below
 | `state_entity` / `done_states` | — | Or a state meaning "done" (`charging`, `finished`…) |
 | `door` | none | Door sensor: opened = emptied |
 | `reminder` / `max_reminders` | none / `3` | Reminder interval and count |
-| `message` / `critical` | rule name / `false` | Notification |
+| `message` / `critical` | name · length · energy · cost / `false` | Notification |
+| `price` / `price_entity` | none | Price of a kWh (a number, or an entity giving it): the cost of each cycle |
+| `notify_before` / `before_message` | none / name · minutes | A notification this long before the estimated end |
+| `progress_notify` / `progress_every` | `false` / `00:10:00` | One notification kept up to date during the cycle, with its progress and its end |
+| `maintenance_every` / `maintenance_message` | none / name · cycles | Every this many cycles, a maintenance reminder (the Activity tab counts down) |
+| `clear_on_open` | `true` | The door opened: the reminder leaves the phone (Companion app; not through Notify Hub) |
+
+Attributes: `ends` (estimated end), `expected_minutes`, `energy_kwh` and `cost` of the cycle so far, `cycles`, `maintenance_in`, `last_cycle` (minutes, kWh, cost).
 
 #### `vacuum_follow` — lights follow the vacuum
 
@@ -417,14 +437,25 @@ While the robot cleans, the lights of its current room turn on and those of the 
 | `off_at_dock` | `true` | Turn its lights off at the dock |
 | `on_dock` | none | Actions (as in a script) run when the robot is back after a run — not after a restart (YAML only) |
 
+Each room the robot comes into or leaves fires `house_rules_vacuum_room` (`rule`, `vacuum`, `room`, `event`: `entered` / `left`, `duration`: seconds spent there) and goes in the journal — a trigger for your own automations or rules.
+
 #### `vacuum_guard` — back to base when the room is open
 
-Sends the robot back to its base, with a critical notification, when it is in a room whose window or door is open — unless the room's air conditioner is running.
+Sends the robot back to its base, with a critical notification, when it is in a room whose window or door is open — unless the room's air conditioner is running — or, with `during_naps`, a room having its nap.
+
+```yaml
+- id: vacuum_guard
+  type: vacuum_guard
+  vacuum: vacuum.robot
+  room_sensor: sensor.robot_current_room
+  during_naps: true
+```
 
 | Option | Default | Description |
 |---|---|---|
 | `vacuum` / `room_sensor` | required | The robot and its current-room sensor |
 | `message` | room · openings | Notification text |
+| `during_naps` | `false` | Also back to base when the robot goes into a room whose nap is on |
 
 #### `presence_light` — lights on presence
 
@@ -611,6 +642,28 @@ Above `max_power` for `shed_after`, the next load of the list is turned off (and
 
 **Cancel** (or the notification's button) restores every load now. Switched off, deleted or renamed, the rule gives back the loads it cut.
 
+**Solar surplus.** With `surplus_entity` and `surplus_loads`, the rule also does the opposite: once the house sends enough to the grid to cover the next load's `power` (plus `surplus_margin`) for its `for`, that load is turned on; while the house draws from the grid (more than `surplus_margin`) for `surplus_off_after`, the last one turned on goes off — never before its `min_on`. Only the loads it turned on are turned off; one turned off by hand is no longer its own. A rule may do both, or only one (shedding needs `power_entity`, `max_power` and `loads`).
+
+```yaml
+- id: solar_surplus
+  type: load_shedding
+  surplus_entity: sensor.grid_power   # < 0 when sending to the grid
+  surplus_negative: true
+  surplus_loads:
+    - {entity_id: switch.water_heater, power: 1200, min_on: "00:30:00"}
+    - {entity_id: switch.pool_pump, power: 750}
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `surplus_entity` | — | The power sent to the grid (W, kW), or the grid's power with `surplus_negative` |
+| `surplus_negative` | `false` | `surplus_entity` is the grid's power: below 0 is a surplus |
+| `surplus_loads` | — | In order: `entity_id`, `power` (W, required), `for` (`00:05:00`: surplus that long first), `min_on` (`00:10:00`) |
+| `surplus_margin` | `200` | W kept in hand both ways |
+| `surplus_off_after` | `00:05:00` | How long drawing from the grid before the last load goes off |
+
+Attributes: `surplus` (W now), `surplus_on` (the loads it turned on), `surplus_kwh` (energy they used, an estimate from their `power`).
+
 #### `doorbell` — someone at the door
 
 When the doorbell rings: the players that are playing are paused (and resumed after `resume_after`, if still paused), the lights flash for `flash_for` — the rule's `lights` and the lights of its `rooms` where someone is —, a chime plays and a notification goes out with the camera's picture. Quiet hours (when respected) keep the light and the sound off; `cooldown` ignores a second ring right after the first.
@@ -670,7 +723,7 @@ Alerts when the temperature stays above `above` for `for`, or the door stays ope
 
 #### `presence_sim` — as if someone were home
 
-While the vacation mode is on (or nobody is home, `when: away`), within the `windows`, the lights replay what they did `days_back` days before, from the recorder's history, shifted by up to `jitter` — the same shift all day, a new one each day. Without history, each light gets a random period in each window. Lights lit by the simulation go off when it stops, and only those.
+While the vacation mode is on (or nobody is home, `when: away`), within the `windows`, the lights replay what they did `days_back` days before, from the recorder's history, shifted by up to `jitter` — the same shift all day, a new one each day. With `mode: learned`, they follow the habits of this weekday instead: the 5-minute slots each light was on in at least half of the last `weeks` same weekdays, each period moved by up to `jitter` and made longer or shorter by up to `duration_jitter` %, drawn anew each evening. Without history, each light gets a random period in each window. Lights lit by the simulation go off when it stops, and only those.
 
 ```yaml
 - id: away_lights
@@ -687,8 +740,11 @@ While the vacation mode is on (or nobody is home, `when: away`), within the `win
 | `windows` | `17:00`–`23:30` | Time windows of the simulation |
 | `days_back` | `7` | Which day is replayed |
 | `jitter` | `00:15:00` | Random shift, up to this, either way |
+| `mode` | `replay` | `replay` (one day replayed) or `learned` (the weekday's habits) |
+| `weeks` | `4` | `learned`: how many past same weekdays are read (1–8) |
+| `duration_jitter` | `25` | `learned`: each period longer or shorter by up to this % |
 
-**Test** writes today's plan to the journal.
+**Test** writes today's plan to the journal; the `plan` attribute lists it per light.
 
 #### `departure_check` — leaving home
 
@@ -751,6 +807,48 @@ Each rule counts what it did (journal entries that are actions — not tests, sk
 
 With no `notify` target set, notifications go to [Notify Hub](https://github.com/juju35/ha-notify-hub) when it is installed. Sent to `notify.notify_hub` (by default or by name), a notification carries the hub's keys: `source: house_rules`, `topic`: the rule's name, `priority`: `critical` for critical notifications, `alert` otherwise — the hub routes it by its own rules.
 
+
+### Assist
+
+House Rules answers four intents. Home Assistant matches your own sentences to them: put a file in `config/custom_sentences/<language>/` (one per language you speak to Assist), then restart. The answers are in the language of Home Assistant; `name` is any part of a rule's name.
+
+```yaml
+# config/custom_sentences/en/house_rules.yaml
+language: en
+intents:
+  HouseRulesCycleStatus:
+    data:
+      - sentences:
+          - "is the {name} (done|finished)"
+          - "when will the {name} be (done|finished)"
+  HouseRulesPause:
+    data:
+      - sentences:
+          - "pause [the] {name} [for {minutes} minutes]"
+  HouseRulesResume:
+    data:
+      - sentences:
+          - "resume [the] {name}"
+  HouseRulesWhy:
+    data:
+      - sentences:
+          - "why (is|does) [the] {name} (not working|do nothing)"
+lists:
+  name:
+    wildcard: true
+  minutes:
+    range:
+      from: 1
+      to: 1440
+```
+
+| Intent | Slots | Answer |
+|---|---|---|
+| `HouseRulesCycleStatus` | `name` (optional with one `cycle_done` rule) | Minutes left and estimated end, done (and whether the door was opened), or not running |
+| `HouseRulesPause` | `name`, `minutes` (60) | Pauses the rule, says until when |
+| `HouseRulesResume` | `name` | Resumes it (ends a step back too) |
+| `HouseRulesWhy` | `name` | Why it does nothing: master switch, paused, stepping back (and after which entity), a condition — or its state |
+
 ### Import
 
 **Settings → Import → Analyze** proposes rules from:
@@ -798,8 +896,9 @@ One device per rule, plus the House Rules device:
 | Entity | Description |
 |---|---|
 | `switch.<rule>_enabled` | Rule on/off (writes `enabled`) |
-| `sensor.<rule>_state` | `disabled`, `snoozed`, `idle`, `armed`, `active`, `alert`, `waiting`, `failed` — attributes: `rule_id`, `rule_type`, `detail`, `blocked_by`, `snoozed_until`, `last_run`, `dry_run`, `actions`, `energy_saved` and the type's own |
+| `sensor.<rule>_state` | `disabled`, `snoozed`, `backoff`, `idle`, `armed`, `active`, `alert`, `waiting`, `failed` — attributes: `rule_id`, `rule_type`, `detail`, `blocked_by` (a condition, or `master`), `snoozed_until`, `last_run`, `dry_run`, `actions`, `energy_saved` and the type's own |
 | `button.<rule>_test` | Runs the rule's action once |
+| `switch.house_rules_all_rules` | Master switch: off, no rule acts (kept over a restart) |
 | `switch.house_rules_vacation_mode` | Vacation mode |
 | `sensor.house_rules_active_alerts` | Rules in alert (`house_rules_alerts` attribute: which) |
 | `sensor.house_rules_running_timers` | Running timers (`timers` attribute) |
@@ -811,7 +910,7 @@ One device per rule, plus the House Rules device:
 | Action | Fields | Description |
 |---|---|---|
 | `house_rules.trigger` | `rule` | Run rules once (Test) |
-| `house_rules.snooze` | `rule`, `minutes` | Pause rules (0: resume) |
+| `house_rules.snooze` | `rule`, `minutes` | Pause rules (0: resume, and end a step back) |
 | `house_rules.cancel` | `rule` | Stop what a rule is doing, or forget its failures |
 | `house_rules.acknowledge` | `rule` (optional) | End alerts (all without `rule`) |
 | `house_rules.extend_timer` | `entity_id`, `minutes` (15) | Move timer ends (negative: sooner) |
@@ -820,7 +919,9 @@ One device per rule, plus the House Rules device:
 
 ### Events
 
-`house_rules_fired` on every run, with `rule`, `type`, `name`, `action` (`turned_on`, `turned_off`, `alert`, `escalation`, `cleared`, `chime`, `resumed`, `recovered`, `done`, `light_on`, `light_off`, `returned`, `locked`, `leak`, `pressed`, `standby_off`, `shed`, `restored`, `rang`, `left_on`, `fixed`, `sim_on`, `sim_off`, `would_call`, `notify_ack`…), `detail` and `result` (`ok`, `skipped`, `active`, `failed`, `dry`).
+`house_rules_vacuum_room` when the robot comes into or leaves a room ([`vacuum_follow`](#vacuum_follow--lights-follow-the-vacuum)).
+
+`house_rules_fired` on every run, with `rule`, `type`, `name`, `action` (`turned_on`, `turned_off`, `alert`, `escalation`, `cleared`, `chime`, `resumed`, `recovered`, `done`, `light_on`, `light_off`, `returned`, `locked`, `leak`, `pressed`, `standby_off`, `shed`, `restored`, `rang`, `left_on`, `fixed`, `sim_on`, `sim_off`, `would_call`, `notify_ack`, `skipped` (the reason in `detail`), `snoozed`, `pause_end`, `backoff`, `master_off`, `master_on`, `room_entered`, `room_left`, `before_end`, `progress`, `maintenance`, `surplus_on`, `surplus_off`…), `detail` and `result` (`ok`, `skipped`, `active`, `failed`, `dry`).
 
 ### Diagnostics
 

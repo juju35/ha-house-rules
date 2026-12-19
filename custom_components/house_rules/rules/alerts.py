@@ -168,7 +168,7 @@ class SensorFlash(Rule):
 
     async def _start(self, _now: datetime) -> None:
         if not self.active():
-            self.log("skipped", self.friendly(self.trigger.entity), "skipped")
+            self.skip(self.friendly(self.trigger.entity))
             return
         self.alerting, self.level = True, 1
         self.detail = self.friendly(self.trigger.entity)
@@ -333,7 +333,7 @@ class SensorChime(Rule):
 
     async def _ring(self, test: bool = False) -> None:
         if not test and (not self.active() or self.muted() or not self.in_windows()):
-            self.log("skipped", self.friendly(self.trigger.entity), "skipped")
+            self.skip(self.friendly(self.trigger.entity))
             return
         ok = await play(
             self,

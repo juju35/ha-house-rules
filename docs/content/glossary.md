@@ -22,6 +22,10 @@ subtitle: The words of this guide and of the panel, in plain language.
 | **Escalation** | What happens next if an alert goes on: a chime, then a critical notification. | Garage door open: the light flashes, after 10 minutes a critical notification |
 | **Acknowledge** | Ends an alert: lights go back to how they were. | You saw the door is open and you're on your way |
 | **Snooze** | Pauses a rule (or an alert) for a while. | No washing machine reminder for the next hour |
+| **Pause** | Stops a rule for a while (30 min to a day); it comes back by itself, and the Journal says so. | Pause the doorbell chime for 2 h during a party |
+| **Stepped back** | A rule waiting after you switched one of its devices by hand (`manual_backoff`). | You lit the hallway yourself: the rule leaves it on for 30 min |
+| **All rules** | The master switch at the top of the panel: off, no rule acts. | Off while you rewire the plugs |
+| **Suggestion** | A rule proposed from the habits of the house, created only if you choose. | “Turn Iron off after 1 h 00” |
 | **Repair** | A message in **Settings → Repairs** of Home Assistant when a rule gives up or the file is invalid. | The fridge plug cut out 3 times in an hour |
 | **Journal** | Everything the rules did, day by day. | “14:02 — kettle turned off after 5 min” |
 | **Dry run** | A rule that only writes in the Journal what it would do. | `dry_run: true` while you check a new rule |

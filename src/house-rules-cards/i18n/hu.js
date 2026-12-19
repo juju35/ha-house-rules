@@ -29,6 +29,7 @@ export default {
   "left": "még {t}",
   "state.disabled": "Letiltva",
   "state.snoozed": "Szüneteltetve",
+  "state.backoff": "Visszahúzódott",
   "state.idle": "Tétlen",
   "state.armed": "Élesítve",
   "state.active": "Aktív",

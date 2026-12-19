@@ -29,6 +29,7 @@ export default {
   "left": "quedan {t}",
   "state.disabled": "Desactivada",
   "state.snoozed": "En pausa",
+  "state.backoff": "Retirada",
   "state.idle": "En reposo",
   "state.armed": "Armada",
   "state.active": "Activa",

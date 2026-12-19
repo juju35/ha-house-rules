@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Режим одмора"
+      },
+      "master": {
+        "name": "Сва правила"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Искључено",
           "snoozed": "Паузирано",
+          "backoff": "Повучено",
           "idle": "Мирује",
           "armed": "Активирано",
           "active": "Активно",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Поправи"
+    },
+    "intent_unknown": {
+      "message": "Не знам правило под именом {name}."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: остало је око {minutes} мин, крај око {time}."
+    },
+    "intent_cycle_running": {
+      "message": "{rule} ради."
+    },
+    "intent_cycle_door": {
+      "message": "{rule} је завршило у {time}. Врата још нису отворена."
+    },
+    "intent_cycle_done": {
+      "message": "{rule} је завршило у {time}."
+    },
+    "intent_cycle_idle": {
+      "message": "{rule} не ради."
+    },
+    "intent_paused": {
+      "message": "{rule} је паузирано до {time}."
+    },
+    "intent_resumed": {
+      "message": "{rule} је поново активно."
+    },
+    "intent_why_master": {
+      "message": "Сва правила су паузирана: главни прекидач је искључен."
+    },
+    "intent_why_snoozed": {
+      "message": "{rule} је паузирано до {time}."
+    },
+    "intent_why_backoff": {
+      "message": "{rule} се повукло: {entity} је ручно коришћен. Поново делује у {time}."
+    },
+    "intent_why_blocked": {
+      "message": "{rule} чека: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {
