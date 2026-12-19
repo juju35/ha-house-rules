@@ -227,7 +227,9 @@ async def test_cycle_progress_notification(hass: HomeAssistant, calls):
     )
     calls["notify.phone"].clear()
     hass.states.async_set("sensor.washer_power", "800")
-    await tick(hass, 1300, 60)
+    # One at the first minute's check, the next one 10 min later, whatever the checks' alignment (the third would be
+    # 20 min in).
+    await tick(hass, 1000, 60)
     progress = [c for c in calls["notify.phone"] if c.data["data"].get("sticky")]
     assert len(progress) == 2
     assert progress[0].data["data"]["tag"] == "house_rules_washer"
