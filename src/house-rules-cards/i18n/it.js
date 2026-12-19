@@ -29,6 +29,7 @@ export default {
   "left": "ancora {t}",
   "state.disabled": "Disattivata",
   "state.snoozed": "In pausa",
+  "state.backoff": "In disparte",
   "state.idle": "A riposo",
   "state.armed": "Armata",
   "state.active": "Attiva",

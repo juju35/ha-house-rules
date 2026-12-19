@@ -437,5 +437,7 @@ async def test_paused_morning_skipped_after_noon(hass: HomeAssistant, calls, mor
     move_to(hass, at(hass, 10, 13, 1))
     await hass.async_block_till_done()
     assert not calls["cover.open_cover"]
-    assert manager.journal[-1]["action"] == "opened"
-    assert manager.journal[-1]["result"] == "skipped"
+    # The pause ran out too (its end in the journal).
+    last = [e for e in manager.journal if e["action"] != "pause_end"][-1]
+    assert last["action"] == "opened"
+    assert last["result"] == "skipped"

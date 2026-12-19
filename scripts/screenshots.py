@@ -90,6 +90,7 @@ ICONS = {
     "home-lightbulb-outline": "M5 20V12H2L12 3L22 12H19V20H5M12 5.69L7 10.19V18H17V10.19L12 5.69M11 17V16H13V17H11M11 15C10.72 15 10.5 14.78 10.5 14.5V13.6C9.6 13.08 9 12.11 9 11C9 9.34 10.34 8 12 8C13.66 8 15 9.34 15 11C15 12.11 14.4 13.08 13.5 13.6V14.5C13.5 14.78 13.28 15 13 15H11Z",
     "import": "M14,12L10,8V11H2V13H10V16M20,18V6C20,4.89 19.1,4 18,4H6A2,2 0 0,0 4,6V9H6V6H18V18H6V15H4V18A2,2 0 0,0 6,20H18A2,2 0 0,0 20,18Z",
     "information-outline": "M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z",
+    "microphone": "M12,2A3,3 0 0,1 15,5V11A3,3 0 0,1 12,14A3,3 0 0,1 9,11V5A3,3 0 0,1 12,2M19,11C19,14.53 16.39,17.44 13,17.93V21H11V17.93C7.61,17.44 5,14.53 5,11H7A5,5 0 0,0 12,16A5,5 0 0,0 17,11H19Z",
     "lightbulb-outline": "M12,2A7,7 0 0,1 19,9C19,11.38 17.81,13.47 16,14.74V17A1,1 0 0,1 15,18H9A1,1 0 0,1 8,17V14.74C6.19,13.47 5,11.38 5,9A7,7 0 0,1 12,2M9,21V20H15V21A1,1 0 0,1 14,22H10A1,1 0 0,1 9,21M12,4A5,5 0 0,0 7,9C7,11.05 8.23,12.81 10,13.58V16H14V13.58C15.77,12.81 17,11.05 17,9A5,5 0 0,0 12,4Z",
     "lightning-bolt-outline": "M11 9.47V11H14.76L13 14.53V13H9.24L11 9.47M13 1L6 15H11V23L18 9H13V1Z",
     "lock-outline": "M12,17C10.89,17 10,16.1 10,15C10,13.89 10.89,13 12,13A2,2 0 0,1 14,15A2,2 0 0,1 12,17M18,20V10H6V20H18M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6C4.89,22 4,21.1 4,20V10C4,8.89 4.89,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z",
@@ -186,6 +187,9 @@ ENTITIES = {
     "cover.bedroom_shutter": ("Bedroom shutter", "open"),
     "sensor.hallway_illuminance": ("Hallway illuminance", "12"),
     "sensor.office_illuminance": ("Office illuminance", "240"),
+    "switch.tv": ("TV plug", "on"),
+    "switch.iron": ("Iron", "off"),
+    "switch.office_strip": ("Office power strip", "on"),
 }
 UNITS = {"sensor.hallway_illuminance": "lx", "sensor.office_illuminance": "lx"}
 DEVICE_CLASSES = {
@@ -327,6 +331,68 @@ RULES = [
     rule("bedroom_covers", "cover_schedule", "Bedroom shutters", "armed", "close 21:42", ago(290)),
     LEAK,
 ]
+# A rule paused from the Rules tab, one stepping back after its plug was switched by hand (2.0.0).
+for _r in RULES:
+    if _r["id"] == "garage_chime":
+        _r.update(state="snoozed", snoozed_until=NOW_TS + 90 * 60)
+    if _r["id"] == "away_lights":
+        # Tonight's simulation, learned from the weekday's habits (Activity tab timeline).
+        _r.update(state="armed")
+        _r["attributes"].update(
+            running=True,
+            source="habits",
+            periods={
+                "light.living_room": [[18 * 3600 + 40 * 60, 22 * 3600 + 50 * 60]],
+                "light.kitchen": [[19 * 3600 + 5 * 60, 20 * 3600 + 10 * 60], [22 * 3600, 22 * 3600 + 15 * 60]],
+                "light.bedroom": [[22 * 3600 + 30 * 60, 23 * 3600 + 20 * 60]],
+            },
+        )
+    if _r["id"] == "tv_standby":
+        _r.update(state="backoff", backoff_until=NOW_TS + 25 * 60, backoff_entity="switch.tv")
+
+# The appliance running a cycle (Activity tab): its end estimated from the past cycles.
+CYCLES = [
+    {
+        "rule": "washer_done",
+        "name": "Washing machine",
+        "entity_id": "sensor.washer_power",
+        "phase": "running",
+        "started": ago(52),
+        "ends": NOW_TS + 41 * 60,
+        "total": 93 * 60,
+        "accuracy": 240,
+        "learnt": 14,
+        "energy_kwh": 0.62,
+        "cost": 0.13,
+        "cycles": 412,
+        "maintenance_in": 8,
+        "done_at": None,
+        "progress": 56,
+    }
+]
+
+# Rules suggested from the habits of the house (Suggestions tab).
+SUGGESTIONS = [
+    {
+        "id": "auto_off_iron",
+        "type": "auto_off",
+        "entity_id": "switch.iron",
+        "count": 23,
+        "minutes": 58,
+        "rule": {"id": "auto_off_iron", "type": "auto_off", "entity_id": ["switch.iron"], "duration": "01:00:00"},
+        "yaml": "id: auto_off_iron\ntype: auto_off\nentity_id:\n  - switch.iron\nduration: 01:00:00\n",
+    },
+    {
+        "id": "standby_cut_office_strip",
+        "type": "standby_cut",
+        "entity_id": "switch.office_strip",
+        "count": 18,
+        "watts": 6.0,
+        "kwh_year": 17.5,
+        "rule": {"id": "standby_cut_office_strip", "type": "standby_cut"},
+        "yaml": "id: standby_cut_office_strip\ntype: standby_cut\nplugs:\n  - entity_id: switch.office_strip\n    power: sensor.office_strip_power\nbelow: 8\n",
+    },
+]
 
 JOURNAL_LINES = [
     (310, "vacuum_guard", "Vacuum guard", "vacuum_guard", "return to base", "Bedroom window open", "ok"),
@@ -347,6 +413,10 @@ JOURNAL_LINES = [
     (6, "vacuum_lights", "Vacuum lights", "vacuum_follow", "turn on", "Kitchen (living room off)", "ok"),
     (4, "kitchen_leak", "Kitchen leak", "leak_guard", "alert", "Under the sink · dishwasher cut off", "active"),
     (4, "dishwasher_resume", "Dishwasher resume", "appliance_resume", "blocked", "Kept off by Kitchen leak", "skipped"),
+    (20, "timed_plugs", "Timed plugs", "auto_off", "restored", "Iron · 52 min", "ok"),
+    (30, "garage_chime", "Garage door chime", "sensor_chime", "snoozed", "16:00", "ok"),
+    (35, "tv_standby", "TV standby", "standby_cut", "backoff", "TV plug · 14:55", "ok"),
+    (28, "garage_chime", "Garage door chime", "sensor_chime", "skipped", "Garage door · snoozed", "skipped"),
 ]
 JOURNAL = [
     {"ts": ago(m), "rule": rid, "name": name, "type": rtype, "action": action, "detail": detail, "result": result}
@@ -489,6 +559,10 @@ def snapshot(rules=None):
         "raw": {"rooms": ROOMS, "rules": RAW_RULES},
         "settings": SETTINGS,
         "timers": timers,
+        "restored": {"ts": ago(20), "count": 3},
+        "cycles": CYCLES,
+        "master": True,
+        "suggestions": SUGGESTIONS,
         "presence": [
             p
             for r in rules
@@ -603,6 +677,7 @@ SHOTS = [
     {"file": "panel-rule-edit", "tab": "rules", "clicks": ['[data-edit="kitchen_leak"]']},
     {"file": "panel-rooms", "tab": "rooms", "clicks": ['[data-toggle-room="4"]']},
     {"file": "panel-journal", "tab": "journal"},
+    {"file": "panel-suggestions", "tab": "suggestions"},
     {"file": "panel-yaml", "tab": "yaml"},
     {"file": "panel-settings", "tab": "settings", "clicks": ['[data-action="analyze"]']},
 ]

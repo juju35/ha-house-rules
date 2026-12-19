@@ -75,6 +75,24 @@ reminder: "00:30:00"
 message: The washing machine is done
 ```
 
+## Know when the washing machine will be done, and what it cost
+
+> Type in the panel: **`cycle_done`**
+
+After three cycles the rule knows how long one lasts: 10 minutes before the end, a notification; at the end, the cycle's length, energy and cost; every 30 cycles, a reminder to clean the filter.
+
+```yaml
+id: washing_machine_smart
+type: cycle_done
+power_entity: sensor.washing_machine_power
+door: binary_sensor.washing_machine_door
+reminder: "00:30:00"
+price: 0.25
+notify_before: "00:10:00"
+maintenance_every: 30
+maintenance_message: Time to clean the washing machine filter
+```
+
 ## Power the dishwasher back on after a power cut
 
 > Type in the panel: **`appliance_resume`**
@@ -259,6 +277,22 @@ during:
   states: [red]
 ```
 
+## Heat the water with the sun
+
+> Type in the panel: **`load_shedding`**
+
+When the solar panels send at least 1.4 kW to the grid for 5 minutes, the water heater turns on; then the pool pump. When the house draws from the grid again, the last one turned on goes off — the water heater not before half an hour.
+
+```yaml
+id: solar_surplus
+type: load_shedding
+surplus_entity: sensor.grid_power
+surplus_negative: true
+surplus_loads:
+  - {entity_id: switch.water_heater, power: 1200, min_on: "00:30:00"}
+  - {entity_id: switch.pool_pump, power: 750}
+```
+
 ## Someone at the door
 
 > Type in the panel: **`doorbell`**
@@ -309,6 +343,35 @@ type: presence_sim
 lights: [light.living_room, light.kitchen, light.bedroom]
 windows:
   - {start: "18:00", end: "23:30"}
+```
+
+## Lights on while you're away, as you really live
+
+> Type in the panel: **`presence_sim`**
+
+Instead of replaying one evening, the lights follow your habits of the same weekday over the last 4 weeks, each period moved and stretched a little, drawn anew every evening.
+
+```yaml
+id: away_lights_learned
+type: presence_sim
+lights: [light.living_room, light.kitchen, light.bedroom]
+mode: learned
+weeks: 4
+jitter: "00:20:00"
+duration_jitter: 25
+```
+
+## Let me switch the hallway light myself
+
+> Type in the panel: **`presence_light`**
+
+The hallway lights itself on presence. Switch the light by hand and the rule leaves it alone for half an hour.
+
+```yaml
+id: hallway_hands_off
+type: presence_light
+room: Hallway
+manual_backoff: "00:30:00"
 ```
 
 ## Did I leave the iron on?

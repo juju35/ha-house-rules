@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Modalità vacanza"
+      },
+      "master": {
+        "name": "Tutte le regole"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Disattivata",
           "snoozed": "In pausa",
+          "backoff": "In disparte",
           "idle": "A riposo",
           "armed": "Armata",
           "active": "Attiva",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Risolvi"
+    },
+    "intent_unknown": {
+      "message": "Non conosco nessuna regola chiamata {name}."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: mancano circa {minutes} min, fine verso le {time}."
+    },
+    "intent_cycle_running": {
+      "message": "{rule} è in corso."
+    },
+    "intent_cycle_door": {
+      "message": "{rule} ha finito alle {time}. Lo sportello non è ancora stato aperto."
+    },
+    "intent_cycle_done": {
+      "message": "{rule} ha finito alle {time}."
+    },
+    "intent_cycle_idle": {
+      "message": "{rule} non è in funzione."
+    },
+    "intent_paused": {
+      "message": "{rule} è in pausa fino alle {time}."
+    },
+    "intent_resumed": {
+      "message": "{rule} è di nuovo attiva."
+    },
+    "intent_why_master": {
+      "message": "Tutte le regole sono in pausa: l'interruttore generale è spento."
+    },
+    "intent_why_snoozed": {
+      "message": "{rule} è in pausa fino alle {time}."
+    },
+    "intent_why_backoff": {
+      "message": "{rule} si è messa in disparte: {entity} è stato usato a mano. Agisce di nuovo alle {time}."
+    },
+    "intent_why_blocked": {
+      "message": "{rule} attende: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {
@@ -156,6 +199,28 @@
     "export_yaml": {
       "name": "Esporta in YAML",
       "description": "Restituisce l'intera configurazione in YAML."
+    },
+    "clean_rooms": {
+      "name": "Pulisci stanze",
+      "description": "Manda un robot aspirapolvere a pulire stanze della casa (la loro area di Home Assistant), tranne quelle con la porta chiusa o in pisolino.",
+      "fields": {
+        "vacuum": {
+          "name": "Aspirapolvere",
+          "description": "Il robot aspirapolvere."
+        },
+        "rooms": {
+          "name": "Stanze",
+          "description": "Nomi delle stanze (vuoto: tutte quelle con un'area)."
+        },
+        "skip_closed": {
+          "name": "Salta le stanze chiuse",
+          "description": "Esclude una stanza con la porta chiusa."
+        },
+        "skip_naps": {
+          "name": "Salta i pisolini",
+          "description": "Esclude una stanza in pisolino."
+        }
+      }
     }
   }
 }

@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Režim odmora"
+      },
+      "master": {
+        "name": "Sva pravila"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Isključeno",
           "snoozed": "Pauzirano",
+          "backoff": "Povučeno",
           "idle": "Miruje",
           "armed": "Aktivirano",
           "active": "Aktivno",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Popravi"
+    },
+    "intent_unknown": {
+      "message": "Ne znam pravilo pod imenom {name}."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: ostalo je oko {minutes} min, kraj oko {time}."
+    },
+    "intent_cycle_running": {
+      "message": "{rule} radi."
+    },
+    "intent_cycle_door": {
+      "message": "{rule} je završilo u {time}. Vrata još nisu otvorena."
+    },
+    "intent_cycle_done": {
+      "message": "{rule} je završilo u {time}."
+    },
+    "intent_cycle_idle": {
+      "message": "{rule} ne radi."
+    },
+    "intent_paused": {
+      "message": "{rule} je pauzirano do {time}."
+    },
+    "intent_resumed": {
+      "message": "{rule} je ponovo aktivno."
+    },
+    "intent_why_master": {
+      "message": "Sva pravila su pauzirana: glavni prekidač je isključen."
+    },
+    "intent_why_snoozed": {
+      "message": "{rule} je pauzirano do {time}."
+    },
+    "intent_why_backoff": {
+      "message": "{rule} se povuklo: {entity} je ručno korišćen. Ponovo deluje u {time}."
+    },
+    "intent_why_blocked": {
+      "message": "{rule} čeka: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {
@@ -156,6 +199,28 @@
     "export_yaml": {
       "name": "Izvezi kao YAML",
       "description": "Vraća celu konfiguraciju kao YAML."
+    },
+    "clean_rooms": {
+      "name": "Očisti sobe",
+      "description": "Šalje robot usisivač da očisti sobe kuće (njihovu oblast u Home Assistant-u), osim onih sa zatvorenim vratima ili u dremki.",
+      "fields": {
+        "vacuum": {
+          "name": "Usisivač",
+          "description": "Robot usisivač."
+        },
+        "rooms": {
+          "name": "Sobe",
+          "description": "Imena soba (prazno: svaka soba sa oblašću)."
+        },
+        "skip_closed": {
+          "name": "Preskoči zatvorene",
+          "description": "Izostavlja sobu sa zatvorenim vratima."
+        },
+        "skip_naps": {
+          "name": "Preskoči dremke",
+          "description": "Izostavlja sobu u dremki."
+        }
+      }
     }
   }
 }

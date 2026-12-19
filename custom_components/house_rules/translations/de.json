@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Urlaubsmodus"
+      },
+      "master": {
+        "name": "Alle Regeln"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Deaktiviert",
           "snoozed": "Pausiert",
+          "backoff": "Zurückgezogen",
           "idle": "Ruhend",
           "armed": "Scharf",
           "active": "Aktiv",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Beheben"
+    },
+    "intent_unknown": {
+      "message": "Ich kenne keine Regel namens {name}."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: noch etwa {minutes} Min., fertig gegen {time}."
+    },
+    "intent_cycle_running": {
+      "message": "{rule} läuft."
+    },
+    "intent_cycle_door": {
+      "message": "{rule} war um {time} fertig. Die Tür wurde noch nicht geöffnet."
+    },
+    "intent_cycle_done": {
+      "message": "{rule} war um {time} fertig."
+    },
+    "intent_cycle_idle": {
+      "message": "{rule} läuft nicht."
+    },
+    "intent_paused": {
+      "message": "{rule} pausiert bis {time}."
+    },
+    "intent_resumed": {
+      "message": "{rule} ist wieder aktiv."
+    },
+    "intent_why_master": {
+      "message": "Alle Regeln pausieren: der Hauptschalter ist aus."
+    },
+    "intent_why_snoozed": {
+      "message": "{rule} pausiert bis {time}."
+    },
+    "intent_why_backoff": {
+      "message": "{rule} hat sich zurückgezogen: {entity} wurde von Hand bedient. Sie handelt wieder um {time}."
+    },
+    "intent_why_blocked": {
+      "message": "{rule} wartet: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {
@@ -156,6 +199,28 @@
     "export_yaml": {
       "name": "Als YAML exportieren",
       "description": "Gibt die gesamte Konfiguration als YAML zurück."
+    },
+    "clean_rooms": {
+      "name": "Räume reinigen",
+      "description": "Schickt einen Saugroboter in Räume des Hauses (ihren Home-Assistant-Bereich), außer denen mit geschlossener Tür oder Mittagsschlaf.",
+      "fields": {
+        "vacuum": {
+          "name": "Saugroboter",
+          "description": "Der Saugroboter."
+        },
+        "rooms": {
+          "name": "Räume",
+          "description": "Raumnamen (leer: jeder Raum mit Bereich)."
+        },
+        "skip_closed": {
+          "name": "Geschlossene Räume auslassen",
+          "description": "Lässt einen Raum mit geschlossener Tür aus."
+        },
+        "skip_naps": {
+          "name": "Mittagsschlaf auslassen",
+          "description": "Lässt einen Raum im Mittagsschlaf aus."
+        }
+      }
     }
   }
 }

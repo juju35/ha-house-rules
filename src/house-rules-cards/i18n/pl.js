@@ -29,6 +29,7 @@ export default {
   "left": "zostało {t}",
   "state.disabled": "Wyłączona",
   "state.snoozed": "Wstrzymana",
+  "state.backoff": "Wycofana",
   "state.idle": "Bezczynna",
   "state.armed": "Uzbrojona",
   "state.active": "Aktywna",

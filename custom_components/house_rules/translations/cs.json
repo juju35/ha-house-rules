@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Režim dovolené"
+      },
+      "master": {
+        "name": "Všechna pravidla"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Vypnuto",
           "snoozed": "Pozastaveno",
+          "backoff": "Stažené",
           "idle": "V klidu",
           "armed": "Aktivováno",
           "active": "Aktivní",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Opravit"
+    },
+    "intent_unknown": {
+      "message": "Neznám pravidlo s názvem {name}."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: zbývá asi {minutes} min, konec kolem {time}."
+    },
+    "intent_cycle_running": {
+      "message": "{rule} běží."
+    },
+    "intent_cycle_door": {
+      "message": "{rule} skončilo v {time}. Dvířka ještě nebyla otevřena."
+    },
+    "intent_cycle_done": {
+      "message": "{rule} skončilo v {time}."
+    },
+    "intent_cycle_idle": {
+      "message": "{rule} neběží."
+    },
+    "intent_paused": {
+      "message": "{rule} je pozastaveno do {time}."
+    },
+    "intent_resumed": {
+      "message": "{rule} je znovu aktivní."
+    },
+    "intent_why_master": {
+      "message": "Všechna pravidla jsou pozastavena: hlavní vypínač je vypnutý."
+    },
+    "intent_why_snoozed": {
+      "message": "{rule} je pozastaveno do {time}."
+    },
+    "intent_why_backoff": {
+      "message": "{rule} se stáhlo: {entity} bylo ovládáno ručně. Znovu jedná v {time}."
+    },
+    "intent_why_blocked": {
+      "message": "{rule} čeká: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {
@@ -156,6 +199,28 @@
     "export_yaml": {
       "name": "Exportovat jako YAML",
       "description": "Vrátí celou konfiguraci jako YAML."
+    },
+    "clean_rooms": {
+      "name": "Uklidit místnosti",
+      "description": "Pošle robotický vysavač uklidit místnosti domu (jejich oblast v Home Assistant), kromě těch se zavřenými dveřmi nebo během spánku.",
+      "fields": {
+        "vacuum": {
+          "name": "Vysavač",
+          "description": "Robotický vysavač."
+        },
+        "rooms": {
+          "name": "Místnosti",
+          "description": "Názvy místností (prázdné: každá místnost s oblastí)."
+        },
+        "skip_closed": {
+          "name": "Přeskočit zavřené",
+          "description": "Vynechá místnost se zavřenými dveřmi."
+        },
+        "skip_naps": {
+          "name": "Přeskočit spánek",
+          "description": "Vynechá místnost během spánku."
+        }
+      }
     }
   }
 }

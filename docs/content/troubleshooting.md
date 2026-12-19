@@ -10,7 +10,35 @@ subtitle: The usual cases, and what to do.
 
 ## A rule does nothing
 
-Look at its state on the Rules tab (or `sensor.<rule>_state`): *snoozed*, *disabled*, or paused by a condition — the `blocked_by` attribute says which (quiet hours, nobody home, alarm, vacation, nap, your own `conditions`). Then **Test** runs its action regardless.
+Look at its state on the Rules tab (or `sensor.<rule>_state`): *snoozed*, *stepped back*, *disabled*, or paused by a condition — the `blocked_by` attribute says which (the master switch, quiet hours, nobody home, alarm, vacation, nap, your own `conditions`). The Journal's **Not done** filter lists what it did not do, with the reason. Then **Test** runs its action regardless.
+
+## The rule says *Stepped back*
+
+It has `manual_backoff`: one of its devices was switched by hand (the Journal says which, and until when). It acts again by itself after that time; **Resume** ends it now. With `manual_from: physical`, only the device's own button counts, not the app.
+
+## Assist doesn't understand me
+
+House Rules gives Assist its intents; the sentences live in `config/custom_sentences/<language>/house_rules.yaml`. **Settings → Assist → Add the Assist sentences** writes them for English and your language (en, fr, de, es, it, nl); for another language, write the file on the README's model. Say a part of the rule's name, as written in the panel.
+
+## clean_rooms says *door closed* for a room I want cleaned
+
+The room's `door` sensor reads closed (`off`). Open the door, or call the action with `skip_closed: false`. A room with no `area` is always left out: the robot is sent by area, once its segments are mapped to areas in Home Assistant.
+
+## *Stepped back* although nobody touched the plug
+
+A device reporting its state long after House Rules switched it (more than 15 seconds) looks like a change by hand. Set `manual_from: user` on the rule: only a change from the app or a dashboard then counts. A `keep_on` rule already works that way, so a plug that cuts out by itself is turned back on as usual.
+
+## I switched every rule off, and the leak appliance stayed off
+
+That's on purpose: the **All rules** switch ends the alerts running (lights, sounds), but what a leak cut stays cut until the leak is gone, for safety. Turn it back on yourself once the floor is dry.
+
+## No estimated end for my washing machine
+
+The rule needs three finished cycles to learn their length, and a power sensor (`power_entity`) to see a cycle start. A cycle shorter than twice `done_for` doesn't count. Until then, the Activity tab says how many it has learnt.
+
+## The Suggestions tab is empty
+
+It reads the recorder's last 30 days: a plug needs at least 8 similar on-times, or 10 nights of standby on its power sensor (on the same device). Plugs a rule already drives are left out, and so are the suggestions you ignored. **Analyze now** reads it again.
 
 ## It worked during the day but not at night
 

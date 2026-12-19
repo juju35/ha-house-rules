@@ -23,6 +23,9 @@ class KeepOn(Rule):
     """Turns the target entities back on when they go off (after `delay`), at most `max_attempts` per `window`."""
 
     type = KEEP_ON
+    # A plug that cuts out by itself looks like one switched off at the plug: only a person through Home Assistant
+    # (the app, a dashboard) counts as "by hand", unless the rule says otherwise.
+    manual_default = "user"
 
     async def async_start(self) -> None:
         self.track(self.targets(), self._on_change)
@@ -127,6 +130,9 @@ class KeepOn(Rule):
         self.manager.save()
         self.manager.update()
 
+    def controlled(self) -> list[str]:
+        return self.targets()
+
     def current_state(self) -> str:
         return ST_FAILED if self._failed() else ST_ARMED
 
@@ -157,9 +163,39 @@ class AutoOff(Rule):
 
     type = AUTO_OFF
 
+    def __init__(self, *args: Any) -> None:
+        super().__init__(*args)
+        # Home Assistant just started: the timers kept from before are checked once each (restored or run out).
+        self._boot: float | None = dt_util.utcnow().timestamp() if self.manager.starting else None
+        self._checked: set[str] = set()
+        # Entities whose timer ran out while the rule could not act: the journal says why, once.
+        self._held: set[str] = set()
+
     async def async_start(self) -> None:
         self.track(self.targets(), self._on_change)
         self.every(TICK, self._tick)
+
+    def controlled(self) -> list[str]:
+        return self.targets()
+
+    def _restore(self, entity: str, since: float) -> None:
+        """A timer started before the restart, seen for the first time: say it is restored (or that it ran out)."""
+        if self._boot is None or entity in self._checked or since >= self._boot:
+            return
+        self._checked.add(entity)
+        seconds = self.duration(entity)
+        if seconds is None:
+            return
+        left = since + seconds - dt_util.utcnow().timestamp()
+        if left > 0:
+            self.log("restored", f"{self.friendly(entity)} · {int(left // 60)} min", "ok")
+        elif self.cfg["expired_on_restart"] == "restart":
+            # Ran out while Home Assistant was off: it counts again from now.
+            self._timers()[entity] = dt_util.utcnow().timestamp()
+            self.log("restored", f"{self.friendly(entity)} · restart", "ok")
+        else:
+            self.log("restored", f"{self.friendly(entity)} · expired", "ok")
+        self.manager.note_restored()
 
     def _timers(self) -> dict[str, float]:
         return self.data.setdefault("timers", {})
@@ -201,10 +237,18 @@ class AutoOff(Rule):
                 if st and st.state not in UNAVAILABLE:
                     timers.pop(entity, None)
                 continue
+            self._restore(entity, timers.get(entity, st.last_changed.timestamp()))
             since = timers.setdefault(entity, st.last_changed.timestamp())
             seconds = self.duration(entity)
-            if seconds is None or dt_util.utcnow().timestamp() - since < seconds or not self.active():
+            if seconds is None or dt_util.utcnow().timestamp() - since < seconds:
+                self._held.discard(entity)
                 continue
+            if not self.active():
+                if entity not in self._held:
+                    self._held.add(entity)
+                    self.skip(self.friendly(entity))
+                continue
+            self._held.discard(entity)
             power = self.cfg.get("power_entity")
             if power and self.cfg.get("power_above") is not None:
                 watts = self.number(power)

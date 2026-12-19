@@ -14,7 +14,8 @@
     "switch": {
       "rule_enabled": { "name": "Enabled" },
       "cover_routine": { "name": "Routine {cover}" },
-      "vacation": { "name": "Vacation mode" }
+      "vacation": { "name": "Vacation mode" },
+      "master": { "name": "All rules" }
     },
     "sensor": {
       "rule": {
@@ -22,6 +23,7 @@
         "state": {
           "disabled": "Disabled",
           "snoozed": "Snoozed",
+          "backoff": "Stepped back",
           "idle": "Idle",
           "armed": "Armed",
           "active": "Active",
@@ -44,7 +46,20 @@
     "unknown_rule": { "message": "Unknown rule: {rule}." },
     "notify_ack": { "message": "Acknowledge" },
     "notify_snooze": { "message": "Snooze 15 min" },
-    "notify_fix": { "message": "Fix it" }
+    "notify_fix": { "message": "Fix it" },
+    "intent_unknown": { "message": "I don't know a rule called {name}." },
+    "intent_cycle_left": { "message": "{rule}: about {minutes} min left, done around {time}." },
+    "intent_cycle_running": { "message": "{rule} is running." },
+    "intent_cycle_door": { "message": "{rule} finished at {time}. The door has not been opened yet." },
+    "intent_cycle_done": { "message": "{rule} finished at {time}." },
+    "intent_cycle_idle": { "message": "{rule} is not running." },
+    "intent_paused": { "message": "{rule} is paused until {time}." },
+    "intent_resumed": { "message": "{rule} is back on." },
+    "intent_why_master": { "message": "Every rule is paused: the master switch is off." },
+    "intent_why_snoozed": { "message": "{rule} is paused until {time}." },
+    "intent_why_backoff": { "message": "{rule} stepped back: {entity} was used by hand. It acts again at {time}." },
+    "intent_why_blocked": { "message": "{rule} waits: {condition}." },
+    "intent_why_state": { "message": "{rule}: {state}." }
   },
   "issues": {
     "yaml_error": {
@@ -103,6 +118,16 @@
     "export_yaml": {
       "name": "Export as YAML",
       "description": "Returns the whole configuration as YAML."
+    },
+    "clean_rooms": {
+      "name": "Clean rooms",
+      "description": "Sends a robot vacuum to clean rooms of the house (their Home Assistant area), leaving out those whose door is closed or that have their nap.",
+      "fields": {
+        "vacuum": { "name": "Vacuum", "description": "The robot vacuum." },
+        "rooms": { "name": "Rooms", "description": "Room names (every room with an area when empty)." },
+        "skip_closed": { "name": "Skip closed rooms", "description": "Leave out a room whose door is closed." },
+        "skip_naps": { "name": "Skip naps", "description": "Leave out a room having its nap." }
+      }
     }
   }
 }

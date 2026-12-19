@@ -18,6 +18,7 @@ from .const import (
     DOMAIN,
     SERVICE_ACKNOWLEDGE,
     SERVICE_CANCEL,
+    SERVICE_CLEAN_ROOMS,
     SERVICE_EXPORT,
     SERVICE_EXTEND,
     SERVICE_RELOAD,
@@ -86,6 +87,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                 for entity in call.data["entity_id"]:
                     rule.extend(entity, call.data["minutes"])
 
+    async def clean_rooms(call: ServiceCall) -> dict[str, Any]:
+        return await _manager(hass).async_clean_rooms(
+            call.data["vacuum"], call.data.get("rooms"), call.data["skip_closed"], call.data["skip_naps"]
+        )
+
     async def reload(call: ServiceCall) -> dict[str, Any]:
         changed = await _manager(hass).async_reload()
         return {"reloaded": changed}
@@ -122,6 +128,20 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     )
     hass.services.async_register(
         DOMAIN, SERVICE_RELOAD, reload, vol.Schema({}), supports_response=SupportsResponse.OPTIONAL
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_CLEAN_ROOMS,
+        clean_rooms,
+        vol.Schema(
+            {
+                vol.Required("vacuum"): vol.All(cv.entity_id, cv.entity_domain("vacuum")),
+                vol.Optional("rooms"): vol.All(cv.ensure_list, [cv.string]),
+                vol.Optional("skip_closed", default=True): cv.boolean,
+                vol.Optional("skip_naps", default=True): cv.boolean,
+            }
+        ),
+        supports_response=SupportsResponse.OPTIONAL,
     )
     hass.services.async_register(
         DOMAIN, SERVICE_EXPORT, export, vol.Schema({}), supports_response=SupportsResponse.ONLY

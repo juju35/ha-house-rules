@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Режим відпустки"
+      },
+      "master": {
+        "name": "Усі правила"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Вимкнено",
           "snoozed": "Призупинено",
+          "backoff": "Відступило",
           "idle": "Очікування",
           "armed": "Зведено",
           "active": "Активно",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Виправити"
+    },
+    "intent_unknown": {
+      "message": "Я не знаю правила з назвою {name}."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: лишилося близько {minutes} хв, завершення близько {time}."
+    },
+    "intent_cycle_running": {
+      "message": "{rule} працює."
+    },
+    "intent_cycle_door": {
+      "message": "{rule} завершило о {time}. Дверцята ще не відчинено."
+    },
+    "intent_cycle_done": {
+      "message": "{rule} завершило о {time}."
+    },
+    "intent_cycle_idle": {
+      "message": "{rule} не працює."
+    },
+    "intent_paused": {
+      "message": "{rule} призупинено до {time}."
+    },
+    "intent_resumed": {
+      "message": "{rule} знову активне."
+    },
+    "intent_why_master": {
+      "message": "Усі правила призупинено: головний вимикач вимкнено."
+    },
+    "intent_why_snoozed": {
+      "message": "{rule} призупинено до {time}."
+    },
+    "intent_why_backoff": {
+      "message": "{rule} відступило: {entity} вмикали вручну. Знову діє о {time}."
+    },
+    "intent_why_blocked": {
+      "message": "{rule} чекає: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {
@@ -156,6 +199,28 @@
     "export_yaml": {
       "name": "Експорт у YAML",
       "description": "Повертає всю конфігурацію у вигляді YAML."
+    },
+    "clean_rooms": {
+      "name": "Прибрати кімнати",
+      "description": "Надсилає робот-пилосос прибирати кімнати дому (їхню зону Home Assistant), окрім тих, де зачинені двері або денний сон.",
+      "fields": {
+        "vacuum": {
+          "name": "Пилосос",
+          "description": "Робот-пилосос."
+        },
+        "rooms": {
+          "name": "Кімнати",
+          "description": "Назви кімнат (порожньо: усі кімнати із зоною)."
+        },
+        "skip_closed": {
+          "name": "Пропускати зачинені",
+          "description": "Пропускає кімнату із зачиненими дверима."
+        },
+        "skip_naps": {
+          "name": "Пропускати сон",
+          "description": "Пропускає кімнату під час денного сну."
+        }
+      }
     }
   }
 }

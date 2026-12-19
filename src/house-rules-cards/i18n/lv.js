@@ -29,6 +29,7 @@ export default {
   "left": "atlikušas {t}",
   "state.disabled": "Atspējots",
   "state.snoozed": "Apturēts",
+  "state.backoff": "Atkāpies",
   "state.idle": "Dīkstāvē",
   "state.armed": "Aktivizēts",
   "state.active": "Aktīvs",

@@ -29,6 +29,7 @@ export default {
   "left": "остават {t}",
   "state.disabled": "Изключено",
   "state.snoozed": "Спряно временно",
+  "state.backoff": "Отдръпнато",
   "state.idle": "В покой",
   "state.armed": "Активирано",
   "state.active": "Активно",

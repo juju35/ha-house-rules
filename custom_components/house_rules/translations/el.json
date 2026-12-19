@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Λειτουργία διακοπών"
+      },
+      "master": {
+        "name": "Όλοι οι κανόνες"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Απενεργοποιημένο",
           "snoozed": "Σε παύση",
+          "backoff": "Σε υποχώρηση",
           "idle": "Αδρανές",
           "armed": "Οπλισμένο",
           "active": "Ενεργό",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Διόρθωση"
+    },
+    "intent_unknown": {
+      "message": "Δεν ξέρω κανόνα με όνομα {name}."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: απομένουν περίπου {minutes} λεπτά, τέλος γύρω στις {time}."
+    },
+    "intent_cycle_running": {
+      "message": "Το {rule} λειτουργεί."
+    },
+    "intent_cycle_door": {
+      "message": "Το {rule} τελείωσε στις {time}. Η πόρτα δεν έχει ανοίξει ακόμα."
+    },
+    "intent_cycle_done": {
+      "message": "Το {rule} τελείωσε στις {time}."
+    },
+    "intent_cycle_idle": {
+      "message": "Το {rule} δεν λειτουργεί."
+    },
+    "intent_paused": {
+      "message": "Το {rule} είναι σε παύση έως {time}."
+    },
+    "intent_resumed": {
+      "message": "Το {rule} είναι ξανά ενεργό."
+    },
+    "intent_why_master": {
+      "message": "Όλοι οι κανόνες είναι σε παύση: ο γενικός διακόπτης είναι κλειστός."
+    },
+    "intent_why_snoozed": {
+      "message": "Το {rule} είναι σε παύση έως {time}."
+    },
+    "intent_why_backoff": {
+      "message": "Το {rule} υποχώρησε: το {entity} χρησιμοποιήθηκε με το χέρι. Ενεργεί ξανά στις {time}."
+    },
+    "intent_why_blocked": {
+      "message": "Το {rule} περιμένει: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {
@@ -156,6 +199,28 @@
     "export_yaml": {
       "name": "Εξαγωγή σε YAML",
       "description": "Επιστρέφει όλες τις ρυθμίσεις ως YAML."
+    },
+    "clean_rooms": {
+      "name": "Καθαρισμός δωματίων",
+      "description": "Στέλνει ρομπότ σκούπα να καθαρίσει δωμάτια του σπιτιού (την περιοχή τους στο Home Assistant), εκτός από όσα έχουν κλειστή πόρτα ή μεσημεριανό ύπνο.",
+      "fields": {
+        "vacuum": {
+          "name": "Σκούπα",
+          "description": "Η ρομπότ σκούπα."
+        },
+        "rooms": {
+          "name": "Δωμάτια",
+          "description": "Ονόματα δωματίων (κενό: κάθε δωμάτιο με περιοχή)."
+        },
+        "skip_closed": {
+          "name": "Παράλειψη κλειστών",
+          "description": "Παραλείπει δωμάτιο με κλειστή πόρτα."
+        },
+        "skip_naps": {
+          "name": "Παράλειψη ύπνου",
+          "description": "Παραλείπει δωμάτιο σε μεσημεριανό ύπνο."
+        }
+      }
     }
   }
 }

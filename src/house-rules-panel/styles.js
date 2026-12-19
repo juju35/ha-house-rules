@@ -120,6 +120,23 @@ export const HRP_CSS = `
   .sw span { position: absolute; inset: 0; border-radius: 12px; background: var(--divider-color); pointer-events: none; }
   .sw span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
   .sw input:checked + span { background: var(--primary-color); }
+  .master { display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border-radius: 18px; background: var(--card-background-color); border: 1px solid var(--divider-color); }
+  .master .mlabel { font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .narrow .master .mlabel { display: none; }
+  .pausemenu { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; margin: 0 0 6px; border-radius: 10px; border: 1.5px solid var(--primary-color); background: var(--hr-tile); }
+  .pausemenu .chips { flex: 1; }
+  .suggs { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; align-items: start; }
+  .sugg .pill { align-self: flex-start; }
+  .sim { display: flex; flex-direction: column; gap: 8px; }
+  .simrow { display: grid; grid-template-columns: 160px 1fr; gap: 12px; align-items: center; font-size: 13px; }
+  .simname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .simtrack { position: relative; height: 22px; border-radius: 6px; background: var(--hr-tile); border: 1px solid var(--divider-color); }
+  .simbar { position: absolute; top: 4px; bottom: 4px; border-radius: 4px; background: var(--primary-color); }
+  .simnow { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--hr-red); }
+  .simticks { position: relative; height: 16px; font-size: 11px; color: var(--secondary-text-color); }
+  .simticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .narrow .simrow { grid-template-columns: 96px 1fr; }
+  pre.code { margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--divider-color); background: var(--hr-tile); white-space: pre-wrap; font: 12px/18px var(--code-font-family, ui-monospace, monospace); }
   .sw input:checked + span::after { left: 19px; }
   .field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: var(--secondary-text-color); }
   textarea, select, .cell { font-size: 13px; line-height: 20px; font-family: var(--code-font-family, ui-monospace, SFMono-Regular, Menlo, monospace); color: var(--primary-text-color); background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 10px; padding: 8px 10px; box-sizing: border-box; }

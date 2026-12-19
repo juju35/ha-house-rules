@@ -83,7 +83,7 @@ class ButtonPress(Rule):
         self.last_press = self.detail = name
         source = self.friendly(self.cfg.get("button")) if self.cfg.get("button") else self.cfg.get("event", "")
         if not test and not self.active():
-            self.log("skipped", f"{name} · {source}", "skipped")
+            self.skip(f"{name} · {source}")
             self.manager.update()
             return
         done: list[str] = []

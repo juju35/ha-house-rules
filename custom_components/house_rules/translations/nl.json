@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Vakantiemodus"
+      },
+      "master": {
+        "name": "Alle regels"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Uitgeschakeld",
           "snoozed": "Gepauzeerd",
+          "backoff": "Teruggetrokken",
           "idle": "In rust",
           "armed": "Actief gesteld",
           "active": "Actief",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Oplossen"
+    },
+    "intent_unknown": {
+      "message": "Ik ken geen regel met de naam {name}."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: nog ongeveer {minutes} min, klaar rond {time}."
+    },
+    "intent_cycle_running": {
+      "message": "{rule} is bezig."
+    },
+    "intent_cycle_door": {
+      "message": "{rule} was klaar om {time}. De deur is nog niet geopend."
+    },
+    "intent_cycle_done": {
+      "message": "{rule} was klaar om {time}."
+    },
+    "intent_cycle_idle": {
+      "message": "{rule} is niet bezig."
+    },
+    "intent_paused": {
+      "message": "{rule} staat op pauze tot {time}."
+    },
+    "intent_resumed": {
+      "message": "{rule} is weer actief."
+    },
+    "intent_why_master": {
+      "message": "Alle regels staan op pauze: de hoofdschakelaar is uit."
+    },
+    "intent_why_snoozed": {
+      "message": "{rule} staat op pauze tot {time}."
+    },
+    "intent_why_backoff": {
+      "message": "{rule} heeft zich teruggetrokken: {entity} werd met de hand bediend. Ze doet weer iets om {time}."
+    },
+    "intent_why_blocked": {
+      "message": "{rule} wacht: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {
@@ -156,6 +199,28 @@
     "export_yaml": {
       "name": "Exporteren als YAML",
       "description": "Geeft de hele configuratie terug als YAML."
+    },
+    "clean_rooms": {
+      "name": "Kamers schoonmaken",
+      "description": "Stuurt een robotstofzuiger om kamers van het huis schoon te maken (hun Home Assistant-ruimte), behalve die met een gesloten deur of een dutje.",
+      "fields": {
+        "vacuum": {
+          "name": "Stofzuiger",
+          "description": "De robotstofzuiger."
+        },
+        "rooms": {
+          "name": "Kamers",
+          "description": "Namen van kamers (leeg: elke kamer met een ruimte)."
+        },
+        "skip_closed": {
+          "name": "Gesloten kamers overslaan",
+          "description": "Slaat een kamer met een gesloten deur over."
+        },
+        "skip_naps": {
+          "name": "Dutjes overslaan",
+          "description": "Slaat een kamer met een dutje over."
+        }
+      }
     }
   }
 }

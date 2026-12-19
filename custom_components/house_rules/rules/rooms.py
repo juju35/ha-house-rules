@@ -12,7 +12,17 @@ from homeassistant.core import CALLBACK_TYPE, Event, callback
 from homeassistant.helpers.script import Script
 from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN, PRESENCE_LIGHT, ST_ACTIVE, ST_ARMED, ST_IDLE, VACUUM_FOLLOW, VACUUM_GUARD, WEEKDAYS
+from ..const import (
+    DOMAIN,
+    EVENT_VACUUM_ROOM,
+    PRESENCE_LIGHT,
+    ST_ACTIVE,
+    ST_ARMED,
+    ST_IDLE,
+    VACUUM_FOLLOW,
+    VACUUM_GUARD,
+    WEEKDAYS,
+)
 from .base import UNAVAILABLE, Rule, changed
 
 _LOGGER = logging.getLogger(__name__)
@@ -63,6 +73,7 @@ class VacuumFollow(Rule):
     def __init__(self, *args: Any) -> None:
         super().__init__(*args)
         self.room: str | None = None
+        self._entered: float | None = None
         self.lit: list[str] = []
         # Room changes in quick succession: one move at a time.
         self._lock = asyncio.Lock()
@@ -135,9 +146,32 @@ class VacuumFollow(Rule):
             self.lit.append(light)
             if await self.manager.arbiter.claim(self.id, light, transition=transition):
                 self.log("light_on", f"{self.friendly(light)} · {found[0] if found else ''}", "ok")
+        self._passage(found[0] if found else room_name)
         self.room = found[0] if found else room_name
         self.detail = self.room or ""
         self.manager.update()
+
+    def _passage(self, room: str | None) -> None:
+        """The robot left a room / came into one: an event (and the journal) per room, with the time it spent there."""
+        if room == self.room:
+            return
+        now = dt_util.utcnow().timestamp()
+        if self.room:
+            spent = now - self._entered if self._entered else 0
+            self._fire("left", self.room, spent)
+            self.log("room_left", f"{self.room} · {round(spent / 60)} min", "ok")
+        self._entered = now if room else None
+        if room:
+            self._fire("entered", room, 0)
+            self.log("room_entered", room, "ok")
+
+    def _fire(self, kind: str, room: str, spent: float) -> None:
+        if self.dry_run:
+            return
+        self.hass.bus.async_fire(
+            EVENT_VACUUM_ROOM,
+            {"rule": self.id, "vacuum": self.cfg["vacuum"], "room": room, "event": kind, "duration": round(spent)},
+        )
 
     async def async_test(self) -> None:
         await self._move(self.value(self.cfg["room_sensor"]))
@@ -168,18 +202,22 @@ class VacuumGuard(Rule):
         if not found:
             return
         name, room = found
+        if self.cfg["during_naps"] and name in self.manager.napping():
+            # A room having its nap: the robot does not go in.
+            self.hass.async_create_task(self._return(name, [], nap=True))
+            return
         open_ = [o for o in room_openings(room) if self.value(o) == "on"]
         climate = room.get("climate")
         if not open_ or (climate and self.value(climate) not in ("off", *UNAVAILABLE, None)):
             return
         self.hass.async_create_task(self._return(name, open_))
 
-    async def _return(self, room: str, open_: list[str]) -> None:
+    async def _return(self, room: str, open_: list[str], nap: bool = False) -> None:
         if not self.active():
-            self.log("skipped", room, "skipped")
+            self.skip(room)
             return
         ok = await self.manager.call("vacuum", "return_to_base", {"entity_id": self.cfg["vacuum"]})
-        detail = f"{room} · {', '.join(self.friendly(o) for o in open_)}"
+        detail = f"{room} · {'nap' if nap else ', '.join(self.friendly(o) for o in open_)}"
         await self.notify(
             None,
             self.cfg.get("message") or detail,
@@ -222,6 +260,7 @@ class PresenceLight(Rule):
         # When each lit light goes off (timestamp) and over how long, once the room is empty.
         self._ends: dict[str, float] = {}
         self._totals: dict[str, float] = {}
+        self._skipped = False
 
     @property
     def lit(self) -> bool:
@@ -240,6 +279,9 @@ class PresenceLight(Rule):
 
     def lights(self) -> list[str]:
         return list(self.cfg.get("lights") or room_lights(self.room))
+
+    def controlled(self) -> list[str]:
+        return self.lights()
 
     def present(self) -> bool:
         return any(self.value(sensor) == "on" for sensor in self.sensors())
@@ -313,6 +355,10 @@ class PresenceLight(Rule):
             self._cancel_off()
             if self.active():
                 self._adopt()
+            elif not self._skipped and self.why_not():
+                # Someone came in, the rule may not act: the journal says why, once per presence.
+                self._skipped = True
+                self.skip(self.cfg["room"])
             if self.claimed or self._arm or not self.can_light():
                 return
             delay = self.cfg["on_after"].total_seconds()
@@ -322,6 +368,7 @@ class PresenceLight(Rule):
                 self.hass.async_create_task(self._on())
             return
         # Nobody left: no pending switch-on; the lights turned off by hand may come back next time.
+        self._skipped = False
         self.cancel_later(self._arm)
         self._arm = None
         self.by_hand.clear()

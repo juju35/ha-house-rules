@@ -229,7 +229,7 @@ class Doorbell(Rule):
             if self.last_ring is not None and now - self.last_ring < self.cfg["cooldown"].total_seconds():
                 return
             if not self.active():
-                self.log("skipped", self.friendly(self.trigger.entity), "skipped")
+                self.skip(self.friendly(self.trigger.entity))
                 return
         self.last_ring = now
         done: list[str] = []
@@ -284,6 +284,9 @@ class Doorbell(Rule):
         await self.async_ring(test=True)
 
     async def async_cancel(self) -> None:
+        await self._stop_flash()
+
+    async def async_quiet(self) -> None:
         await self._stop_flash()
 
     def current_state(self) -> str:

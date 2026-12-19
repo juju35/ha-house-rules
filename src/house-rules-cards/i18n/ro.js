@@ -29,6 +29,7 @@ export default {
   "left": "mai sunt {t}",
   "state.disabled": "Dezactivată",
   "state.snoozed": "În pauză",
+  "state.backoff": "Retrasă",
   "state.idle": "Inactivă",
   "state.armed": "Armată",
   "state.active": "Activă",

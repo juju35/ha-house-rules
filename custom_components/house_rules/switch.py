@@ -1,4 +1,4 @@
-"""Switches: one per rule (enabled), one per cover of a cover routine, plus vacation mode."""
+"""Switches: one per rule (enabled), one per cover of a cover routine, plus the master switch and vacation mode."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         entry,
         async_add_entities,
         lambda m, rid: [RuleSwitch(m, rid), *(CoverSwitch(m, rid, c) for c in _covers(m, rid))],
-        [VacationSwitch(manager)],
+        [MasterSwitch(manager), VacationSwitch(manager)],
     )
 
 
@@ -92,3 +92,20 @@ class VacationSwitch(HouseRulesEntity, SwitchEntity, RestoreEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self.manager.async_set_vacation(False)
+
+
+class MasterSwitch(HouseRulesEntity, SwitchEntity):
+    """All the rules: off, none of them acts until it is back on (kept over a restart)."""
+
+    _attr_translation_key = "master"
+    _attr_unique_id = "master"
+
+    @property
+    def is_on(self) -> bool:
+        return self.manager.master
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self.manager.async_set_master(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.manager.async_set_master(False)

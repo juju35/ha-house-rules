@@ -42,3 +42,9 @@ _._attr_translation_placeholders  # unused attribute (custom_components/house_ru
 _.preserve_quotes  # unused attribute (custom_components/house_rules/yamlsource.py:48)
 _.width  # unused attribute (custom_components/house_rules/yamlsource.py:49)
 original  # unused variable (custom_components/house_rules/yamlsource.py:227)
+# The intent platform (intent.py): read by Home Assistant's intent integration.
+_.slot_schema  # unused variable (custom_components/house_rules/intent.py)
+_.async_handle  # unused method (custom_components/house_rules/intent.py)
+_.intent_type  # unused variable (custom_components/house_rules/intent.py)
+_.description  # unused variable (custom_components/house_rules/intent.py)
+async_setup_intents  # unused function (custom_components/house_rules/intent.py)

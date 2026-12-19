@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Modo vacaciones"
+      },
+      "master": {
+        "name": "Todas las reglas"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Desactivada",
           "snoozed": "En pausa",
+          "backoff": "Retirada",
           "idle": "En reposo",
           "armed": "Armada",
           "active": "Activa",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Arreglar"
+    },
+    "intent_unknown": {
+      "message": "No conozco ninguna regla llamada {name}."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: quedan unos {minutes} min, termina hacia las {time}."
+    },
+    "intent_cycle_running": {
+      "message": "{rule} está en marcha."
+    },
+    "intent_cycle_door": {
+      "message": "{rule} terminó a las {time}. La puerta aún no se ha abierto."
+    },
+    "intent_cycle_done": {
+      "message": "{rule} terminó a las {time}."
+    },
+    "intent_cycle_idle": {
+      "message": "{rule} no está en marcha."
+    },
+    "intent_paused": {
+      "message": "{rule} está en pausa hasta las {time}."
+    },
+    "intent_resumed": {
+      "message": "{rule} vuelve a estar activa."
+    },
+    "intent_why_master": {
+      "message": "Todas las reglas están en pausa: el interruptor general está apagado."
+    },
+    "intent_why_snoozed": {
+      "message": "{rule} está en pausa hasta las {time}."
+    },
+    "intent_why_backoff": {
+      "message": "{rule} se ha retirado: {entity} se accionó a mano. Vuelve a actuar a las {time}."
+    },
+    "intent_why_blocked": {
+      "message": "{rule} espera: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {
@@ -156,6 +199,28 @@
     "export_yaml": {
       "name": "Exportar en YAML",
       "description": "Devuelve toda la configuración en YAML."
+    },
+    "clean_rooms": {
+      "name": "Limpiar habitaciones",
+      "description": "Envía un robot aspirador a limpiar habitaciones de la casa (su área de Home Assistant), salvo las de puerta cerrada o en siesta.",
+      "fields": {
+        "vacuum": {
+          "name": "Aspirador",
+          "description": "El robot aspirador."
+        },
+        "rooms": {
+          "name": "Habitaciones",
+          "description": "Nombres de las habitaciones (vacío: todas las que tienen área)."
+        },
+        "skip_closed": {
+          "name": "Saltar las cerradas",
+          "description": "Deja fuera una habitación con la puerta cerrada."
+        },
+        "skip_naps": {
+          "name": "Saltar las siestas",
+          "description": "Deja fuera una habitación en siesta."
+        }
+      }
     }
   }
 }

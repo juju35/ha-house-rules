@@ -20,6 +20,9 @@
       },
       "vacation": {
         "name": "Tryb urlopowy"
+      },
+      "master": {
+        "name": "Wszystkie reguły"
       }
     },
     "sensor": {
@@ -28,6 +31,7 @@
         "state": {
           "disabled": "Wyłączona",
           "snoozed": "Wstrzymana",
+          "backoff": "Wycofana",
           "idle": "Bezczynna",
           "armed": "Uzbrojona",
           "active": "Aktywna",
@@ -70,6 +74,45 @@
     },
     "notify_fix": {
       "message": "Napraw"
+    },
+    "intent_unknown": {
+      "message": "Nie znam reguły o nazwie {name}."
+    },
+    "intent_cycle_left": {
+      "message": "{rule}: zostało około {minutes} min, koniec około {time}."
+    },
+    "intent_cycle_running": {
+      "message": "{rule} pracuje."
+    },
+    "intent_cycle_door": {
+      "message": "{rule} skończyła o {time}. Drzwi nie zostały jeszcze otwarte."
+    },
+    "intent_cycle_done": {
+      "message": "{rule} skończyła o {time}."
+    },
+    "intent_cycle_idle": {
+      "message": "{rule} nie pracuje."
+    },
+    "intent_paused": {
+      "message": "{rule} jest wstrzymana do {time}."
+    },
+    "intent_resumed": {
+      "message": "{rule} znów działa."
+    },
+    "intent_why_master": {
+      "message": "Wszystkie reguły są wstrzymane: wyłącznik główny jest wyłączony."
+    },
+    "intent_why_snoozed": {
+      "message": "{rule} jest wstrzymana do {time}."
+    },
+    "intent_why_backoff": {
+      "message": "{rule} wycofała się: {entity} użyto ręcznie. Znów zadziała o {time}."
+    },
+    "intent_why_blocked": {
+      "message": "{rule} czeka: {condition}."
+    },
+    "intent_why_state": {
+      "message": "{rule}: {state}."
     }
   },
   "issues": {
@@ -156,6 +199,28 @@
     "export_yaml": {
       "name": "Eksportuj do YAML",
       "description": "Zwraca całą konfigurację w formacie YAML."
+    },
+    "clean_rooms": {
+      "name": "Posprzątaj pokoje",
+      "description": "Wysyła robota sprzątającego do pokoi domu (ich obszaru Home Assistant), pomijając te z zamkniętymi drzwiami lub w drzemce.",
+      "fields": {
+        "vacuum": {
+          "name": "Odkurzacz",
+          "description": "Robot sprzątający."
+        },
+        "rooms": {
+          "name": "Pokoje",
+          "description": "Nazwy pokoi (puste: każdy pokój z obszarem)."
+        },
+        "skip_closed": {
+          "name": "Pomiń zamknięte",
+          "description": "Pomija pokój z zamkniętymi drzwiami."
+        },
+        "skip_naps": {
+          "name": "Pomiń drzemki",
+          "description": "Pomija pokój w czasie drzemki."
+        }
+      }
     }
   }
 }

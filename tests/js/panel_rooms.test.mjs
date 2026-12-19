@@ -61,10 +61,11 @@ function panel(rooms = {}) {
   return el;
 }
 
-test('a room from its area: lights (device area too), openings, presence, light level; not the rest', () => {
+test('a room from its area: lights (device area too), openings, the door, presence, light level; not the rest', () => {
   const room = panel().areaRoom('hall');
   assert.deepEqual(room, {
     area: 'hall',
+    door: 'binary_sensor.hall_door',
     lights: ['light.hall', 'light.hall_lamp'],
     opening: ['binary_sensor.hall_door'],
     presence: ['binary_sensor.hall_motion'],
@@ -83,6 +84,7 @@ test('discover fills a room of the same name, keeps what it has, and lists the a
     lights: ['light.hall', 'light.hall_lamp'],
     illuminance: 'sensor.other',
     area: 'hall',
+    door: 'binary_sensor.hall_door',
     opening: ['binary_sensor.hall_door'],
     presence: ['binary_sensor.hall_motion'],
   });
