@@ -199,6 +199,28 @@
     "export_yaml": {
       "name": "Eksportuj do YAML",
       "description": "Zwraca całą konfigurację w formacie YAML."
+    },
+    "clean_rooms": {
+      "name": "Posprzątaj pokoje",
+      "description": "Wysyła robota sprzątającego do pokoi domu (ich obszaru Home Assistant), pomijając te z zamkniętymi drzwiami lub w drzemce.",
+      "fields": {
+        "vacuum": {
+          "name": "Odkurzacz",
+          "description": "Robot sprzątający."
+        },
+        "rooms": {
+          "name": "Pokoje",
+          "description": "Nazwy pokoi (puste: każdy pokój z obszarem)."
+        },
+        "skip_closed": {
+          "name": "Pomiń zamknięte",
+          "description": "Pomija pokój z zamkniętymi drzwiami."
+        },
+        "skip_naps": {
+          "name": "Pomiń drzemki",
+          "description": "Pomija pokój w czasie drzemki."
+        }
+      }
     }
   }
 }

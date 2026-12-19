@@ -14,6 +14,11 @@
 - **`presence_sim` learns the habits** (`mode: learned`, `weeks`, `duration_jitter`): the slots each light is usually on on this weekday over the last weeks, each period moved and stretched at random, drawn anew each evening; the `plan` attribute lists today's plan.
 - **Solar surplus in `load_shedding`** (`surplus_entity`, `surplus_negative`, `surplus_loads`, `surplus_margin`, `surplus_off_after`): loads turned on in order while the house sends enough to the grid, off in the reverse order when it draws from it (never before their `min_on`), with the energy they used (`surplus_kwh`). Shedding becomes optional: a rule may do either or both.
 - **Suggestions tab**: rules proposed from the recorder's last 30 days — `auto_off` for a switch turned off again and again about the same time after it was turned on, `standby_cut` for a switch whose power sensor shows standby night after night — read again each night or with **Analyze now**; **Create the rule** opens it in the editor, **Ignore** never proposes it again.
+- **`house_rules.clean_rooms`**: sends the robot to clean the rooms of the house through Home Assistant's `vacuum.clean_area` (by their `area`), leaving out the rooms whose new `door` is closed or that have their nap (`house_rules_vacuum_room` `skipped`, journal `room_skipped`); the Rooms tab has the new *Door the robot goes in by* field.
+- **Pause end notified** (setting `notify_pause_end`) and **Assist sentences in one click** (Settings → Assist: en, fr, de, es, it, nl written to `custom_sentences`, then reloaded).
+- **Activity tab: tonight's presence simulation**, a timeline per light; the plan is ready each day before the simulation starts.
+- **Rule editor pickers** for `manual_backoff` and `expired_on_restart`.
+- The Suggestions tab also proposes `vacuum_follow` for a robot vacuum with a current-room sensor.
 - **Assist**: intents `HouseRulesCycleStatus` (is the washing machine done, when), `HouseRulesPause`, `HouseRulesResume` and `HouseRulesWhy`, answered in the language of Home Assistant (sentences to add in `custom_sentences`, see the README).
 
 ## 1.12.1 - 2026-12-13

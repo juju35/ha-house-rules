@@ -653,6 +653,8 @@ ROOM = vol.Schema(
         vol.Optional("covers", default=list): vol.All(ENTITIES, [cv.entity_domain("cover")]),
         vol.Optional("presence"): vol.Any(cv.entity_id, ENTITIES),
         vol.Optional("illuminance"): cv.entity_id,
+        # The door the robot vacuum goes in by: closed, house_rules.clean_rooms leaves the room out.
+        vol.Optional("door"): cv.entity_id,
         vol.Optional("naps", default=list): vol.All(cv.ensure_list, [NAP]),
         # The Home Assistant area of the room (the Rooms tab finds its entities there).
         vol.Optional("area"): cv.string,
@@ -679,6 +681,8 @@ SETTINGS = vol.Schema(
         vol.Optional("repairs", default=True): cv.boolean,
         # Buttons on the notifications (Companion app): acknowledge, snooze 15 min, fix.
         vol.Optional("notify_actions", default=True): cv.boolean,
+        # A notification when a pause (snooze) or a step back runs out by itself.
+        vol.Optional("notify_pause_end", default=False): cv.boolean,
         # The `calendar` condition: an event of these calendars is running (whose title matches calendar_match).
         vol.Optional("calendar"): vol.Any(None, vol.All(cv.ensure_list, [cv.entity_domain("calendar")])),
         vol.Optional("calendar_match"): vol.Any(None, _regex),

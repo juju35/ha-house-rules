@@ -1,5 +1,5 @@
-import { HRP_ROOM_COVER_CLASSES, HRP_ROOM_FILTERS, HRP_ROOM_LABELS, HRP_ROOM_LISTS, HRP_ROOM_SECTIONS, HRP_WEEKDAYS } from "./constants.js";
-import { HRP_RESULT_TONE, HRP_TEMPLATES, HRP_TYPES, hrpAddPress, hrpCopyText, hrpEsc, hrpHasPress, hrpSetButton, hrs } from "./helpers.js";
+import { HRP_BACKOFF_TYPES, HRP_BACKOFFS, HRP_PAUSE_ACTIONS, HRP_PAUSES, HRP_ROOM_COVER_CLASSES, HRP_ROOM_FILTERS, HRP_ROOM_LABELS, HRP_ROOM_LISTS, HRP_ROOM_SECTIONS, HRP_WEEKDAYS } from "./constants.js";
+import { HRP_RESULT_TONE, HRP_TEMPLATES, HRP_TYPES, hrpAddPress, hrpCopyText, hrpEsc, hrpGetKey, hrpHasPress, hrpHm, hrpSeconds, hrpSetButton, hrpSetKey, hrs } from "./helpers.js";
 import { houseRulesPanelFold } from "./fold.js";
 import { HRP_CSS } from "./styles.js";
 import { HRP_STRINGS } from "./i18n/strings.js";
@@ -284,6 +284,31 @@ export class HouseRulesPanel extends HTMLElement {
     return `<div class="pausemenu" role="group" aria-label="${hrpEsc(this.t('pause_for', { name: r.name }))}"><span class="sub small">${hrpEsc(this.t('pause_for', { name: r.name }))}</span><div class="chips">${chips}</div><button class="rbtn plain" data-pause="" aria-label="${this.t('close')}"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
   }
 
+  // presence_sim tonight: per light, the periods it is lit, on a common time line.
+  simTimeline(r) {
+    const periods = r.attributes.periods;
+    const all = Object.values(periods).flat();
+    if (!all.length) return '';
+    const hour = 3600;
+    const from = Math.floor(Math.min(...all.map((p) => p[0])) / hour) * hour;
+    const to = Math.ceil(Math.max(...all.map((p) => p[1])) / hour) * hour;
+    const span = Math.max(hour, to - from);
+    const now = new Date();
+    const secs = now.getHours() * 3600 + now.getMinutes() * 60;
+    const pos = (t) => `${(((t - from) / span) * 100).toFixed(2)}%`;
+    const name = (id) => this._hass?.states?.[id]?.attributes?.friendly_name || id;
+    const rows = Object.entries(periods)
+      .map(
+        ([light, list]) =>
+          `<div class="simrow"><span class="simname">${hrpEsc(name(light))}</span><div class="simtrack">${list.map(([a, b]) => `<span class="simbar" style="left:${pos(a)};width:${(((b - a) / span) * 100).toFixed(2)}%" title="${hrpEsc(`${hrpHm(a)}–${hrpHm(b)}`)}"></span>`).join('')}${secs >= from && secs <= to ? `<span class="simnow" style="left:${pos(secs)}"></span>` : ''}</div></div>`,
+      )
+      .join('');
+    const ticks = [];
+    for (let t = from; t <= to; t += hour * Math.max(1, Math.round(span / hour / 8))) ticks.push(`<span style="left:${pos(t)}">${Math.round(t / hour) % 24} h</span>`);
+    const source = r.attributes.source ? ` · ${this.t(`sim_${r.attributes.source}`)}` : '';
+    return `<section><h2>${hrpEsc(r.name)}${hrpEsc(source)}</h2><div class="card pad sim">${rows}<div class="simrow"><span class="simname"></span><div class="simticks">${ticks.join('')}</div></div></div></section>`;
+  }
+
   // An appliance's cycle: its ring (estimated end), or its icon.
   cycleTile(c) {
     const ring = c.ends && c.total ? this.ring({ ends: c.ends, total: c.total }) : this.icon('mdi:washing-machine', c.phase === 'done' ? 'red' : 'blue', 64);
@@ -363,6 +388,10 @@ export class HouseRulesPanel extends HTMLElement {
       )
       .join('');
     const cycles = (d.cycles || []).map((c) => this.cycleTile(c)).join('');
+    const sims = (d.rules || [])
+      .filter((r) => r.type === 'presence_sim' && r.attributes?.running && Object.keys(r.attributes.periods || {}).length)
+      .map((r) => this.simTimeline(r))
+      .join('');
     const restored = d.restored && Date.now() / 1000 - d.restored.ts < 3600 ? ` ${this.pill(this.t('restored', { time: this.time(d.restored.ts) }), 'blue')}` : '';
     const off = d.master === false ? `<div class="note red"><ha-icon icon="mdi:pause-circle-outline"></ha-icon><b>${hrpEsc(this.t('master_off'))}</b></div>` : '';
     const latest = [...(d.journal || [])]
@@ -370,7 +399,7 @@ export class HouseRulesPanel extends HTMLElement {
       .slice(0, 8)
       .map((e) => this.journalRow(e))
       .join('');
-    return `<div class="cols"><div class="main">${off}${alerts ? `<section><h2>${this.t('in_progress')}</h2>${alerts}</section>` : ''}${cycles ? `<section><h2>${this.t('cycles_title')} · ${(d.cycles || []).length}</h2><div class="tiles">${cycles}</div></section>` : ''}${timers ? `<section><h2>${this.t('timers')} · ${(d.timers || []).length}${restored}</h2><div class="tiles">${timers}</div></section>` : ''}${lit ? `<section><h2>${this.t('presence_lights')} · ${(d.presence || []).length}</h2><div class="tiles">${lit}</div></section>` : ''}<section><h2>${this.t('watch')}</h2><div class="tiles">${watch}</div></section></div><aside class="card side"><h2>${this.t('latest')}</h2><ul>${latest}</ul><button class="link" data-tab="journal">${this.t('see_journal')}</button></aside></div>`;
+    return `<div class="cols"><div class="main">${off}${alerts ? `<section><h2>${this.t('in_progress')}</h2>${alerts}</section>` : ''}${sims}${cycles ? `<section><h2>${this.t('cycles_title')} · ${(d.cycles || []).length}</h2><div class="tiles">${cycles}</div></section>` : ''}${timers ? `<section><h2>${this.t('timers')} · ${(d.timers || []).length}${restored}</h2><div class="tiles">${timers}</div></section>` : ''}${lit ? `<section><h2>${this.t('presence_lights')} · ${(d.presence || []).length}</h2><div class="tiles">${lit}</div></section>` : ''}<section><h2>${this.t('watch')}</h2><div class="tiles">${watch}</div></section></div><aside class="card side"><h2>${this.t('latest')}</h2><ul>${latest}</ul><button class="link" data-tab="journal">${this.t('see_journal')}</button></aside></div>`;
   }
 
   // ---------- tab: rules ----------
@@ -433,13 +462,31 @@ export class HouseRulesPanel extends HTMLElement {
     return `<label class="field"><span>${hrpEsc(this.t('button_entity'))}</span><select id="hrp-button">${options}</select></label>${chips ? `<div class="field"><span>${hrpEsc(this.t('button_presses'))}</span><div class="chips">${chips}</div></div>` : ''}`;
   }
 
+  // The 2.0.0 options as pickers: stepping back on manual control, a timer run out during a restart.
+  optionHelper(kind, text) {
+    const out = [];
+    if (HRP_BACKOFF_TYPES.includes(kind)) {
+      const current = hrpGetKey(text, 'manual_backoff');
+      const options = ['', ...HRP_BACKOFFS]
+        .map((v) => `<option value="${v}" ${v === current ? 'selected' : ''}>${hrpEsc(v ? this.dur(hrpSeconds(v)) : this.t('ed_backoff_none'))}</option>`)
+        .join('');
+      out.push(`<label class="field"><span>${hrpEsc(this.t('ed_backoff'))}</span><select data-opt="manual_backoff">${options}</select></label>`);
+    }
+    if (kind === 'auto_off') {
+      const current = hrpGetKey(text, 'expired_on_restart') || 'turn_off';
+      const options = ['turn_off', 'restart'].map((v) => `<option value="${v}" ${v === current ? 'selected' : ''}>${hrpEsc(this.t(`ed_restart_${v}`))}</option>`).join('');
+      out.push(`<label class="field"><span>${hrpEsc(this.t('ed_restart'))}</span><select data-opt="expired_on_restart">${options}</select></label>`);
+    }
+    return out.join('');
+  }
+
   editor() {
     const e = this._ui.editing;
     if (!e) return '';
     const kind = (e.text.match(/^type:\s*(\w+)/m) || [])[1];
     const types = HRP_TYPES.map((t) => `<option value="${t}" ${t === kind ? 'selected' : ''}>${hrpEsc(this.t(`type.${t}`))}</option>`).join('');
     const locked = this._data?.source?.error;
-    return `<aside class="card side editor"><div class="row"><div class="grow"><div class="ttl">${hrpEsc(e.previous_id || this.t('new_rule'))}</div><div class="sub">${this.t('rule_yaml')}</div></div><button class="rbtn" data-action="close" aria-label="${this.t('close')}"><ha-icon icon="mdi:close"></ha-icon></button></div>${!e.previous_id ? `<label class="field"><span>Type</span><select id="hrp-type">${types}</select></label>` : ''}${locked ? '' : this.buttonHelper(e.text)}<label class="field"><span>YAML</span><textarea id="hrp-yaml" spellcheck="false" ${locked ? 'disabled' : ''}>${hrpEsc(e.text)}</textarea></label>${e.error ? `<div class="note red">${hrpEsc(e.error)}</div>` : ''}<div class="row end">${e.previous_id ? `<button class="btn red" data-action="delete">${this.t('delete')}</button>` : ''}<button class="btn" data-action="close">${this.t('cancel')}</button><button class="btn primary" data-action="save" ${locked ? 'disabled' : ''}>${this.t('save')}</button></div></aside>`;
+    return `<aside class="card side editor"><div class="row"><div class="grow"><div class="ttl">${hrpEsc(e.previous_id || this.t('new_rule'))}</div><div class="sub">${this.t('rule_yaml')}</div></div><button class="rbtn" data-action="close" aria-label="${this.t('close')}"><ha-icon icon="mdi:close"></ha-icon></button></div>${!e.previous_id ? `<label class="field"><span>Type</span><select id="hrp-type">${types}</select></label>` : ''}${locked ? '' : this.buttonHelper(e.text)}${locked ? '' : this.optionHelper(kind, e.text)}<label class="field"><span>YAML</span><textarea id="hrp-yaml" spellcheck="false" ${locked ? 'disabled' : ''}>${hrpEsc(e.text)}</textarea></label>${e.error ? `<div class="note red">${hrpEsc(e.error)}</div>` : ''}<div class="row end">${e.previous_id ? `<button class="btn red" data-action="delete">${this.t('delete')}</button>` : ''}<button class="btn" data-action="close">${this.t('cancel')}</button><button class="btn primary" data-action="save" ${locked ? 'disabled' : ''}>${this.t('save')}</button></div></aside>`;
   }
 
   // ---------- tab: rooms ----------
@@ -744,14 +791,17 @@ export class HouseRulesPanel extends HTMLElement {
       .map((s) => {
         let title;
         let why;
-        if (s.type === 'auto_off') {
+        if (s.type === 'vacuum_follow') {
+          title = this.t('sg_vacuum', { name: name(s.entity_id) });
+          why = this.t('sg_vacuum_why', { n: s.count, sensor: name(s.sensor) });
+        } else if (s.type === 'auto_off') {
           title = this.t('sg_auto_off', { name: name(s.entity_id), duration: this.dur(hrpSeconds(s.rule.duration)) });
           why = this.t('sg_auto_off_why', { n: s.count, minutes: s.minutes });
         } else {
           title = this.t('sg_standby', { name: name(s.entity_id) });
           why = this.t('sg_standby_why', { watts: s.watts, n: s.count, kwh: s.kwh_year });
         }
-        return `<div class="card pad stack sugg">${this.pill(this.t(`type.${s.type}`), s.type === 'auto_off' ? 'amber' : 'green')}<div class="ttl">${hrpEsc(title)}</div><div class="sub small">${hrpEsc(why)}</div><pre class="code">${hrpEsc(s.yaml)}</pre><div class="row wrap"><button class="btn primary" data-sugg-create="${hrpEsc(s.id)}">${this.t('sg_create')}</button><button class="btn" data-sugg-dismiss="${hrpEsc(s.id)}">${this.t('sg_dismiss')}</button></div></div>`;
+        return `<div class="card pad stack sugg">${this.pill(this.t(`type.${s.type}`), { auto_off: 'amber', vacuum_follow: 'blue' }[s.type] || 'green')}<div class="ttl">${hrpEsc(title)}</div><div class="sub small">${hrpEsc(why)}</div><pre class="code">${hrpEsc(s.yaml)}</pre><div class="row wrap"><button class="btn primary" data-sugg-create="${hrpEsc(s.id)}">${this.t('sg_create')}</button><button class="btn" data-sugg-dismiss="${hrpEsc(s.id)}">${this.t('sg_dismiss')}</button></div></div>`;
       })
       .join('');
     const head = `<section class="card pad stack"><div class="row wrap">${this.icon('mdi:lightbulb-outline', 'indigo')}<div class="grow" style="flex-basis:220px"><div class="ttl">${this.t('tabs').suggestions}</div><div class="sub small">${this.t('sg_help')}</div></div><button class="btn primary" data-action="suggest" ${this._ui.suggesting ? 'disabled' : ''}>${this.t(this._ui.suggesting ? 'sg_reading' : 'sg_analyze')}</button></div></section>`;
@@ -841,9 +891,11 @@ export class HouseRulesPanel extends HTMLElement {
         ${row(this.t('notify'), '', `<input class="cell" id="set-notify" value="${hrpEsc(s.notify || '')}" placeholder="notify.…" aria-label="${this.t('notify')}">`)}
         ${row(this.t('repairs'), '', `<label class="sw"><input type="checkbox" id="set-repairs" ${s.repairs !== false ? 'checked' : ''} aria-label="${this.t('repairs')}"><span></span></label>`)}
         ${row(this.t('notify_actions'), this.t('notify_actions_help'), `<label class="sw"><input type="checkbox" id="set-notify-actions" ${s.notify_actions !== false ? 'checked' : ''} aria-label="${this.t('notify_actions')}"><span></span></label>`)}
+        ${row(this.t('notify_pause_end'), this.t('notify_pause_end_help'), `<label class="sw"><input type="checkbox" id="set-notify-pause-end" ${s.notify_pause_end ? 'checked' : ''} aria-label="${this.t('notify_pause_end')}"><span></span></label>`)}
         ${row(this.t('calendar'), d.conditions?.calendar ? this.t('calendar_now', { event: d.conditions.calendar }) : this.t('calendar_help'), `<input class="cell" id="set-calendar" value="${hrpEsc([].concat(s.calendar || []).join(', '))}" placeholder="calendar.…" aria-label="${this.t('calendar')}">`)}
         ${row(this.t('calendar_match'), this.t('calendar_match_help'), `<input class="cell" id="set-calendar-match" value="${hrpEsc(s.calendar_match || '')}" placeholder="holiday|vacation" aria-label="${this.t('calendar_match')}">`)}
       </section>
+      <section class="card pad"><div class="row">${this.icon('mdi:microphone', 'indigo')}<div class="ttl">Assist</div></div><p class="sub small">${this.t('assist_help')}</p><div class="row wrap"><button class="btn" data-action="assist">${this.t('assist_install')}</button>${this._ui.assist ? `<span class="sub small">${hrpEsc(this.t('assist_done', { files: this._ui.assist }))}</span>` : ''}</div></section>
       <section class="card pad"><div class="row">${this.icon('mdi:import', 'indigo')}<div class="ttl">${this.t('import')}</div></div><p class="sub small">${this.t('import_help')}</p>${importBody}</section>
     </div>${dirty ? this.saveBar('reset-settings', 'save-settings') : ''}`;
   }
@@ -894,7 +946,7 @@ export class HouseRulesPanel extends HTMLElement {
       history.replaceState(null, '', '/house-rules/rules');
       this._render();
     });
-    on('[data-sugg-dismiss]', 'click', (el) => this.ws({ type: 'house_rules/suggestions/dismiss', id: el.dataset.suggDismiss }));
+    on('[data-sugg-dismiss]', 'click', (el) => this.ws({ type: 'house_rules/suggestions/dismiss', suggestion: el.dataset.suggDismiss }));
     on('[data-test]', 'click', (el) => this.ws({ type: 'house_rules/action', rule: el.dataset.test, action: 'test' }));
     on('[data-extend]', 'click', (el) => this.ws({ type: 'house_rules/timer', entity_id: el.dataset.extend, action: 'extend', minutes: 15 }));
     on('[data-off]', 'click', (el) => this.ws({ type: 'house_rules/timer', entity_id: el.dataset.off, action: 'off' }));
@@ -920,6 +972,11 @@ export class HouseRulesPanel extends HTMLElement {
       this._ui.editing.text = hrpAddPress(this._ui.editing.text, el.dataset.press);
       this._render();
     });
+    on('select[data-opt]', 'change', (el) => {
+      const value = el.dataset.opt === 'expired_on_restart' && el.value === 'turn_off' ? '' : el.value;
+      this._ui.editing.text = hrpSetKey(this._ui.editing.text, el.dataset.opt, value ? `"${value}"` : '');
+      this._render();
+    });
     on('#hrp-type', 'change', (el) => {
       this._ui.editing.text = HRP_TEMPLATES[el.value];
       this._render();
@@ -930,7 +987,7 @@ export class HouseRulesPanel extends HTMLElement {
       this._render();
     });
     on('#qh-start, #qh-end, #set-alarm, #set-notify, #set-calendar, #set-calendar-match', 'input', () => this.settingsInput(false));
-    on('#qh-start, #qh-end, #set-alarm, #set-notify, #set-repairs, #set-notify-actions, #set-calendar, #set-calendar-match', 'change', () =>
+    on('#qh-start, #qh-end, #set-alarm, #set-notify, #set-repairs, #set-notify-actions, #set-notify-pause-end, #set-calendar, #set-calendar-match', 'change', () =>
       this.settingsInput(true),
     );
     on('[data-action]', 'click', (el, ev) => {
@@ -949,6 +1006,12 @@ export class HouseRulesPanel extends HTMLElement {
           break;
         case 'reload': {
           await this.ws({ type: 'house_rules/reload' });
+          break;
+        }
+        case 'assist': {
+          const res = await this.ws({ type: 'house_rules/assist/install' });
+          this._ui.assist = (res.files || []).join(', ') || '—';
+          this._render();
           break;
         }
         case 'suggest': {
@@ -1252,6 +1315,7 @@ export class HouseRulesPanel extends HTMLElement {
     s.notify = r.getElementById('set-notify').value.trim() || null;
     s.repairs = r.getElementById('set-repairs').checked;
     s.notify_actions = r.getElementById('set-notify-actions').checked;
+    s.notify_pause_end = r.getElementById('set-notify-pause-end').checked;
     const calendars = r
       .getElementById('set-calendar')
       .value.split(',')

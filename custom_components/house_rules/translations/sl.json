@@ -199,6 +199,28 @@
     "export_yaml": {
       "name": "Izvozi kot YAML",
       "description": "Vrne celotno konfiguracijo kot YAML."
+    },
+    "clean_rooms": {
+      "name": "Počisti prostore",
+      "description": "Pošlje robotski sesalnik čistit prostore doma (njihovo območje v Home Assistantu), razen tistih z zaprtimi vrati ali med dremežem.",
+      "fields": {
+        "vacuum": {
+          "name": "Sesalnik",
+          "description": "Robotski sesalnik."
+        },
+        "rooms": {
+          "name": "Prostori",
+          "description": "Imena prostorov (prazno: vsak prostor z območjem)."
+        },
+        "skip_closed": {
+          "name": "Preskoči zaprte",
+          "description": "Izpusti prostor z zaprtimi vrati."
+        },
+        "skip_naps": {
+          "name": "Preskoči dremeže",
+          "description": "Izpusti prostor med dremežem."
+        }
+      }
     }
   }
 }

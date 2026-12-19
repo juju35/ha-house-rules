@@ -2,7 +2,8 @@
 
 Once a night (and on demand), the last LOOKBACK days of the recorder are read for the switches no rule drives yet:
 - auto_off: a switch turned off, again and again, about the same time after it was turned on;
-- standby_cut: a switch whose power sensor (same device) stays low, night after night, while it is on.
+- standby_cut: a switch whose power sensor (same device) stays low, night after night, while it is on;
+- vacuum_follow: a robot vacuum with a current-room sensor, the rooms described, and no rule lighting its way.
 Nothing is created: a suggestion is a rule ready to paste in the editor, or to dismiss for good.
 """
 
@@ -16,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from .const import AUTO_OFF, STANDBY_CUT
+from .const import AUTO_OFF, STANDBY_CUT, VACUUM_FOLLOW
 
 if TYPE_CHECKING:
     from .manager import HouseRules
@@ -112,11 +113,63 @@ def _rule_id(kind: str, entity: str) -> str:
     return f"{kind}_{entity.split('.', 1)[1]}"[:64]
 
 
+def room_sensor(hass: Any, vacuum: str) -> str | None:
+    """The current-room sensor of a robot vacuum: a sensor of its device (or named after it) about its room."""
+    registry = er.async_get(hass)
+    entry = registry.async_get(vacuum)
+    candidates = []
+    if entry is not None and entry.device_id is not None:
+        candidates = [
+            e.entity_id for e in er.async_entries_for_device(registry, entry.device_id) if e.domain == "sensor"
+        ]
+    name = vacuum.split(".", 1)[1]
+    candidates += [s.entity_id for s in hass.states.async_all("sensor") if s.entity_id.startswith(f"sensor.{name}_")]
+    candidates = list(dict.fromkeys(candidates))
+    # "current_room" first, then any room / segment sensor that is not a counter or a setting.
+    for test in (lambda c: c.endswith(("current_room", "_room")), lambda c: "room" in c or "segment" in c):
+        found = [c for c in candidates if test(c) and not any(w in c for w in ("count", "number", "cleaned"))]
+        if found:
+            return found[0]
+    return None
+
+
+def vacuum_suggestions(manager: HouseRules) -> list[dict[str, Any]]:
+    """A vacuum_follow rule per robot whose room sensor is known, once rooms with lights are described."""
+    if any(rule.type == VACUUM_FOLLOW for rule in manager.rules.values()):
+        return []
+    lit = [name for name, room in manager.rooms.items() if room.get("light") or room.get("lights")]
+    if not lit:
+        return []
+    out = []
+    for state in manager.hass.states.async_all("vacuum"):
+        rid = _rule_id(VACUUM_FOLLOW, state.entity_id)
+        sensor = room_sensor(manager.hass, state.entity_id)
+        if sensor is None or rid in manager.dismissed:
+            continue
+        out.append(
+            {
+                "id": rid,
+                "type": VACUUM_FOLLOW,
+                "entity_id": state.entity_id,
+                "count": len(lit),
+                "sensor": sensor,
+                "rule": {"id": rid, "type": VACUUM_FOLLOW, "vacuum": state.entity_id, "room_sensor": sensor},
+            }
+        )
+    return out
+
+
 async def async_analyze(manager: HouseRules) -> list[dict[str, Any]]:
     """The suggestions for now (the dismissed ones left out)."""
     hass = manager.hass
+    found = vacuum_suggestions(manager)
     if "recorder" not in hass.config.components:
-        return []
+        return found
+    return found + await _from_history(manager)
+
+
+async def _from_history(manager: HouseRules) -> list[dict[str, Any]]:
+    hass = manager.hass
     try:
         from homeassistant.components.recorder import get_instance, history, statistics
     except ImportError:
@@ -128,6 +181,8 @@ async def async_analyze(manager: HouseRules) -> list[dict[str, Any]]:
         for s in hass.states.async_all("switch")
         if s.entity_id not in taken and _rule_id(AUTO_OFF, s.entity_id) not in dismissed
     ]
+    # The recorder is read in one go: at most this many switches.
+    switches = switches[:200]
     if not switches:
         return []
     start = dt_util.utcnow() - timedelta(days=LOOKBACK)
@@ -157,9 +212,7 @@ async def async_analyze(manager: HouseRules) -> list[dict[str, Any]]:
         )
     registry = er.async_get(hass)
     sensors = {
-        e: p
-        for e in switches
-        if (p := _power_sensor(registry, e)) and _rule_id(STANDBY_CUT, e) not in dismissed
+        e: p for e in switches if (p := _power_sensor(registry, e)) and _rule_id(STANDBY_CUT, e) not in dismissed
     }
     if sensors:
         try:

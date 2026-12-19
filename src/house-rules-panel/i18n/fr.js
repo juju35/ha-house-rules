@@ -179,5 +179,21 @@ export default {
   "sg_auto_off": "Éteindre {name} après {duration}",
   "sg_auto_off_why": "Éteint à la main {n} fois, environ {minutes} min après son allumage.",
   "sg_standby": "Couper la veille de {name}",
-  "sg_standby_why": "Consomme environ {watts} W la nuit une fois allumé, {n} nuits sur 30 · ≈ {kwh} kWh par an."
+  "sg_standby_why": "Consomme environ {watts} W la nuit une fois allumé, {n} nuits sur 30 · ≈ {kwh} kWh par an.",
+  "notify_pause_end": "Notifier à la fin d'une pause",
+  "notify_pause_end_help": "Une notification quand une pause ou un retrait se termine tout seul",
+  "assist_help": "Écrit les phrases des intentions de House Rules dans config/custom_sentences (anglais et langue de Home Assistant), puis Assist les relit. Modifie les fichiers à ta guise.",
+  "assist_install": "Ajouter les phrases Assist",
+  "assist_done": "Écrit : {files}",
+  "sim_history": "rejoue un jour passé",
+  "sim_habits": "habitudes apprises",
+  "sim_random": "au hasard",
+  "sg_vacuum": "Éclairer les pièces que {name} nettoie",
+  "sg_vacuum_why": "{n} pièces avec lumières sont décrites, et {sensor} indique dans quelle pièce il se trouve.",
+  "ed_backoff": "Se mettre en retrait après une action à la main",
+  "ed_backoff_none": "Jamais",
+  "ed_restart": "Un minuteur écoulé pendant un redémarrage",
+  "ed_restart_turn_off": "Éteindre tout de suite",
+  "ed_restart_restart": "Recompter depuis le redémarrage",
+  "rm_door": "Porte par laquelle entre le robot"
 };

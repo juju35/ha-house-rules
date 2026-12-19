@@ -47,3 +47,22 @@ extend_timer:
           unit_of_measurement: min
 reload:
 export_yaml:
+clean_rooms:
+  fields:
+    vacuum:
+      required: true
+      selector:
+        entity:
+          domain: vacuum
+    rooms:
+      selector:
+        text:
+          multiple: true
+    skip_closed:
+      default: true
+      selector:
+        boolean:
+    skip_naps:
+      default: true
+      selector:
+        boolean:

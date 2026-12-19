@@ -477,8 +477,14 @@ class LoadShedding(Rule):
         self.manager.update()
 
     async def async_removed(self) -> None:
-        """Deleted or renamed: its cut loads would stay off for good otherwise."""
+        """Deleted or renamed: its cut loads would stay off for good otherwise, and the loads the surplus turned on
+        would stay on."""
         await self.async_cancel()
+        for entity in list(self._surplus_on()):
+            if await self.manager.call(_service_domain(entity), "turn_off", {"entity_id": entity}):
+                self._surplus_on().pop(entity, None)
+                self.log("surplus_off", f"{self.friendly(entity)} · removed", "ok")
+        self.manager.save()
 
     async def async_acknowledge(self) -> None:
         """A shed load stays shed until the power allows: acknowledging only clears the notification."""

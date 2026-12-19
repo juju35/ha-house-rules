@@ -199,6 +199,28 @@
     "export_yaml": {
       "name": "Exporteren als YAML",
       "description": "Geeft de hele configuratie terug als YAML."
+    },
+    "clean_rooms": {
+      "name": "Kamers schoonmaken",
+      "description": "Stuurt een robotstofzuiger om kamers van het huis schoon te maken (hun Home Assistant-ruimte), behalve die met een gesloten deur of een dutje.",
+      "fields": {
+        "vacuum": {
+          "name": "Stofzuiger",
+          "description": "De robotstofzuiger."
+        },
+        "rooms": {
+          "name": "Kamers",
+          "description": "Namen van kamers (leeg: elke kamer met een ruimte)."
+        },
+        "skip_closed": {
+          "name": "Gesloten kamers overslaan",
+          "description": "Slaat een kamer met een gesloten deur over."
+        },
+        "skip_naps": {
+          "name": "Dutjes overslaan",
+          "description": "Slaat een kamer met een dutje over."
+        }
+      }
     }
   }
 }

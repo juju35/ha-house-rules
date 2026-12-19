@@ -179,5 +179,21 @@ export default {
   "sg_auto_off": "Isključi {name} nakon {duration}",
   "sg_auto_off_why": "Ručno isključeno {n} puta, oko {minutes} min nakon uključivanja.",
   "sg_standby": "Prekini stanje pripravnosti za {name}",
-  "sg_standby_why": "Noću kada je uključeno troši oko {watts} W, {n} noći od 30 · ≈ {kwh} kWh godišnje."
+  "sg_standby_why": "Noću kada je uključeno troši oko {watts} W, {n} noći od 30 · ≈ {kwh} kWh godišnje.",
+  "notify_pause_end": "Obavesti kada se pauza završi",
+  "notify_pause_end_help": "Obaveštenje kada se pauza ili povlačenje samo završi",
+  "assist_help": "Upisuje rečenice namera House Rules u config/custom_sentences (engleski i jezik Home Assistant-a), pa ih Assist ponovo čita. Datoteke slobodno menjaj.",
+  "assist_install": "Dodaj rečenice za Assist",
+  "assist_done": "Upisano: {files}",
+  "sim_history": "ponavlja prošli dan",
+  "sim_habits": "naučene navike",
+  "sim_random": "nasumično",
+  "sg_vacuum": "Osvetli sobe koje {name} čisti",
+  "sg_vacuum_why": "Opisano je soba sa svetlima: {n}, a {sensor} kaže u kojoj je sobi.",
+  "ed_backoff": "Povuci se posle ručnog korišćenja",
+  "ed_backoff_none": "Nikad",
+  "ed_restart": "Tajmer koji je istekao tokom ponovnog pokretanja",
+  "ed_restart_turn_off": "Isključi odmah",
+  "ed_restart_restart": "Broji ponovo od ponovnog pokretanja",
+  "rm_door": "Vrata kroz koja robot ulazi"
 };

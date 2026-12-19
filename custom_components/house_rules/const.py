@@ -110,6 +110,7 @@ SERVICE_EXTEND: Final = "extend_timer"
 SERVICE_RELOAD: Final = "reload"
 SERVICE_EXPORT: Final = "export_yaml"
 SERVICE_ACKNOWLEDGE: Final = "acknowledge"
+SERVICE_CLEAN_ROOMS: Final = "clean_rooms"
 
 DEFAULT_SETTINGS: Final = {
     "quiet_hours": {"start": "00:00", "end": "08:00"},
@@ -117,6 +118,7 @@ DEFAULT_SETTINGS: Final = {
     "alarm": None,
     "repairs": True,
     "notify_actions": True,
+    "notify_pause_end": False,
     "calendar": None,
     "calendar_match": None,
 }

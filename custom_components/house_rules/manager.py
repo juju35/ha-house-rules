@@ -30,6 +30,7 @@ from .const import (
     DEFAULT_SETTINGS,
     DOMAIN,
     EVENT_FIRED,
+    EVENT_VACUUM_ROOM,
     JOURNAL_DAYS,
     JOURNAL_SIZE,
     NOTIFY_ACTION_PREFIX,
@@ -51,6 +52,8 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
+# A change within this many seconds of our own action on the entity is ours (a late device report).
+ACTED_GRACE = 15
 NOTIFY_WAIT = 120  # Seconds a notification waits, during startup, for its notify service to appear.
 # Titles of the notification buttons when the translations cannot be read.
 BUTTON_TITLES = {"ack": "Acknowledge", "snooze": "Snooze 15 min", "fix": "Fix it"}
@@ -153,6 +156,9 @@ class HouseRules:
         self.dismissed: list[str] = []
         self.blocked: dict[str, set[str]] = {}  # entity -> rule ids blocking it (leak guard)
         self.context_ids: deque[str] = deque(maxlen=200)
+        # When House Rules last acted on each entity: a device reporting late (its state comes back without our
+        # context) is not taken for a change by hand.
+        self.acted: dict[str, float] = {}
         self.last_reload: dict[str, Any] | None = None
         # What the rules did, all of them, removed ones included: actions and energy kept from being used (kWh).
         self.totals: dict[str, float] = {"kwh": 0.0}
@@ -428,7 +434,8 @@ class HouseRules:
         }
 
     def _check_paused(self) -> None:
-        """A pause (snooze) or a step back that ran out: the rule acts again, and the journal says so."""
+        """A pause (snooze) or a step back that ran out: the rule acts again, and the journal says so (and a
+        notification, with the settings' notify_pause_end)."""
         now = {rid for rid, rule in self.rules.items() if rule.snoozed_until or rule.backoff_until}
         for rid in self._paused - now:
             rule = self.rules.get(rid)
@@ -438,7 +445,56 @@ class HouseRules:
                 rule.shared.pop("backoff_until", None)
                 rule.shared.pop("backoff_entity", None)
                 rule.log("pause_end", "", "ok")
+                if self.settings.get("notify_pause_end"):
+                    self.hass.async_create_task(self._notify_pause_end(rule))
         self._paused = now
+
+    async def async_clean_rooms(
+        self, vacuum: str, rooms: list[str] | None = None, skip_closed: bool = True, skip_naps: bool = True
+    ) -> dict[str, Any]:
+        """Send the robot to clean rooms of the house (Home Assistant's vacuum.clean_area, by their `area`), leaving
+        out those whose `door` is closed or that have their nap: each one left out fires house_rules_vacuum_room
+        (`skipped`) and goes in the journal."""
+        from .rules.rooms import find_room
+
+        napping = set(self.napping()) if skip_naps else set()
+        names = rooms or [name for name, room in self.rooms.items() if room.get("area")]
+        areas: list[str] = []
+        cleaned: list[str] = []
+        skipped: dict[str, str] = {}
+        for wanted in names:
+            found = find_room(self.rooms, wanted)
+            if found is None:
+                skipped[wanted] = "unknown"
+                continue
+            name, room = found
+            door = self.hass.states.get(room["door"]) if room.get("door") else None
+            if not room.get("area"):
+                skipped[name] = "no area"
+            elif skip_closed and door is not None and door.state == "off":
+                skipped[name] = "door closed"
+            elif name in napping:
+                skipped[name] = "nap"
+            else:
+                areas.append(room["area"])
+                cleaned.append(name)
+        for name, reason in skipped.items():
+            self.hass.bus.async_fire(
+                EVENT_VACUUM_ROOM, {"rule": None, "vacuum": vacuum, "room": name, "event": "skipped", "reason": reason}
+            )
+            self.log(None, "room_skipped", f"{name} · {reason}", "skipped")
+        if areas:
+            ok = await self.call(
+                "vacuum", "clean_area", {"entity_id": vacuum, "cleaning_area_id": list(dict.fromkeys(areas))}
+            )
+            self.log(None, "clean_rooms", ", ".join(cleaned), "ok" if ok else "failed")
+        return {"cleaned": cleaned, "skipped": skipped}
+
+    async def _notify_pause_end(self, rule: Rule) -> None:
+        from .intent import _text
+
+        message = await _text(self.hass, "intent_resumed", rule=rule.name)
+        await rule.notify(None, message, buttons=False)
 
     async def async_set_master(self, value: bool) -> None:
         """The master switch: off, no rule acts until it is back on."""
@@ -492,12 +548,19 @@ class HouseRules:
         self.context_ids.append(ctx.id)
         return ctx
 
+    def acted_recently(self, entity: str, seconds: float = ACTED_GRACE) -> bool:
+        return dt_util.utcnow().timestamp() - self.acted.get(entity, 0) < seconds
+
     def ours(self, ctx: Context | None) -> bool:
         return bool(ctx and (ctx.id in self.context_ids or (ctx.parent_id and ctx.parent_id in self.context_ids)))
 
     async def call(self, domain: str, service: str, data: dict[str, Any], blocking: bool = True) -> bool:
         """A service call with our own context; False (logged) when it fails. A rule in dry run only logs it."""
         target = data.get("entity_id") or data.get("message") or ""
+        now = dt_util.utcnow().timestamp()
+        for entity in [target] if isinstance(target, str) else target:
+            if "." in entity:
+                self.acted[entity] = now
         if _dry(f"{domain}.{service} · {', '.join(target) if isinstance(target, list) else target}"):
             return True
         try:
@@ -520,15 +583,9 @@ class HouseRules:
     ) -> bool:
         """Send a notification. `options`: a rule's image / icon / url / data; `buttons`: its actionable buttons."""
         options = options or {}
-        if not target and self.quiet():
-            target = self.settings.get("quiet_notify")
-        target = target or self.settings.get("notify")
-        if not target and self.hass.services.has_service("notify", NOTIFY_HUB):
-            # No target set, Notify Hub installed: it decides who gets what.
-            target = NOTIFY_HUB
-        if not target:
+        service = self._target(target)
+        if not service:
             return False
-        service = target.removeprefix("notify.")
         data: dict[str, Any] = {"title": title, "message": message}
         # One tag per rule: a rule's next notification replaces its previous one, never another rule's.
         extra: dict[str, Any] = {
@@ -558,7 +615,8 @@ class HouseRules:
         return await self.call("notify", service, data)
 
     def _target(self, target: str | None) -> str | None:
-        """The notify service a notification goes to (none set: the settings', then Notify Hub)."""
+        """The notify service a notification goes to (none set: the settings', then Notify Hub, which decides who
+        gets what)."""
         if not target and self.quiet():
             target = self.settings.get("quiet_notify")
         target = target or self.settings.get("notify")

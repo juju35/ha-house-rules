@@ -179,5 +179,21 @@ export default {
   "sg_auto_off": "Turn {name} off after {duration}",
   "sg_auto_off_why": "Turned off by hand {n} times, about {minutes} min after it was turned on.",
   "sg_standby": "Cut {name} on standby",
-  "sg_standby_why": "Draws about {watts} W at night while on, {n} nights out of 30 · ≈ {kwh} kWh a year."
+  "sg_standby_why": "Draws about {watts} W at night while on, {n} nights out of 30 · ≈ {kwh} kWh a year.",
+  "notify_pause_end": "Notify when a pause ends",
+  "notify_pause_end_help": "A notification when a pause or a step back runs out by itself",
+  "assist_help": "Writes the sentences of House Rules' intents to config/custom_sentences (English and the language of Home Assistant), then Assist reads them again. Edit the files freely.",
+  "assist_install": "Add the Assist sentences",
+  "assist_done": "Written: {files}",
+  "sim_history": "replays a past day",
+  "sim_habits": "learned habits",
+  "sim_random": "at random",
+  "sg_vacuum": "Light the rooms {name} cleans",
+  "sg_vacuum_why": "{n} rooms with lights are described, and {sensor} says which room it is in.",
+  "ed_backoff": "Step back when switched by hand",
+  "ed_backoff_none": "Never",
+  "ed_restart": "A timer that ran out during a restart",
+  "ed_restart_turn_off": "Turn off at once",
+  "ed_restart_restart": "Count again from the restart",
+  "rm_door": "Door the robot goes in by"
 };

@@ -199,6 +199,28 @@
     "export_yaml": {
       "name": "Izvezi kao YAML",
       "description": "Vraća celu konfiguraciju kao YAML."
+    },
+    "clean_rooms": {
+      "name": "Očisti sobe",
+      "description": "Šalje robot usisivač da očisti sobe kuće (njihovu oblast u Home Assistant-u), osim onih sa zatvorenim vratima ili u dremki.",
+      "fields": {
+        "vacuum": {
+          "name": "Usisivač",
+          "description": "Robot usisivač."
+        },
+        "rooms": {
+          "name": "Sobe",
+          "description": "Imena soba (prazno: svaka soba sa oblašću)."
+        },
+        "skip_closed": {
+          "name": "Preskoči zatvorene",
+          "description": "Izostavlja sobu sa zatvorenim vratima."
+        },
+        "skip_naps": {
+          "name": "Preskoči dremke",
+          "description": "Izostavlja sobu u dremki."
+        }
+      }
     }
   }
 }

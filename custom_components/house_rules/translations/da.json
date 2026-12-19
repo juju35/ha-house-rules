@@ -199,6 +199,28 @@
     "export_yaml": {
       "name": "Eksportér som YAML",
       "description": "Returnerer hele konfigurationen som YAML."
+    },
+    "clean_rooms": {
+      "name": "Gør rum rene",
+      "description": "Sender en robotstøvsuger ud for at gøre rum i huset rene (deres Home Assistant-område), undtagen dem med lukket dør eller lur.",
+      "fields": {
+        "vacuum": {
+          "name": "Støvsuger",
+          "description": "Robotstøvsugeren."
+        },
+        "rooms": {
+          "name": "Rum",
+          "description": "Rummenes navne (tomt: alle rum med område)."
+        },
+        "skip_closed": {
+          "name": "Spring lukkede rum over",
+          "description": "Udelader et rum med lukket dør."
+        },
+        "skip_naps": {
+          "name": "Spring lure over",
+          "description": "Udelader et rum, der holder lur."
+        }
+      }
     }
   }
 }

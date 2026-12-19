@@ -224,14 +224,15 @@ class PresenceSim(Rule):
         return bool(when) and self.active() and self.in_windows()
 
     async def _tick(self, _now: datetime | None = None) -> None:
+        now = dt_util.now()
+        if self.plan_day != now.date().isoformat() and self.enabled:
+            # Today's plan, once a day, running or not: the Activity tab shows it.
+            await self._make_plan(now)
         if not self.running():
             if self.lit:
                 await self._release_all()
                 self.log("stopped", "", "ok")
             return
-        now = dt_util.now()
-        if self.plan_day != now.date().isoformat():
-            await self._make_plan(now)
         seconds = now.hour * 3600 + now.minute * 60 + now.second
         for light in self.cfg["lights"]:
             wanted = any(start <= seconds < end for start, end in self.plan.get(light, []))
@@ -397,6 +398,8 @@ class PresenceSim(Rule):
             "plan": {
                 light: [f"{_hm(a)}–{_hm(b)}" for a, b in periods] for light, periods in self.plan.items() if periods
             },
+            # Seconds since midnight, for the Activity tab's timeline.
+            "periods": {light: [[round(a), round(b)] for a, b in periods] for light, periods in self.plan.items()},
         }
 
 

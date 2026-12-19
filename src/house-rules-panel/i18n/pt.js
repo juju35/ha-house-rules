@@ -179,5 +179,21 @@ export default {
   "sg_auto_off": "Desligar {name} após {duration}",
   "sg_auto_off_why": "Desligado à mão {n} vezes, cerca de {minutes} min depois de ligado.",
   "sg_standby": "Cortar o standby de {name}",
-  "sg_standby_why": "Consome cerca de {watts} W à noite quando ligado, {n} noites em 30 · ≈ {kwh} kWh por ano."
+  "sg_standby_why": "Consome cerca de {watts} W à noite quando ligado, {n} noites em 30 · ≈ {kwh} kWh por ano.",
+  "notify_pause_end": "Notificar no fim de uma pausa",
+  "notify_pause_end_help": "Uma notificação quando uma pausa ou um afastamento termina por si",
+  "assist_help": "Escreve as frases dos intents do House Rules em config/custom_sentences (inglês e a língua do Home Assistant) e o Assist volta a lê-las. Edita os ficheiros à vontade.",
+  "assist_install": "Adicionar as frases do Assist",
+  "assist_done": "Escrito: {files}",
+  "sim_history": "repete um dia passado",
+  "sim_habits": "hábitos aprendidos",
+  "sim_random": "ao acaso",
+  "sg_vacuum": "Iluminar as divisões que {name} limpa",
+  "sg_vacuum_why": "Estão descritas {n} divisões com luzes e {sensor} indica em que divisão está.",
+  "ed_backoff": "Afastar-se após uso à mão",
+  "ed_backoff_none": "Nunca",
+  "ed_restart": "Um temporizador esgotado durante um reinício",
+  "ed_restart_turn_off": "Desligar logo",
+  "ed_restart_restart": "Voltar a contar desde o reinício",
+  "rm_door": "Porta por onde entra o robô"
 };

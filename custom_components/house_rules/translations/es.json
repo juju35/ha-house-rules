@@ -199,6 +199,28 @@
     "export_yaml": {
       "name": "Exportar en YAML",
       "description": "Devuelve toda la configuración en YAML."
+    },
+    "clean_rooms": {
+      "name": "Limpiar habitaciones",
+      "description": "Envía un robot aspirador a limpiar habitaciones de la casa (su área de Home Assistant), salvo las de puerta cerrada o en siesta.",
+      "fields": {
+        "vacuum": {
+          "name": "Aspirador",
+          "description": "El robot aspirador."
+        },
+        "rooms": {
+          "name": "Habitaciones",
+          "description": "Nombres de las habitaciones (vacío: todas las que tienen área)."
+        },
+        "skip_closed": {
+          "name": "Saltar las cerradas",
+          "description": "Deja fuera una habitación con la puerta cerrada."
+        },
+        "skip_naps": {
+          "name": "Saltar las siestas",
+          "description": "Deja fuera una habitación en siesta."
+        }
+      }
     }
   }
 }

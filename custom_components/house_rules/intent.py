@@ -1,12 +1,14 @@
 """Assist: ask House Rules about a cycle, pause or resume a rule, ask why a rule does nothing.
 
-An intent platform of the integration (Home Assistant loads it with Assist). The intents take the rule's name in `name` (any part of it, case ignored). Home Assistant matches the sentences the
-user adds in config/custom_sentences/<language>/ (see the README); the answers are in the language of Home Assistant.
+An intent platform of the integration (Home Assistant loads it with Assist). The intents take the rule's name in
+`name` (any part of it, case ignored). Home Assistant matches the sentences of config/custom_sentences/<language>/
+(written by sentences.py on demand); the answers are in the language of Home Assistant.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+import re
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import voluptuous as vol
 from homeassistant.core import HomeAssistant
@@ -19,6 +21,9 @@ from .const import BLOCK_BACKOFF, BLOCK_MASTER, BLOCK_SNOOZED, CYCLE_DONE, DOMAI
 if TYPE_CHECKING:
     from .manager import HouseRules
     from .rules.base import Rule
+
+# "… for 30 minutes" (any language: a short word, the number, a word) at the end of a name.
+TRAILING_MINUTES = re.compile(r"\s+\S{1,8}\s+(\d{1,4})\s*\S*$")
 
 INTENT_CYCLE = "HouseRulesCycleStatus"
 INTENT_PAUSE = "HouseRulesPause"
@@ -89,13 +94,13 @@ async def _state_name(hass: HomeAssistant, state: str) -> str:
 
 
 class _Handler(intent.IntentHandler):
-    slot_schema = {vol.Optional("name"): cv.string}
+    slot_schema: ClassVar[dict[Any, Any]] = {vol.Optional("name"): cv.string}
     kind: str | None = None
 
     async def async_handle(self, intent_obj: intent.Intent) -> intent.IntentResponse:
         hass = intent_obj.hass
         slots = self.async_validate_slots(intent_obj.slots)
-        name = slots.get("name", {}).get("value")
+        name = self.clean(slots.get("name", {}).get("value"), slots)
         response = intent_obj.create_response()
         manager = _manager(hass)
         rule = find_rule(manager, name, self.kind) if manager else None
@@ -104,6 +109,10 @@ class _Handler(intent.IntentHandler):
             return response
         response.async_set_speech(await self.answer(hass, rule, slots))
         return response
+
+    def clean(self, name: str | None, slots: dict[str, Any]) -> str | None:
+        """The rule's name as said (a sentence may leave more words in it)."""
+        return name
 
     async def answer(self, hass: HomeAssistant, rule: Rule, slots: dict[str, Any]) -> str:
         raise NotImplementedError
@@ -132,7 +141,14 @@ class CycleStatus(_Handler):
 class Pause(_Handler):
     intent_type = INTENT_PAUSE
     description = "Pause a House Rules rule for some minutes (60 by default)"
-    slot_schema = {vol.Optional("name"): cv.string, vol.Optional("minutes"): vol.Coerce(int)}
+    slot_schema: ClassVar[dict[Any, Any]] = {vol.Optional("name"): cv.string, vol.Optional("minutes"): vol.Coerce(int)}
+
+    def clean(self, name: str | None, slots: dict[str, Any]) -> str | None:
+        """ "pause the doorbell for 30 minutes" may match the sentence without minutes: the number ends the name."""
+        if name and "minutes" not in slots and (m := TRAILING_MINUTES.search(name)):
+            slots["minutes"] = {"value": int(m.group(1))}
+            return name[: m.start()].strip()
+        return name
 
     async def answer(self, hass: HomeAssistant, rule: Rule, slots: dict[str, Any]) -> str:
         minutes = max(1, min(int(slots.get("minutes", {}).get("value") or 60), 7 * 24 * 60))
@@ -161,7 +177,9 @@ class Why(_Handler):
             return await _text(hass, "intent_why_snoozed", rule=rule.name, time=_hhmm(rule.snoozed_until))
         if reason == BLOCK_BACKOFF:
             entity = rule.friendly(rule.shared.get("backoff_entity"))
-            return await _text(hass, "intent_why_backoff", rule=rule.name, entity=entity, time=_hhmm(rule.backoff_until))
+            return await _text(
+                hass, "intent_why_backoff", rule=rule.name, entity=entity, time=_hhmm(rule.backoff_until)
+            )
         if reason:
             return await _text(hass, "intent_why_blocked", rule=rule.name, condition=reason)
         state = await _state_name(hass, rule.status()["state"])

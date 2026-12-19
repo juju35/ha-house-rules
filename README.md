@@ -180,13 +180,13 @@ The file is picked up within a few seconds, no restart needed. The cards are add
 
 | Tab | What you do there |
 |---|---|
-| Activity | Follow alerts (acknowledge, snooze), the appliances' cycles (estimated end, energy, cost, maintenance), running timers (restored after a restart) and lit rooms (**+15 min**, turn off), every rule's state (**Resume** a paused one) and the latest runs |
+| Activity | Follow alerts (acknowledge, snooze), tonight's presence simulation (a timeline per light), the appliances' cycles (estimated end, energy, cost, maintenance), running timers (restored after a restart) and lit rooms (**+15 min**, turn off), every rule's state (**Resume** a paused one) and the latest runs |
 | Rules | Browse rules by type, enable them, **Test** them, **Pause** them (30 min to 24 h) or **Resume** them, edit one as YAML |
 | Rooms | Describe each room (lights, openings, presence, light level, covers, naps); **Discover** fills them from your Home Assistant areas |
 | Journal | Search what the rules did, day by day — and what they did not do, and why (**Not done**, **Pauses**) |
-| Suggestions | Rules proposed from the habits of the house over the last 30 days (read again each night, or **Analyze now**): **Create the rule** opens it in the editor, **Ignore** never proposes it again |
+| Suggestions | Rules proposed from the habits of the house over the last 30 days (read again each night, or **Analyze now**) — `auto_off`, `standby_cut`, and `vacuum_follow` for a robot vacuum with a current-room sensor once rooms with lights are described: **Create the rule** opens it in the editor, **Ignore** never proposes it again |
 | YAML | Edit the whole `house_rules.yaml` (read-only copy when the configuration is stored by the integration) |
-| Settings | Configuration source, global conditions, notification target, import |
+| Settings | Configuration source, global conditions, notification target, Assist sentences, import |
 
 The **All rules** switch of the top bar pauses every rule (`switch.house_rules_all_rules`). Editing is for administrators. **+15 min** and **turn off** on a timer or a lit room are open to every user.
 
@@ -226,6 +226,7 @@ rules: !include_dir_merge_list house_rules/
 | `alarm` | none | `alarm_control_panel` used by the `alarm` condition |
 | `repairs` | `true` | Create a repair when a rule gives up |
 | `notify_actions` | `true` | Buttons on the alert notifications (Companion app), see [Notification buttons](#notification-buttons) |
+| `notify_pause_end` | `false` | A notification (with the rule's target) when a pause or a step back runs out by itself |
 | `calendar` | none | `calendar` entities read by the `calendar` condition |
 | `calendar_match` | none | Only the events whose title matches this regular expression count (case-insensitive), e.g. `holiday\|férié` |
 
@@ -242,7 +243,8 @@ Rooms are used by `presence_light`, `vacuum_follow`, `vacuum_guard`, `cover_sche
 | `illuminance` | Light level sensor (for `dark_below`) |
 | `covers` | Shutters, blinds and curtains (**Discover** adds the area's shutters, blinds, curtains, shades and windows, not its garage doors, gates or awnings) |
 | `naps` | Nap slots (`start`, `end`, optional `days`) and/or on/off entities (a nap while one is on) |
-| `area` | The Home Assistant area, used by **Discover** |
+| `area` | The Home Assistant area, used by **Discover** and by [`house_rules.clean_rooms`](#actions) |
+| `door` | The door the robot vacuum goes in by: closed (`off`), `house_rules.clean_rooms` leaves the room out |
 | `aliases` | Other names of the room, case-insensitive (YAML only) |
 
 While **any** room has its nap, rules that respect `nap` are paused. To share naps with Smart Comfort, define them once as a `schedule` helper and point both integrations at it:
@@ -276,7 +278,7 @@ rooms:
 | `message` | per type | Notification text; may be a template (`{{ rule }}`, `{{ detail }}` and the type's variables) |
 | `image` / `icon` / `url` | none / none / the panel | Notification picture (`/local/…`, sent as `image` for Android and `attachment` for iOS), icon (`mdi:…`, Android), page opened on tap |
 | `data` | none | Extra notification data, merged as is (e.g. `push: {sound: {volume: 0}}`) |
-| `manual_backoff` | none | Step back when an entity the rule drives is switched by hand: the rule does nothing for this long (state `backoff`, **Resume** ends it). For `keep_on`, `auto_off`, `standby_cut`, `presence_light` and `presence_sim` |
+| `manual_backoff` | none | Step back when an entity the rule drives is switched by hand: the rule does nothing for this long (state `backoff`, **Resume** ends it). For `keep_on`, `auto_off`, `standby_cut`, `presence_light` and `presence_sim`; the rule editor has a picker for it. A change within 15 s of House Rules' own action on the entity is never taken for one by hand (a device reporting late). With `keep_on`, a plug that cuts out by itself also looks like a change by hand: prefer `manual_from: physical` there, or no step back |
 | `manual_from` | `any` | What counts as by hand: `any` change not made by House Rules nor an automation or script (the device, the app, a dashboard), or only the device itself (`physical`) |
 
 Template variables: `sensor_flash` → `entity`, `level`; `leak_guard` → `sensors`; `vacuum_guard` → `room`, `openings`; `appliance_resume` → `entity`, `progress`, `attempt`; `cold_guard` → `reason` (`temperature` / `door`), `temperature`, `level`; `departure_check` → `left`, `fixed` (with `auto_fix`); `load_shedding` → `power`; `cycle_done` → `duration` (minutes), `energy` (kWh), `cost` at the end, `minutes` before it (`before_message`), `cycles` (`maintenance_message`).
@@ -744,7 +746,7 @@ While the vacation mode is on (or nobody is home, `when: away`), within the `win
 | `weeks` | `4` | `learned`: how many past same weekdays are read (1–8) |
 | `duration_jitter` | `25` | `learned`: each period longer or shorter by up to this % |
 
-**Test** writes today's plan to the journal; the `plan` attribute lists it per light.
+**Test** writes today's plan to the journal; the `plan` attribute lists it per light (`periods`: in seconds since midnight), and the Activity tab draws it as a timeline while the simulation runs.
 
 #### `departure_check` — leaving home
 
@@ -810,7 +812,7 @@ With no `notify` target set, notifications go to [Notify Hub](https://github.com
 
 ### Assist
 
-House Rules answers four intents. Home Assistant matches your own sentences to them: put a file in `config/custom_sentences/<language>/` (one per language you speak to Assist), then restart. The answers are in the language of Home Assistant; `name` is any part of a rule's name.
+House Rules answers four intents. Home Assistant matches sentences of `config/custom_sentences/<language>/` to them: **Settings → Assist → Add the Assist sentences** in the panel writes `house_rules.yaml` there for English and the language of Home Assistant (en, fr, de, es, it, nl) and has Assist read them again — edit them freely, the button only writes them again when pressed. For another language, write the file yourself on this model. The answers are in the language of Home Assistant; `name` is any part of a rule's name.
 
 ```yaml
 # config/custom_sentences/en/house_rules.yaml
@@ -916,10 +918,11 @@ One device per rule, plus the House Rules device:
 | `house_rules.extend_timer` | `entity_id`, `minutes` (15) | Move timer ends (negative: sooner) |
 | `house_rules.reload` | — | Reload `house_rules.yaml`; returns the reloaded rules |
 | `house_rules.export_yaml` | — | Return the configuration as YAML |
+| `house_rules.clean_rooms` | `vacuum`, `rooms` (all with an `area`), `skip_closed` (`true`), `skip_naps` (`true`) | Send the robot to clean rooms through Home Assistant's `vacuum.clean_area` (their `area`; map the vacuum's segments to areas first), leaving out a room whose `door` is closed or that has its nap — each one left out fires `house_rules_vacuum_room` (`skipped`, with its `reason`) and goes in the journal. Returns `cleaned` and `skipped` |
 
 ### Events
 
-`house_rules_vacuum_room` when the robot comes into or leaves a room ([`vacuum_follow`](#vacuum_follow--lights-follow-the-vacuum)).
+`house_rules_vacuum_room` when the robot comes into or leaves a room ([`vacuum_follow`](#vacuum_follow--lights-follow-the-vacuum)), or a room is left out of `house_rules.clean_rooms` (`skipped`, `reason`: `door closed`, `nap`, `no area`, `unknown`).
 
 `house_rules_fired` on every run, with `rule`, `type`, `name`, `action` (`turned_on`, `turned_off`, `alert`, `escalation`, `cleared`, `chime`, `resumed`, `recovered`, `done`, `light_on`, `light_off`, `returned`, `locked`, `leak`, `pressed`, `standby_off`, `shed`, `restored`, `rang`, `left_on`, `fixed`, `sim_on`, `sim_off`, `would_call`, `notify_ack`, `skipped` (the reason in `detail`), `snoozed`, `pause_end`, `backoff`, `master_off`, `master_on`, `room_entered`, `room_left`, `before_end`, `progress`, `maintenance`, `surplus_on`, `surplus_off`…), `detail` and `result` (`ok`, `skipped`, `active`, `failed`, `dry`).
 

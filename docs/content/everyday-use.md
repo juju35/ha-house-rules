@@ -18,6 +18,9 @@ subtitle: The everyday gestures — stop an alert, pause a rule, go on holiday.
 | Let me switch a light myself without the rule undoing it | `manual_backoff` on the rule: it steps back for that long; **Resume** ends it |
 | Know when the washing machine will be done | The Activity tab shows its estimated end once it has learnt three cycles; ask Assist “is the washing machine done?” |
 | Get rules made for my house | The **Suggestions** tab: **Create the rule** or **Ignore** |
+| Be told when a pause is over | Tick *Notify when a pause ends* in Settings |
+| Talk to House Rules | **Settings → Assist → Add the Assist sentences**, then ask “is the washing machine done?” |
+| Vacuum every room but the closed ones | Give the rooms their `area` and `door`, then call `house_rules.clean_rooms` with your robot: closed rooms and rooms having their nap are left out |
 | Switch a rule off | Its switch on the Rules tab, or `switch.<rule>_enabled` on a dashboard |
 | Keep a timed plug on longer | **+15 min** on the Activity tab or the timers card (open to every user) |
 | Keep the TV in standby a little longer | Its countdown is on the Activity tab and the timers card: **+15 min** |

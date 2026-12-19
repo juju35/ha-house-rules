@@ -53,7 +53,7 @@ Add `manual_backoff` to a rule: when you switch one of its devices yourself (the
 A rule that does not act writes it in the Journal, with the reason: the master switch is off, it is paused, it stepped back, a condition stopped it. The **Not done** filter shows only those.
 
 > [!EXAMPLE]
-> The kettle wasn't turned off? The Journal says *Timed plugs · Kettle · snoozed*: someone had paused the rule.
+> The kettle wasn't turned off? The Journal says *Timed plugs · Kettle · snoozed*: someone had paused the rule. Tick *Notify when a pause ends* in Settings to hear when it is back.
 
 ## Answer from the notification
 

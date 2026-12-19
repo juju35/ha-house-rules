@@ -127,6 +127,15 @@ export const HRP_CSS = `
   .pausemenu .chips { flex: 1; }
   .suggs { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; align-items: start; }
   .sugg .pill { align-self: flex-start; }
+  .sim { display: flex; flex-direction: column; gap: 8px; }
+  .simrow { display: grid; grid-template-columns: 160px 1fr; gap: 12px; align-items: center; font-size: 13px; }
+  .simname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .simtrack { position: relative; height: 22px; border-radius: 6px; background: var(--hr-tile); border: 1px solid var(--divider-color); }
+  .simbar { position: absolute; top: 4px; bottom: 4px; border-radius: 4px; background: var(--primary-color); }
+  .simnow { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--hr-red); }
+  .simticks { position: relative; height: 16px; font-size: 11px; color: var(--secondary-text-color); }
+  .simticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .narrow .simrow { grid-template-columns: 96px 1fr; }
   pre.code { margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--divider-color); background: var(--hr-tile); white-space: pre-wrap; font: 12px/18px var(--code-font-family, ui-monospace, monospace); }
   .sw input:checked + span::after { left: 19px; }
   .field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: var(--secondary-text-color); }

@@ -199,6 +199,28 @@
     "export_yaml": {
       "name": "Exportera som YAML",
       "description": "Returnerar hela konfigurationen som YAML."
+    },
+    "clean_rooms": {
+      "name": "Städa rum",
+      "description": "Skickar en robotdammsugare att städa rum i huset (deras Home Assistant-område), utom de med stängd dörr eller tupplur.",
+      "fields": {
+        "vacuum": {
+          "name": "Dammsugare",
+          "description": "Robotdammsugaren."
+        },
+        "rooms": {
+          "name": "Rum",
+          "description": "Rummens namn (tomt: alla rum med område)."
+        },
+        "skip_closed": {
+          "name": "Hoppa över stängda",
+          "description": "Utelämnar ett rum med stängd dörr."
+        },
+        "skip_naps": {
+          "name": "Hoppa över tupplurar",
+          "description": "Utelämnar ett rum med tupplur."
+        }
+      }
     }
   }
 }

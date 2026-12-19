@@ -199,6 +199,28 @@
     "export_yaml": {
       "name": "Esporta in YAML",
       "description": "Restituisce l'intera configurazione in YAML."
+    },
+    "clean_rooms": {
+      "name": "Pulisci stanze",
+      "description": "Manda un robot aspirapolvere a pulire stanze della casa (la loro area di Home Assistant), tranne quelle con la porta chiusa o in pisolino.",
+      "fields": {
+        "vacuum": {
+          "name": "Aspirapolvere",
+          "description": "Il robot aspirapolvere."
+        },
+        "rooms": {
+          "name": "Stanze",
+          "description": "Nomi delle stanze (vuoto: tutte quelle con un'area)."
+        },
+        "skip_closed": {
+          "name": "Salta le stanze chiuse",
+          "description": "Esclude una stanza con la porta chiusa."
+        },
+        "skip_naps": {
+          "name": "Salta i pisolini",
+          "description": "Esclude una stanza in pisolino."
+        }
+      }
     }
   }
 }

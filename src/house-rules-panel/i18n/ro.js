@@ -179,5 +179,21 @@ export default {
   "sg_auto_off": "Oprește {name} după {duration}",
   "sg_auto_off_why": "Oprit manual de {n} ori, la circa {minutes} min după pornire.",
   "sg_standby": "Taie modul standby al {name}",
-  "sg_standby_why": "Consumă noaptea circa {watts} W când e pornit, {n} nopți din 30 · ≈ {kwh} kWh pe an."
+  "sg_standby_why": "Consumă noaptea circa {watts} W când e pornit, {n} nopți din 30 · ≈ {kwh} kWh pe an.",
+  "notify_pause_end": "Notifică la sfârșitul unei pauze",
+  "notify_pause_end_help": "O notificare când o pauză sau o retragere se termină singură",
+  "assist_help": "Scrie frazele intențiilor House Rules în config/custom_sentences (engleză și limba Home Assistant), apoi Assist le recitește. Editează fișierele după plac.",
+  "assist_install": "Adaugă frazele Assist",
+  "assist_done": "Scris: {files}",
+  "sim_history": "reia o zi trecută",
+  "sim_habits": "obiceiuri învățate",
+  "sim_random": "la întâmplare",
+  "sg_vacuum": "Luminează camerele pe care le curăță {name}",
+  "sg_vacuum_why": "Sunt descrise {n} camere cu lumini, iar {sensor} spune în ce cameră se află.",
+  "ed_backoff": "Retrage-te după o acționare manuală",
+  "ed_backoff_none": "Niciodată",
+  "ed_restart": "Un temporizator expirat în timpul unei reporniri",
+  "ed_restart_turn_off": "Oprește imediat",
+  "ed_restart_restart": "Numără din nou de la repornire",
+  "rm_door": "Ușa prin care intră robotul"
 };

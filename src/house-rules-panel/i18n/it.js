@@ -179,5 +179,21 @@ export default {
   "sg_auto_off": "Spegni {name} dopo {duration}",
   "sg_auto_off_why": "Spento a mano {n} volte, circa {minutes} min dopo l'accensione.",
   "sg_standby": "Taglia lo standby di {name}",
-  "sg_standby_why": "Consuma circa {watts} W di notte da acceso, {n} notti su 30 · ≈ {kwh} kWh all'anno."
+  "sg_standby_why": "Consuma circa {watts} W di notte da acceso, {n} notti su 30 · ≈ {kwh} kWh all'anno.",
+  "notify_pause_end": "Notifica alla fine di una pausa",
+  "notify_pause_end_help": "Una notifica quando una pausa o una messa in disparte finisce da sola",
+  "assist_help": "Scrive le frasi degli intent di House Rules in config/custom_sentences (inglese e lingua di Home Assistant), poi Assist le rilegge. Modifica i file a piacere.",
+  "assist_install": "Aggiungi le frasi di Assist",
+  "assist_done": "Scritto: {files}",
+  "sim_history": "ripete un giorno passato",
+  "sim_habits": "abitudini apprese",
+  "sim_random": "a caso",
+  "sg_vacuum": "Illumina le stanze che {name} pulisce",
+  "sg_vacuum_why": "Sono descritte {n} stanze con luci, e {sensor} indica in quale stanza si trova.",
+  "ed_backoff": "Mettersi in disparte dopo un uso a mano",
+  "ed_backoff_none": "Mai",
+  "ed_restart": "Un timer scaduto durante un riavvio",
+  "ed_restart_turn_off": "Spegni subito",
+  "ed_restart_restart": "Ricontare dal riavvio",
+  "rm_door": "Porta da cui entra il robot"
 };

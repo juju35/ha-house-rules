@@ -199,6 +199,28 @@
     "export_yaml": {
       "name": "Exportă în YAML",
       "description": "Returnează întreaga configurație în YAML."
+    },
+    "clean_rooms": {
+      "name": "Curăță camerele",
+      "description": "Trimite un robot aspirator să curețe camere ale casei (zona lor din Home Assistant), mai puțin cele cu ușa închisă sau în somn de prânz.",
+      "fields": {
+        "vacuum": {
+          "name": "Aspirator",
+          "description": "Robotul aspirator."
+        },
+        "rooms": {
+          "name": "Camere",
+          "description": "Numele camerelor (gol: toate camerele cu zonă)."
+        },
+        "skip_closed": {
+          "name": "Sari peste cele închise",
+          "description": "Lasă deoparte o cameră cu ușa închisă."
+        },
+        "skip_naps": {
+          "name": "Sari peste somn",
+          "description": "Lasă deoparte o cameră în somn de prânz."
+        }
+      }
     }
   }
 }

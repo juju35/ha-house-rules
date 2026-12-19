@@ -11,6 +11,7 @@ export const HRP_ROOM_FILTERS = {
   opening: [{ domain: 'binary_sensor', device_class: ['door', 'window', 'opening', 'garage_door'] }],
   presence: [{ domain: 'binary_sensor', device_class: ['occupancy', 'motion', 'presence'] }],
   illuminance: [{ domain: 'sensor', device_class: ['illuminance'] }],
+  door: [{ domain: 'binary_sensor', device_class: ['door'] }],
   climate: [{ domain: 'climate' }],
   covers: [{ domain: 'cover' }],
   naps: [{ domain: 'schedule' }, { domain: 'input_boolean' }, { domain: 'binary_sensor' }, { domain: 'switch' }],
@@ -20,6 +21,7 @@ export const HRP_ROOM_LABELS = {
   opening: 'rm_opening',
   presence: 'rm_presence_sensor',
   illuminance: 'rm_illuminance',
+  door: 'rm_door',
   climate: 'rm_climate',
   covers: 'rm_cover',
   naps: 'rm_nap_schedule',
@@ -28,7 +30,14 @@ export const HRP_ROOM_LABELS = {
 export const HRP_ROOM_COVER_CLASSES = ['shutter', 'blind', 'curtain', 'shade', 'window'];
 export const HRP_ROOM_SECTIONS = [
   { key: 'lights', icon: 'mdi:lightbulb-outline', fields: [{ f: 'lights', list: true, label: 'rm_light' }] },
-  { key: 'openings', icon: 'mdi:window-closed-variant', fields: [{ f: 'opening', list: true, label: 'rm_opening' }] },
+  {
+    key: 'openings',
+    icon: 'mdi:window-closed-variant',
+    fields: [
+      { f: 'opening', list: true, label: 'rm_opening' },
+      { f: 'door', label: 'rm_door' },
+    ],
+  },
   {
     key: 'presence',
     icon: 'mdi:motion-sensor',
@@ -46,3 +55,6 @@ export const HRP_ROOM_SECTIONS = [
 export const HRP_PAUSES = [30, 60, 120, 240, 480, 1440];
 // The journal's "Pauses" filter: what pauses a rule, ends a pause, steps back, or switches every rule off / on.
 export const HRP_PAUSE_ACTIONS = ['snoozed', 'pause_end', 'backoff', 'master_off', 'master_on', 'notify_snooze'];
+// The rule editor's "step back on manual control" picker: the types it applies to, and its durations.
+export const HRP_BACKOFF_TYPES = ['keep_on', 'auto_off', 'standby_cut', 'presence_light', 'presence_sim'];
+export const HRP_BACKOFFS = ['00:15:00', '00:30:00', '01:00:00', '02:00:00'];

@@ -179,5 +179,21 @@ export default {
   "sg_auto_off": "{name} kikapcsolása {duration} után",
   "sg_auto_off_why": "{n} alkalommal kapcsolták ki kézzel, kb. {minutes} perccel a bekapcsolás után.",
   "sg_standby": "{name} készenléti fogyasztásának lekapcsolása",
-  "sg_standby_why": "Bekapcsolva éjjel kb. {watts} W-ot fogyaszt, 30-ból {n} éjjel · ≈ {kwh} kWh évente."
+  "sg_standby_why": "Bekapcsolva éjjel kb. {watts} W-ot fogyaszt, 30-ból {n} éjjel · ≈ {kwh} kWh évente.",
+  "notify_pause_end": "Értesítés a szünet végén",
+  "notify_pause_end_help": "Értesítés, ha egy szünet vagy visszahúzódás magától lejár",
+  "assist_help": "Beírja a House Rules intentjeinek mondatait a config/custom_sentences mappába (angol és a Home Assistant nyelve), majd az Assist újraolvassa őket. A fájlok szabadon szerkeszthetők.",
+  "assist_install": "Assist-mondatok hozzáadása",
+  "assist_done": "Megírva: {files}",
+  "sim_history": "egy korábbi napot játszik vissza",
+  "sim_habits": "tanult szokások",
+  "sim_random": "véletlenszerűen",
+  "sg_vacuum": "A(z) {name} által takarított szobák megvilágítása",
+  "sg_vacuum_why": "{n} lámpás szoba van leírva, és a(z) {sensor} megmondja, melyik szobában van.",
+  "ed_backoff": "Visszahúzódás kézi kezelés után",
+  "ed_backoff_none": "Soha",
+  "ed_restart": "Újraindítás alatt lejárt időzítő",
+  "ed_restart_turn_off": "Azonnali kikapcsolás",
+  "ed_restart_restart": "Újraszámolás az újraindítástól",
+  "rm_door": "Ajtó, amelyen a robot bemegy"
 };

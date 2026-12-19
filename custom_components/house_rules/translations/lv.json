@@ -199,6 +199,28 @@
     "export_yaml": {
       "name": "Eksportēt kā YAML",
       "description": "Atgriež visu konfigurāciju YAML formātā."
+    },
+    "clean_rooms": {
+      "name": "Tīrīt telpas",
+      "description": "Nosūta robotputekļsūcēju tīrīt mājas telpas (to Home Assistant zonu), izņemot tās, kurām durvis ir aizvērtas vai notiek diendusa.",
+      "fields": {
+        "vacuum": {
+          "name": "Putekļsūcējs",
+          "description": "Robotputekļsūcējs."
+        },
+        "rooms": {
+          "name": "Telpas",
+          "description": "Telpu nosaukumi (tukšs: visas telpas ar zonu)."
+        },
+        "skip_closed": {
+          "name": "Izlaist aizvērtās",
+          "description": "Izlaiž telpu ar aizvērtām durvīm."
+        },
+        "skip_naps": {
+          "name": "Izlaist diendusu",
+          "description": "Izlaiž telpu diendusas laikā."
+        }
+      }
     }
   }
 }

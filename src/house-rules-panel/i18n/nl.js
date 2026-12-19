@@ -179,5 +179,21 @@ export default {
   "sg_auto_off": "{name} uitzetten na {duration}",
   "sg_auto_off_why": "{n} keer met de hand uitgezet, ongeveer {minutes} min na het aanzetten.",
   "sg_standby": "Stand-by van {name} afsluiten",
-  "sg_standby_why": "Verbruikt 's nachts aan ongeveer {watts} W, {n} van de 30 nachten · ≈ {kwh} kWh per jaar."
+  "sg_standby_why": "Verbruikt 's nachts aan ongeveer {watts} W, {n} van de 30 nachten · ≈ {kwh} kWh per jaar.",
+  "notify_pause_end": "Melden als een pauze eindigt",
+  "notify_pause_end_help": "Een melding als een pauze of terugtrekking vanzelf afloopt",
+  "assist_help": "Schrijft de zinnen van de intents van House Rules naar config/custom_sentences (Engels en de taal van Home Assistant), waarna Assist ze opnieuw leest. Pas de bestanden gerust aan.",
+  "assist_install": "Assist-zinnen toevoegen",
+  "assist_done": "Geschreven: {files}",
+  "sim_history": "speelt een eerdere dag af",
+  "sim_habits": "geleerde gewoonten",
+  "sim_random": "willekeurig",
+  "sg_vacuum": "De kamers verlichten die {name} schoonmaakt",
+  "sg_vacuum_why": "{n} kamers met lampen zijn beschreven, en {sensor} zegt in welke kamer hij is.",
+  "ed_backoff": "Terugtrekken na bediening met de hand",
+  "ed_backoff_none": "Nooit",
+  "ed_restart": "Een timer die tijdens een herstart afliep",
+  "ed_restart_turn_off": "Meteen uitzetten",
+  "ed_restart_restart": "Opnieuw tellen vanaf de herstart",
+  "rm_door": "Deur waardoor de robot binnenkomt"
 };

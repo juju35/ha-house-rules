@@ -18,7 +18,15 @@ It has `manual_backoff`: one of its devices was switched by hand (the Journal sa
 
 ## Assist doesn't understand me
 
-House Rules gives Assist its intents, not the sentences: add your own in `config/custom_sentences/<language>/house_rules.yaml` (the README has one ready to copy), then restart Home Assistant. Say a part of the rule's name, as written in the panel.
+House Rules gives Assist its intents; the sentences live in `config/custom_sentences/<language>/house_rules.yaml`. **Settings → Assist → Add the Assist sentences** writes them for English and your language (en, fr, de, es, it, nl); for another language, write the file on the README's model. Say a part of the rule's name, as written in the panel.
+
+## clean_rooms says *door closed* for a room I want cleaned
+
+The room's `door` sensor reads closed (`off`). Open the door, or call the action with `skip_closed: false`. A room with no `area` is always left out: the robot is sent by area, once its segments are mapped to areas in Home Assistant.
+
+## *Stepped back* although nobody touched the plug
+
+A plug that cuts out on its own, or reports late long after House Rules switched it, looks like a change by hand. Set `manual_from: physical`, or remove `manual_backoff` from a `keep_on` rule.
 
 ## No estimated end for my washing machine
 

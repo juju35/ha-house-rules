@@ -179,5 +179,21 @@ export default {
   "sg_auto_off": "Sluk {name} efter {duration}",
   "sg_auto_off_why": "Slukket i hånden {n} gange, omkring {minutes} min efter den blev tændt.",
   "sg_standby": "Afbryd standby for {name}",
-  "sg_standby_why": "Bruger om natten omkring {watts} W, når den er tændt, {n} nætter ud af 30 · ≈ {kwh} kWh om året."
+  "sg_standby_why": "Bruger om natten omkring {watts} W, når den er tændt, {n} nætter ud af 30 · ≈ {kwh} kWh om året.",
+  "notify_pause_end": "Giv besked, når en pause slutter",
+  "notify_pause_end_help": "En besked, når en pause eller en tilbagetrækning udløber af sig selv",
+  "assist_help": "Skriver sætningerne til House Rules' intents i config/custom_sentences (engelsk og Home Assistants sprog), hvorefter Assist læser dem igen. Ret gerne filerne.",
+  "assist_install": "Tilføj Assist-sætningerne",
+  "assist_done": "Skrevet: {files}",
+  "sim_history": "afspiller en tidligere dag",
+  "sim_habits": "lærte vaner",
+  "sim_random": "tilfældigt",
+  "sg_vacuum": "Tænd lys i de rum, {name} gør rent i",
+  "sg_vacuum_why": "{n} rum med lys er beskrevet, og {sensor} fortæller, hvilket rum den er i.",
+  "ed_backoff": "Træk dig tilbage efter betjening i hånden",
+  "ed_backoff_none": "Aldrig",
+  "ed_restart": "En timer, der udløb under en genstart",
+  "ed_restart_turn_off": "Sluk med det samme",
+  "ed_restart_restart": "Tæl igen fra genstarten",
+  "rm_door": "Dør, robotten kører ind ad"
 };

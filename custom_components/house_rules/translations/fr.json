@@ -118,6 +118,16 @@
     "export_yaml": {
       "name": "Exporter en YAML",
       "description": "Renvoie toute la configuration en YAML."
+    },
+    "clean_rooms": {
+      "name": "Nettoyer des pièces",
+      "description": "Envoie un robot aspirateur nettoyer des pièces de la maison (leur zone Home Assistant), sauf celles dont la porte est fermée ou qui font la sieste.",
+      "fields": {
+        "vacuum": { "name": "Aspirateur", "description": "Le robot aspirateur." },
+        "rooms": { "name": "Pièces", "description": "Noms des pièces (toutes les pièces avec une zone si vide)." },
+        "skip_closed": { "name": "Sauter les pièces fermées", "description": "Laisse de côté une pièce dont la porte est fermée." },
+        "skip_naps": { "name": "Sauter les siestes", "description": "Laisse de côté une pièce qui fait la sieste." }
+      }
     }
   }
 }

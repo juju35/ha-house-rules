@@ -15,8 +15,15 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.house_rules.schema import validate_rule
 
-from .test_new_rules import calls, entities, start, tick  # noqa: F401 - fixtures
+from .test_new_rules import entities, start, tick
 from .test_rules import FROZEN
+
+
+@pytest.fixture
+def calls(hass: HomeAssistant) -> dict[str, list]:
+    """Filled by start(): the mocked services."""
+    hass.data["test_calls"] = out = {}
+    return out
 
 
 @pytest.fixture(autouse=True)
@@ -118,6 +125,7 @@ async def restart(hass: HomeAssistant, minutes: float):
     await hass.async_block_till_done()
     return entry.runtime_data
 
+
 async def test_timer_restored_after_restart(hass: HomeAssistant, calls):
     hass.states.async_set("switch.kettle", "on")
     manager = await start(hass, AUTO_OFF, calls)
@@ -213,8 +221,8 @@ async def test_cycle_progress_notification(hass: HomeAssistant, calls):
     hass.states.async_set("sensor.washer_power", "0")
     manager = await start(
         hass,
-        "settings: {notify: notify.phone}\nrules:\n  - {id: washer, type: cycle_done, power_entity: sensor.washer_power,"
-        " progress_notify: true, progress_every: 600}\n",
+        "settings: {notify: notify.phone}\nrules:\n  - {id: washer, type: cycle_done,"
+        " power_entity: sensor.washer_power, progress_notify: true, progress_every: 600}\n",
         calls,
     )
     calls["notify.phone"].clear()
@@ -348,7 +356,12 @@ def test_load_shedding_needs_one_mode():
     with pytest.raises(vol.Invalid):
         validate_rule({"id": "a", "type": "load_shedding", "power_entity": "sensor.p", "loads": ["switch.a"]})
     validate_rule(
-        {"id": "a", "type": "load_shedding", "surplus_entity": "sensor.p", "surplus_loads": [{"entity_id": "switch.a", "power": 500}]}
+        {
+            "id": "a",
+            "type": "load_shedding",
+            "surplus_entity": "sensor.p",
+            "surplus_loads": [{"entity_id": "switch.a", "power": 500}],
+        }
     )
 
 
@@ -361,9 +374,7 @@ def test_auto_off_suggestion_from_regular_periods():
     assert auto_off_duration([3600] * 5) is None
     base = dt_util.as_utc(dt_util.start_of_local_day(dt_util.now()))
     rows = [
-        {"start": (base + timedelta(days=d, hours=h)).timestamp(), "mean": 6.0}
-        for d in range(12)
-        for h in range(1, 5)
+        {"start": (base + timedelta(days=d, hours=h)).timestamp(), "mean": 6.0} for d in range(12) for h in range(1, 5)
     ]
     assert standby_nights(rows) == (12, 6.0)
 
@@ -404,7 +415,9 @@ async def test_assist_intents(hass: HomeAssistant, calls):
 
     hass.states.async_set("sensor.washer_power", "0")
     hass.states.async_set("binary_sensor.washer_door", "off")
-    manager = await start(hass, WASHER.replace("    type: cycle_done", "    name: Washing machine\n    type: cycle_done"), calls)
+    manager = await start(
+        hass, WASHER.replace("    type: cycle_done", "    name: Washing machine\n    type: cycle_done"), calls
+    )
     assert await async_setup_component(hass, "intent", {})
     await hass.async_block_till_done()
 
@@ -423,3 +436,120 @@ async def test_assist_intents(hass: HomeAssistant, calls):
     assert "paused until" in await ask("HouseRulesWhy", name="washing")
     assert "back on" in await ask("HouseRulesResume", name="washing")
     assert "don't know" in await ask("HouseRulesWhy", name="toaster")
+
+
+# ---------- review fixes and the gaps closed ----------
+async def test_late_report_of_our_own_action_is_not_by_hand(hass: HomeAssistant, calls):
+    hass.states.async_set("switch.kettle", "on")
+    manager = await start(hass, AUTO_OFF.replace("duration: 600", "duration: 60"), calls)
+    await tick(hass, 80, 15)
+    assert "switch.kettle" in entities(calls["switch.turn_off"])
+    # The plug reports its new state a few seconds later, without our context.
+    hass.states.async_set("switch.kettle", "off")
+    await hass.async_block_till_done()
+    assert manager.rules["kettle"].backoff_until is None
+
+
+async def test_clean_rooms_leaves_out_closed_rooms_and_naps(hass: HomeAssistant, calls):
+    from pytest_homeassistant_custom_component.common import async_mock_service
+
+    clean = async_mock_service(hass, "vacuum", "clean_area")
+    hass.states.async_set("binary_sensor.office_door", "off")
+    hass.states.async_set("input_boolean.nap", "on")
+    manager = await start(
+        hass,
+        """
+rooms:
+  Kitchen: {area: kitchen}
+  Office: {area: office, door: binary_sensor.office_door}
+  Bedroom: {area: bedroom, naps: [input_boolean.nap]}
+  Hall: {}
+""",
+        calls,
+    )
+    events = []
+    hass.bus.async_listen("house_rules_vacuum_room", lambda e: events.append(e.data))
+    result = await hass.services.async_call(
+        "house_rules", "clean_rooms", {"vacuum": "vacuum.robot"}, blocking=True, return_response=True
+    )
+    assert result == {"cleaned": ["Kitchen"], "skipped": {"Office": "door closed", "Bedroom": "nap"}}
+    assert clean[0].data["cleaning_area_id"] == ["kitchen"]
+    await hass.async_block_till_done()
+    assert {e["room"] for e in events if e["event"] == "skipped"} == {"Office", "Bedroom"}
+    assert any(e["action"] == "room_skipped" for e in manager.journal)
+
+
+async def test_vacuum_follow_suggested(hass: HomeAssistant, calls):
+    hass.states.async_set("vacuum.robot", "docked")
+    hass.states.async_set("sensor.robot_current_room", "Kitchen")
+    manager = await start(hass, "rooms:\n  Kitchen: {light: light.kitchen}\n", calls)
+    found = await manager.async_suggest()
+    assert [s["id"] for s in found] == ["vacuum_follow_robot"]
+    validate_rule(found[0]["rule"])
+    assert found[0]["rule"]["room_sensor"] == "sensor.robot_current_room"
+
+
+async def test_dismiss_over_websocket(hass: HomeAssistant, hass_ws_client, calls):
+    manager = await start(hass, AUTO_OFF, calls)
+    manager.suggestions = [{"id": "auto_off_iron", "type": "auto_off"}]
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 7, "type": "house_rules/suggestions/dismiss", "suggestion": "auto_off_iron"})
+    msg = await client.receive_json()
+    assert msg["id"] == 7 and msg["success"]
+    assert manager.dismissed == ["auto_off_iron"]
+
+
+async def test_pause_end_notified_when_asked(hass: HomeAssistant, calls):
+    manager = await start(
+        hass,
+        "settings: {notify: notify.phone, notify_pause_end: true}\n" + AUTO_OFF.split("\n", 1)[1],
+        calls,
+    )
+    manager.rules["kettle"].snooze(60)
+    await tick(hass, 70)
+    assert calls["notify.phone"][-1].data["message"] == "Kettle is back on."
+
+
+async def test_presence_plan_ready_before_it_runs(hass: HomeAssistant, calls):
+    manager = await start(hass, "rules:\n  - {id: sim, type: presence_sim, lights: [light.living]}\n", calls)
+    await tick(hass, 65, 65)
+    rule = manager.rules["sim"]
+    assert not rule.running()
+    assert rule.attributes()["periods"]["light.living"]  # random evening, shown on the Activity tab once it runs
+
+
+async def test_assist_sentences_written(hass: HomeAssistant, calls, tmp_path):
+    import yaml
+
+    from custom_components.house_rules import sentences
+
+    hass.config.language = "fr"
+    with patch.object(hass.config, "config_dir", str(tmp_path)):
+        files = await sentences.async_install(hass)
+    assert [f.split("custom_sentences/")[1] for f in files] == ["en/house_rules.yaml", "fr/house_rules.yaml"]
+    data = yaml.safe_load((tmp_path / "custom_sentences" / "fr" / "house_rules.yaml").read_text())
+    assert data["language"] == "fr"
+    assert set(data["intents"]) == {"HouseRulesCycleStatus", "HouseRulesPause", "HouseRulesResume", "HouseRulesWhy"}
+    assert data["lists"]["name"] == {"wildcard": True}
+
+
+def test_pause_minutes_left_in_the_name():
+    from custom_components.house_rules.intent import Pause
+
+    slots: dict = {}
+    assert Pause().clean("doorbell for 30 minutes", slots) == "doorbell"
+    assert slots["minutes"]["value"] == 30
+    assert Pause().clean("doorbell", {}) == "doorbell"
+
+
+async def test_removed_surplus_rule_turns_its_loads_off(hass: HomeAssistant, calls):
+    hass.states.async_set("sensor.grid_export", "1500", {"unit_of_measurement": "W"})
+    hass.states.async_set("switch.water_heater", "off")
+    hass.states.async_set("switch.pool_pump", "off")
+    manager = await start(hass, SURPLUS, calls)
+    await tick(hass, 130)
+    assert entities(calls["switch.turn_on"]) == ["switch.water_heater"]
+    hass.states.async_set("switch.water_heater", "on")
+    await manager.async_delete_rule("sun")
+    await hass.async_block_till_done()
+    assert entities(calls["switch.turn_off"]) == ["switch.water_heater"]

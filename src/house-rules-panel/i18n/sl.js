@@ -179,5 +179,21 @@ export default {
   "sg_auto_off": "Izklopi {name} po {duration}",
   "sg_auto_off_why": "Ročno izklopljeno {n}-krat, približno {minutes} min po vklopu.",
   "sg_standby": "Izklapljaj stanje pripravljenosti za {name}",
-  "sg_standby_why": "Ponoči vklopljeno porabi približno {watts} W, {n} noči od 30 · ≈ {kwh} kWh na leto."
+  "sg_standby_why": "Ponoči vklopljeno porabi približno {watts} W, {n} noči od 30 · ≈ {kwh} kWh na leto.",
+  "notify_pause_end": "Obvesti ob koncu premora",
+  "notify_pause_end_help": "Obvestilo, ko se premor ali umik sam izteče",
+  "assist_help": "Zapiše stavke namer House Rules v config/custom_sentences (angleščina in jezik Home Assistanta), nato jih Assist znova prebere. Datoteke lahko poljubno urejaš.",
+  "assist_install": "Dodaj stavke za Assist",
+  "assist_done": "Zapisano: {files}",
+  "sim_history": "ponovi pretekli dan",
+  "sim_habits": "naučene navade",
+  "sim_random": "naključno",
+  "sg_vacuum": "Osvetljuj prostore, ki jih čisti {name}",
+  "sg_vacuum_why": "Opisanih je {n} prostorov z lučmi, {sensor} pa pove, v katerem prostoru je.",
+  "ed_backoff": "Umakni se po ročnem upravljanju",
+  "ed_backoff_none": "Nikoli",
+  "ed_restart": "Časovnik, ki se je iztekel med ponovnim zagonom",
+  "ed_restart_turn_off": "Takoj izklopi",
+  "ed_restart_restart": "Štej znova od ponovnega zagona",
+  "rm_door": "Vrata, skozi katera pride robot"
 };

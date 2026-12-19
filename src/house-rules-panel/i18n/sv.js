@@ -179,5 +179,21 @@ export default {
   "sg_auto_off": "Stäng av {name} efter {duration}",
   "sg_auto_off_why": "Avstängd för hand {n} gånger, cirka {minutes} min efter att den slogs på.",
   "sg_standby": "Bryt standby för {name}",
-  "sg_standby_why": "Drar nattetid cirka {watts} W när den är på, {n} nätter av 30 · ≈ {kwh} kWh per år."
+  "sg_standby_why": "Drar nattetid cirka {watts} W när den är på, {n} nätter av 30 · ≈ {kwh} kWh per år.",
+  "notify_pause_end": "Meddela när en paus tar slut",
+  "notify_pause_end_help": "Ett meddelande när en paus eller ett tillbakadragande löper ut av sig själv",
+  "assist_help": "Skriver meningarna för House Rules intents till config/custom_sentences (engelska och Home Assistants språk), sedan läser Assist dem igen. Ändra filerna fritt.",
+  "assist_install": "Lägg till Assist-meningarna",
+  "assist_done": "Skrivet: {files}",
+  "sim_history": "spelar upp en tidigare dag",
+  "sim_habits": "inlärda vanor",
+  "sim_random": "slumpmässigt",
+  "sg_vacuum": "Tänd i rummen som {name} städar",
+  "sg_vacuum_why": "{n} rum med lampor är beskrivna, och {sensor} säger vilket rum den är i.",
+  "ed_backoff": "Dra dig tillbaka efter handpåläggning",
+  "ed_backoff_none": "Aldrig",
+  "ed_restart": "En timer som löpte ut under en omstart",
+  "ed_restart_turn_off": "Stäng av direkt",
+  "ed_restart_restart": "Räkna om från omstarten",
+  "rm_door": "Dörr som roboten kör in genom"
 };

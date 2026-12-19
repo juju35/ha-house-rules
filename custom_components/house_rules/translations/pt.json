@@ -199,6 +199,28 @@
     "export_yaml": {
       "name": "Exportar em YAML",
       "description": "Devolve toda a configuração em YAML."
+    },
+    "clean_rooms": {
+      "name": "Limpar divisões",
+      "description": "Envia um robô aspirador a limpar divisões da casa (a sua área do Home Assistant), exceto as de porta fechada ou em sesta.",
+      "fields": {
+        "vacuum": {
+          "name": "Aspirador",
+          "description": "O robô aspirador."
+        },
+        "rooms": {
+          "name": "Divisões",
+          "description": "Nomes das divisões (vazio: todas as que têm área)."
+        },
+        "skip_closed": {
+          "name": "Saltar as fechadas",
+          "description": "Deixa de fora uma divisão com a porta fechada."
+        },
+        "skip_naps": {
+          "name": "Saltar as sestas",
+          "description": "Deixa de fora uma divisão em sesta."
+        }
+      }
     }
   }
 }

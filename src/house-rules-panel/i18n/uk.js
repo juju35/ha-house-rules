@@ -179,5 +179,21 @@ export default {
   "sg_auto_off": "Вимикати {name} через {duration}",
   "sg_auto_off_why": "Вимкнено вручну {n} разів, приблизно через {minutes} хв після ввімкнення.",
   "sg_standby": "Вимикати режим очікування {name}",
-  "sg_standby_why": "Споживає вночі близько {watts} W увімкненим, {n} ночей із 30 · ≈ {kwh} kWh на рік."
+  "sg_standby_why": "Споживає вночі близько {watts} W увімкненим, {n} ночей із 30 · ≈ {kwh} kWh на рік.",
+  "notify_pause_end": "Сповіщати про кінець паузи",
+  "notify_pause_end_help": "Сповіщення, коли пауза або відступ завершується сам",
+  "assist_help": "Записує фрази інтентів House Rules у config/custom_sentences (англійська та мова Home Assistant), після чого Assist перечитує їх. Файли можна вільно редагувати.",
+  "assist_install": "Додати фрази Assist",
+  "assist_done": "Записано: {files}",
+  "sim_history": "повторює минулий день",
+  "sim_habits": "вивчені звички",
+  "sim_random": "випадково",
+  "sg_vacuum": "Освітлювати кімнати, які прибирає {name}",
+  "sg_vacuum_why": "Описано кімнат зі світлом: {n}, а {sensor} повідомляє, у якій він кімнаті.",
+  "ed_backoff": "Відступати після ручного керування",
+  "ed_backoff_none": "Ніколи",
+  "ed_restart": "Таймер, що сплив під час перезапуску",
+  "ed_restart_turn_off": "Одразу вимкнути",
+  "ed_restart_restart": "Рахувати знову від перезапуску",
+  "rm_door": "Двері, крізь які заїжджає робот"
 };

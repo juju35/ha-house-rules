@@ -179,5 +179,21 @@ export default {
   "sg_auto_off": "Vypnúť {name} po {duration}",
   "sg_auto_off_why": "Vypnuté ručne {n}-krát, asi {minutes} min po zapnutí.",
   "sg_standby": "Odpájať pohotovostný režim {name}",
-  "sg_standby_why": "V noci zapnuté odoberá asi {watts} W, {n} nocí z 30 · ≈ {kwh} kWh ročne."
+  "sg_standby_why": "V noci zapnuté odoberá asi {watts} W, {n} nocí z 30 · ≈ {kwh} kWh ročne.",
+  "notify_pause_end": "Upozorniť na koniec pauzy",
+  "notify_pause_end_help": "Upozornenie, keď pauza alebo stiahnutie skončí samo",
+  "assist_help": "Zapíše vety intentov House Rules do config/custom_sentences (angličtina a jazyk Home Assistant), potom ich Assist znova načíta. Súbory môžeš ľubovoľne upravovať.",
+  "assist_install": "Pridať vety pre Assist",
+  "assist_done": "Zapísané: {files}",
+  "sim_history": "prehráva minulý deň",
+  "sim_habits": "naučené zvyky",
+  "sim_random": "náhodne",
+  "sg_vacuum": "Svietiť v miestnostiach, ktoré {name} upratuje",
+  "sg_vacuum_why": "Je opísaných {n} miestností so svetlami a {sensor} hovorí, v ktorej miestnosti je.",
+  "ed_backoff": "Stiahnuť sa po ručnom ovládaní",
+  "ed_backoff_none": "Nikdy",
+  "ed_restart": "Časovač, ktorý vypršal počas reštartu",
+  "ed_restart_turn_off": "Hneď vypnúť",
+  "ed_restart_restart": "Počítať znova od reštartu",
+  "rm_door": "Dvere, ktorými robot vchádza"
 };

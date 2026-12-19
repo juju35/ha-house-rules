@@ -199,6 +199,28 @@
     "export_yaml": {
       "name": "Als YAML exportieren",
       "description": "Gibt die gesamte Konfiguration als YAML zurück."
+    },
+    "clean_rooms": {
+      "name": "Räume reinigen",
+      "description": "Schickt einen Saugroboter in Räume des Hauses (ihren Home-Assistant-Bereich), außer denen mit geschlossener Tür oder Mittagsschlaf.",
+      "fields": {
+        "vacuum": {
+          "name": "Saugroboter",
+          "description": "Der Saugroboter."
+        },
+        "rooms": {
+          "name": "Räume",
+          "description": "Raumnamen (leer: jeder Raum mit Bereich)."
+        },
+        "skip_closed": {
+          "name": "Geschlossene Räume auslassen",
+          "description": "Lässt einen Raum mit geschlossener Tür aus."
+        },
+        "skip_naps": {
+          "name": "Mittagsschlaf auslassen",
+          "description": "Lässt einen Raum im Mittagsschlaf aus."
+        }
+      }
     }
   }
 }

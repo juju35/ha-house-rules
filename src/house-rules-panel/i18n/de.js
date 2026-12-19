@@ -179,5 +179,21 @@ export default {
   "sg_auto_off": "{name} nach {duration} ausschalten",
   "sg_auto_off_why": "{n}-mal von Hand ausgeschaltet, etwa {minutes} Min. nach dem Einschalten.",
   "sg_standby": "Standby von {name} trennen",
-  "sg_standby_why": "Zieht nachts eingeschaltet etwa {watts} W, {n} von 30 Nächten · ≈ {kwh} kWh pro Jahr."
+  "sg_standby_why": "Zieht nachts eingeschaltet etwa {watts} W, {n} von 30 Nächten · ≈ {kwh} kWh pro Jahr.",
+  "notify_pause_end": "Benachrichtigen, wenn eine Pause endet",
+  "notify_pause_end_help": "Eine Benachrichtigung, wenn eine Pause oder ein Rückzug von selbst endet",
+  "assist_help": "Schreibt die Sätze der Intents von House Rules nach config/custom_sentences (Englisch und die Sprache von Home Assistant), dann liest Assist sie neu. Die Dateien sind frei bearbeitbar.",
+  "assist_install": "Assist-Sätze hinzufügen",
+  "assist_done": "Geschrieben: {files}",
+  "sim_history": "spielt einen vergangenen Tag ab",
+  "sim_habits": "gelernte Gewohnheiten",
+  "sim_random": "zufällig",
+  "sg_vacuum": "Die Räume beleuchten, die {name} reinigt",
+  "sg_vacuum_why": "{n} Räume mit Licht sind beschrieben, und {sensor} sagt, in welchem Raum er ist.",
+  "ed_backoff": "Zurückziehen nach Bedienung von Hand",
+  "ed_backoff_none": "Nie",
+  "ed_restart": "Ein Timer, der während eines Neustarts ablief",
+  "ed_restart_turn_off": "Sofort ausschalten",
+  "ed_restart_restart": "Ab dem Neustart neu zählen",
+  "rm_door": "Tür, durch die der Roboter fährt"
 };

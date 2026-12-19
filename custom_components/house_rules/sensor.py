@@ -46,6 +46,8 @@ class RuleSensor(HouseRulesEntity, SensorEntity):
             "detail": status["detail"],
             "blocked_by": status["blocked"],
             "snoozed_until": status["snoozed_until"],
+            "backoff_until": status["backoff_until"],
+            "backoff_entity": status["backoff_entity"],
             "last_run": status["last_run"],
             "dry_run": status["dry_run"],
             "actions": status["stats"]["count"],

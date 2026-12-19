@@ -194,8 +194,8 @@ class Rule:
         if new.state in UNAVAILABLE or old.state in UNAVAILABLE:
             return
         ctx = new.context
-        # Ours, or an automation / script (it has a parent context): not by hand.
-        if self.manager.ours(ctx) or ctx.parent_id is not None:
+        # Ours (also a late report of our own action), or an automation / script (a parent context): not by hand.
+        if self.manager.ours(ctx) or ctx.parent_id is not None or self.manager.acted_recently(new.entity_id):
             return
         # `physical`: only the device itself (no user behind the change: not the app, not the dashboard).
         if self.cfg.get("manual_from") == "physical" and ctx.user_id is not None:

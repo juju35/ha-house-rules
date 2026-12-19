@@ -179,5 +179,21 @@ export default {
   "sg_auto_off": "Izslēgt {name} pēc {duration}",
   "sg_auto_off_why": "Izslēgts ar roku {n} reizes, ap {minutes} min pēc ieslēgšanas.",
   "sg_standby": "Atslēgt {name} gaidstāvi",
-  "sg_standby_why": "Naktī ieslēgts patērē ap {watts} W, {n} naktis no 30 · ≈ {kwh} kWh gadā."
+  "sg_standby_why": "Naktī ieslēgts patērē ap {watts} W, {n} naktis no 30 · ≈ {kwh} kWh gadā.",
+  "notify_pause_end": "Paziņot, kad pauze beidzas",
+  "notify_pause_end_help": "Paziņojums, kad pauze vai atkāpšanās beidzas pati",
+  "assist_help": "Ieraksta House Rules nolūku teikumus config/custom_sentences (angļu valoda un Home Assistant valoda), pēc tam Assist tos nolasa no jauna. Failus vari brīvi labot.",
+  "assist_install": "Pievienot Assist teikumus",
+  "assist_done": "Ierakstīts: {files}",
+  "sim_history": "atkārto pagājušu dienu",
+  "sim_habits": "iemācīti paradumi",
+  "sim_random": "nejauši",
+  "sg_vacuum": "Apgaismot telpas, ko tīra {name}",
+  "sg_vacuum_why": "Aprakstītas {n} telpas ar gaismām, un {sensor} norāda, kurā telpā tas ir.",
+  "ed_backoff": "Atkāpties pēc rokas vadības",
+  "ed_backoff_none": "Nekad",
+  "ed_restart": "Taimeris, kas beidzās restartēšanas laikā",
+  "ed_restart_turn_off": "Izslēgt uzreiz",
+  "ed_restart_restart": "Skaitīt no jauna no restartēšanas",
+  "rm_door": "Durvis, pa kurām iebrauc robots"
 };

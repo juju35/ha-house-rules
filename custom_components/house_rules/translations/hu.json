@@ -199,6 +199,28 @@
     "export_yaml": {
       "name": "Exportálás YAML-ként",
       "description": "A teljes konfigurációt YAML-ként adja vissza."
+    },
+    "clean_rooms": {
+      "name": "Szobák takarítása",
+      "description": "Elküldi a robotporszívót a ház szobáinak takarítására (Home Assistant-területük alapján), kivéve a csukott ajtójúakat és a szunyókálókat.",
+      "fields": {
+        "vacuum": {
+          "name": "Porszívó",
+          "description": "A robotporszívó."
+        },
+        "rooms": {
+          "name": "Szobák",
+          "description": "Szobanevek (üresen: minden területtel rendelkező szoba)."
+        },
+        "skip_closed": {
+          "name": "Csukott szobák kihagyása",
+          "description": "Kihagyja a csukott ajtajú szobát."
+        },
+        "skip_naps": {
+          "name": "Szunyókálás kihagyása",
+          "description": "Kihagyja a szunyókáló szobát."
+        }
+      }
     }
   }
 }

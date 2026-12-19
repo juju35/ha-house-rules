@@ -199,6 +199,28 @@
     "export_yaml": {
       "name": "Exportovať ako YAML",
       "description": "Vráti celú konfiguráciu ako YAML."
+    },
+    "clean_rooms": {
+      "name": "Upratať miestnosti",
+      "description": "Pošle robotický vysávač upratať miestnosti domu (ich oblasť v Home Assistant), okrem tých so zatvorenými dverami alebo počas spánku.",
+      "fields": {
+        "vacuum": {
+          "name": "Vysávač",
+          "description": "Robotický vysávač."
+        },
+        "rooms": {
+          "name": "Miestnosti",
+          "description": "Názvy miestností (prázdne: každá miestnosť s oblasťou)."
+        },
+        "skip_closed": {
+          "name": "Preskočiť zatvorené",
+          "description": "Vynechá miestnosť so zatvorenými dverami."
+        },
+        "skip_naps": {
+          "name": "Preskočiť spánok",
+          "description": "Vynechá miestnosť počas spánku."
+        }
+      }
     }
   }
 }

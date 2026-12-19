@@ -52,6 +52,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_master,
         ws_suggestions,
         ws_suggestion_dismiss,
+        ws_assist_install,
         ws_yaml_get,
         ws_yaml_save,
     ):
@@ -329,6 +330,18 @@ async def ws_master(hass: HomeAssistant, connection: websocket_api.ActiveConnect
 
 
 @websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/assist/install"})
+@websocket_api.async_response
+async def ws_assist_install(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Write the Assist sentences of House Rules' intents to config/custom_sentences."""
+    from .sentences import async_install
+
+    connection.send_result(msg["id"], {"files": await async_install(hass)})
+
+
+@websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/suggestions"})
 @websocket_api.async_response
 async def ws_suggestions(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
@@ -339,14 +352,16 @@ async def ws_suggestions(hass: HomeAssistant, connection: websocket_api.ActiveCo
 
 
 @websocket_api.require_admin
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/suggestions/dismiss", vol.Required("id"): str})
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/suggestions/dismiss", vol.Required("suggestion"): str}
+)
 @websocket_api.async_response
 async def ws_suggestion_dismiss(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     if (manager := _manager(hass)) is None:
         return _not_loaded(connection, msg)
-    manager.dismiss_suggestion(msg["id"])
+    manager.dismiss_suggestion(msg["suggestion"])
     connection.send_result(msg["id"])
 
 

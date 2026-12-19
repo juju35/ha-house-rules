@@ -179,5 +179,21 @@ export default {
   "sg_auto_off": "Wyłącz {name} po {duration}",
   "sg_auto_off_why": "Wyłączone ręcznie {n} razy, około {minutes} min po włączeniu.",
   "sg_standby": "Odcinaj czuwanie {name}",
-  "sg_standby_why": "Pobiera w nocy około {watts} W, gdy jest włączone, {n} nocy na 30 · ≈ {kwh} kWh rocznie."
+  "sg_standby_why": "Pobiera w nocy około {watts} W, gdy jest włączone, {n} nocy na 30 · ≈ {kwh} kWh rocznie.",
+  "notify_pause_end": "Powiadom o końcu pauzy",
+  "notify_pause_end_help": "Powiadomienie, gdy pauza lub wycofanie kończy się samo",
+  "assist_help": "Zapisuje zdania intencji House Rules w config/custom_sentences (angielski i język Home Assistant), po czym Assist odczytuje je ponownie. Pliki można dowolnie edytować.",
+  "assist_install": "Dodaj zdania Assist",
+  "assist_done": "Zapisano: {files}",
+  "sim_history": "odtwarza miniony dzień",
+  "sim_habits": "wyuczone zwyczaje",
+  "sim_random": "losowo",
+  "sg_vacuum": "Oświetlaj pokoje, które sprząta {name}",
+  "sg_vacuum_why": "Opisano pokoje ze światłami: {n}, a {sensor} mówi, w którym pokoju jest.",
+  "ed_backoff": "Wycofaj się po ręcznym użyciu",
+  "ed_backoff_none": "Nigdy",
+  "ed_restart": "Minutnik, który upłynął podczas restartu",
+  "ed_restart_turn_off": "Wyłącz od razu",
+  "ed_restart_restart": "Licz od nowa od restartu",
+  "rm_door": "Drzwi, którymi wjeżdża robot"
 };

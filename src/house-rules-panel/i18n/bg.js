@@ -179,5 +179,21 @@ export default {
   "sg_auto_off": "Изключвай {name} след {duration}",
   "sg_auto_off_why": "Изключено на ръка {n} пъти, около {minutes} мин след включване.",
   "sg_standby": "Прекъсвай режима на готовност на {name}",
-  "sg_standby_why": "Консумира нощем около {watts} W, когато е включено, {n} нощи от 30 · ≈ {kwh} kWh годишно."
+  "sg_standby_why": "Консумира нощем около {watts} W, когато е включено, {n} нощи от 30 · ≈ {kwh} kWh годишно.",
+  "notify_pause_end": "Известие при край на пауза",
+  "notify_pause_end_help": "Известие, когато пауза или отдръпване изтече от само себе си",
+  "assist_help": "Записва изреченията на намеренията на House Rules в config/custom_sentences (английски и езика на Home Assistant), след което Assist ги прочита отново. Редактирай файловете свободно.",
+  "assist_install": "Добави изреченията за Assist",
+  "assist_done": "Записано: {files}",
+  "sim_history": "повтаря минал ден",
+  "sim_habits": "научени навици",
+  "sim_random": "на случаен принцип",
+  "sg_vacuum": "Осветявай стаите, които {name} чисти",
+  "sg_vacuum_why": "Описани са {n} стаи с осветление, а {sensor} казва в коя стая е.",
+  "ed_backoff": "Отдръпни се след ръчна намеса",
+  "ed_backoff_none": "Никога",
+  "ed_restart": "Таймер, изтекъл по време на рестарт",
+  "ed_restart_turn_off": "Изключи веднага",
+  "ed_restart_restart": "Брой отново от рестарта",
+  "rm_door": "Врата, през която влиза роботът"
 };
