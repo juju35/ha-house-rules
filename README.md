@@ -66,7 +66,8 @@ And around the rules:
 - **Lights shared fairly**: a light goes off only when no rule needs it any more, and never if it was already on before
 - **Repairs** when a rule gives up or the YAML is invalid (the last valid configuration keeps running)
 - **Import** of your existing automations and of Smart Comfort's presence lights
-- **Sidebar panel** with a count badge, and 4 cards: overview, mini, timers, activity
+- **Power margin**: what is left before the subscribed power, the biggest consumers, the loads shed and today's curve, journal and peak (`load_shedding`)
+- **Sidebar panel** with a count badge, and 5 cards: overview, mini, timers, activity, power margin
 
 ## Screenshots
 
@@ -87,6 +88,10 @@ And around the rules:
 | Rooms tab: a folding card per room, its sections and the rules that use it | Dark mode |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-rooms.png" alt="Rooms tab: a folding card per room, its sections and the rules that use it" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-rooms-dark.png" alt="Rooms tab: a folding card per room, its sections and the rules that use it, dark mode" width="700"> |
+
+| Load shedding tab: today's power against the limit, what was shed and given back, the day's figures | Dark mode |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-power.png" alt="Load shedding tab: today's power against the limit, what was shed and given back" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-power-dark.png" alt="Load shedding tab: today's power against the limit, what was shed and given back, dark mode" width="700"> |
 
 | Journal tab: what the rules did, by day | Dark mode |
 |---|---|
@@ -113,6 +118,7 @@ And around the rules:
 | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/card-mini-full.png" alt="house-rules-mini-card, expanded" width="368"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/card-mini-full-dark.png" alt="house-rules-mini-card, expanded, dark mode" width="368"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/card-timers.png" alt="house-rules-timers-card" width="368"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/card-timers-dark.png" alt="house-rules-timers-card, dark mode" width="368"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/card-activity.png" alt="house-rules-activity-card" width="368"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/card-activity-dark.png" alt="house-rules-activity-card, dark mode" width="368"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/card-power.png" alt="house-rules-power-card" width="368"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/card-power-dark.png" alt="house-rules-power-card, dark mode" width="368"> |
 
 ### Illustrated header
 
@@ -181,6 +187,7 @@ The file is picked up within a few seconds, no restart needed. The cards are add
 | Tab | What you do there |
 |---|---|
 | Activity | Follow alerts (acknowledge, snooze), tonight's presence simulation (a timeline per light), the appliances' cycles (estimated end, energy, cost, maintenance), running timers (restored after a restart) and lit rooms (**+15 min**, turn off), every rule's state (**Resume** a paused one) and the latest runs |
+| Load shedding | Shown once a `load_shedding` rule has a `max_power`: today's power against the limit (and the margin now), the journal of the loads shed and given back (still off, or back after how long), the loads shed today, the trips avoided (a shedding that brought the house back under the limit) and the peak |
 | Rules | Browse rules by type, enable them, **Test** them, **Pause** them (30 min to 24 h) or **Resume** them, edit one as YAML |
 | Rooms | Describe each room (lights, openings, presence, light level, covers, naps); **Discover** fills them from your Home Assistant areas |
 | Journal | Search what the rules did, day by day — and what they did not do, and why (**Not done**, **Pauses**) |
@@ -637,12 +644,17 @@ Above `max_power` for `shed_after`, the next load of the list is turned off (and
 | `max_power` | required | Above this, loads are cut |
 | `restore_below` | 80 % of `max_power` | Under this, loads come back |
 | `loads` | required | Entities to turn off, in order (anything `homeassistant.turn_off` handles: switches, climates, water heaters…) |
+| `consumers` | the loads' power sensors | Power sensors of the biggest consumers, for the margin's breakdown (the power card's stacked bar); by default the power sensor of each load's device |
 | `shed_after` | `00:00:10` | How long above `max_power` before each cut |
 | `restore_after` | `00:05:00` | How long under `restore_below` before each restore |
 | `during` | none | `entity_id` and `states`: every load is shed while the entity is in one of them |
 | `message` | the loads cut | Notification text |
 
 **Cancel** (or the notification's button) restores every load now. Switched off, deleted or renamed, the rule gives back the loads it cut.
+
+**The margin.** With `max_power`, the rule shows what is left before the limit (`margin`, in the power sensor's unit: VA for an apparent power, else W) as its own sensor, `sensor.<rule>_power_margin`, and counts the loads shed now in `sensor.<rule>_loads_shed`. It keeps today's figures (reset at local midnight, kept over a restart): the loads shed, the **trips avoided** (a shedding that brought the house back under `max_power`), the peak, the power every 5 minutes and the journal of what was shed and given back. The [power card](#cards) and the panel's **Load shedding** tab show them.
+
+Attributes: `power`, `max_power`, `restore_below`, `unit`, `margin`, `consumers` (`entity_id`, `name`, `power`, biggest first), `shed`, `shed_info` (per load shed: `at`, `power` it drew), `today` (`shed`, `avoided`, `peak`, `peak_at`, `points`, `events`).
 
 **Solar surplus.** With `surplus_entity` and `surplus_loads`, the rule also does the opposite: once the house sends enough to the grid to cover the next load's `power` (plus `surplus_margin`) for its `for`, that load is turned on; while the house draws from the grid (more than `surplus_margin`) for `surplus_off_after`, the last one turned on goes off — never before its `min_on`. Only the loads it turned on are turned off; one turned off by hand is no longer its own. A rule may do both, or only one (shedding needs `power_entity`, `max_power` and `loads`).
 
@@ -884,12 +896,16 @@ All cards share the illustrated header: up to four objects (plug, lamp, robot, l
 | `custom:house-rules-mini-card` | The overview folded to its header; the corner button unfolds it | Same (both) |
 | `custom:house-rules-timers-card` | A ring per running timer, with **+15** and turn off | `title` |
 | `custom:house-rules-activity-card` | Latest runs, with filters | `title`, `limit` (`8`) |
+| `custom:house-rules-power-card` | The margin before `max_power` of a `load_shedding` rule, a stacked bar of the biggest consumers, the loads shed now in priority order, **Resume everything** (Cancel, administrators) and **Priorities** (the Rules tab) | `title`, `rule` (a rule id; the first `load_shedding` rule with `max_power`) |
 
 ```yaml
 type: custom:house-rules-mini-card
 ---
 type: custom:house-rules-activity-card
 limit: 6
+---
+type: custom:house-rules-power-card
+rule: load_shedding
 ```
 
 ### Entities
@@ -901,6 +917,8 @@ One device per rule, plus the House Rules device:
 | `switch.<rule>_enabled` | Rule on/off (writes `enabled`) |
 | `sensor.<rule>_state` | `disabled`, `snoozed`, `backoff`, `idle`, `armed`, `active`, `alert`, `waiting`, `failed` — attributes: `rule_id`, `rule_type`, `detail`, `blocked_by` (a condition, or `master`), `snoozed_until`, `last_run`, `dry_run`, `actions`, `energy_saved` and the type's own |
 | `button.<rule>_test` | Runs the rule's action once |
+| `sensor.<rule>_power_margin` | `load_shedding` with `max_power`: what is left before it (W or VA; below 0 over the limit) — attributes: `max_power`, `power` |
+| `sensor.<rule>_loads_shed` | `load_shedding` with `max_power`: loads shed now — attributes: `loads`, `shed_today`, `trips_avoided_today`, `peak_today` |
 | `switch.house_rules_all_rules` | Master switch: off, no rule acts and the running alerts end; a leak's appliances stay cut (kept over a restart) |
 | `switch.house_rules_vacation_mode` | Vacation mode |
 | `sensor.house_rules_active_alerts` | Rules in alert (`house_rules_alerts` attribute: which) |

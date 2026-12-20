@@ -6,7 +6,7 @@ subtitle: The House Rules cards and how to add them to a dashboard.
 ---
 
 > [!SUMMARY]
-> Four cards come with House Rules, nothing to install: add them like any card (edit a dashboard → **Add card** → search for *House Rules*).
+> Five cards come with House Rules, nothing to install: add them like any card (edit a dashboard → **Add card** → search for *House Rules*).
 
 ## Which card?
 
@@ -16,6 +16,7 @@ subtitle: The House Rules cards and how to add them to a dashboard.
 | **Mini** | The home dashboard: just the header and its status |
 | **Timers** | The kitchen tablet: the running timers, with +15 and turn off |
 | **Activity** | Understanding what the rules do |
+| **Power margin** | Seeing how much is left before the breaker trips, and what was shed |
 
 ## Overview
 
@@ -59,3 +60,18 @@ The latest runs, with filters.
 ```yaml
 type: custom:house-rules-activity-card
 ```
+
+## Power margin
+
+How much is left before the subscribed power of a load shedding rule (in kVA with an apparent power meter), the biggest consumers on a stacked bar, then the loads shed now in your priority order — when, what they drew, and the power under which they come back. **Resume everything** turns them all back on (administrators); **Priorities** opens the Rules tab, where the order of the loads is set.
+
+![Power margin card](shot:card-power|368)
+
+```yaml
+type: custom:house-rules-power-card
+```
+
+> [!EXAMPLE]
+> On the hallway tablet: the oven is on, the margin turns amber at 1.6 kVA left; the water heater was shed at 18:42 and comes back once the house is under 7 kVA.
+
+With several load shedding rules, pick one with `rule: <its id>`.
