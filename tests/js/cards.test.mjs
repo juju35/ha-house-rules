@@ -29,8 +29,8 @@ console.info = () => {};
 await import('../../custom_components/house_rules/frontend/house-rules-cards.js');
 const S = window.__houseRulesShared;
 
-test('the four cards are defined and listed', () => {
-  for (const tag of ['house-rules-card', 'house-rules-mini-card', 'house-rules-timers-card', 'house-rules-activity-card']) {
+test('the five cards are defined and listed', () => {
+  for (const tag of ['house-rules-card', 'house-rules-mini-card', 'house-rules-timers-card', 'house-rules-activity-card', 'house-rules-power-card']) {
     assert.ok(defined[tag], tag);
     assert.ok(window.customCards.some((c) => c.type === tag), tag);
   }
@@ -132,4 +132,40 @@ test('the mini card expand button is the 24 px corner button, out of the pill ro
   full._render();
   assert.ok(!full.shadowRoot.innerHTML.includes('id="toggle"'));
   assert.ok(full.shadowRoot.innerHTML.includes('<div class="hdr">'));
+});
+
+test('the power card shows the margin, the biggest consumers and the loads shed in priority order', () => {
+  const card = new defined['house-rules-power-card']();
+  card.setConfig({});
+  card._hass = {
+    locale: { language: 'en' },
+    themes: { darkMode: false },
+    states: { 'switch.dryer': { attributes: { friendly_name: 'Tumble dryer', icon: 'mdi:tumble-dryer' } } },
+  };
+  const attributes = {
+    power: 7400,
+    max_power: 9000,
+    restore_below: 7000,
+    unit: 'VA',
+    margin: 1600,
+    loads: ['switch.heater', 'switch.dryer'],
+    consumers: [{ entity_id: 'sensor.oven', name: 'Oven', power: 2600 }],
+    shed: ['switch.dryer'],
+    shed_info: { 'switch.dryer': { at: 1, power: 2400 } },
+  };
+  card._data = { rules: [{ id: 'ls', type: 'load_shedding', state: 'active', attributes }] };
+  card._render();
+  const html = card.shadowRoot.innerHTML;
+  assert.ok(html.includes('7.4 / 9 kVA'));
+  assert.ok(html.includes('1.6 kVA') && html.includes('left before 9 kVA'));
+  assert.ok(html.includes('#c27400')); // under a fifth of the limit left: amber
+  assert.ok(html.includes('Oven 2.6') && html.includes('Rest 4.8'));
+  assert.ok(html.includes('Tumble dryer') && html.includes('back under 7 kVA') && html.includes('2.4 kVA'));
+  assert.ok(html.includes('1 load shed') && html.includes('Resume everything'));
+  assert.ok(!html.includes('switch.heater')); // not shed: not listed
+  card._data = { rules: [{ id: 'ls', type: 'load_shedding', state: 'armed', attributes: { ...attributes, margin: -300, power: 9300, shed: [] } }] };
+  card._render();
+  assert.ok(card.shadowRoot.innerHTML.includes('over 9 kVA') && card.shadowRoot.innerHTML.includes('Nothing shed'));
+  assert.equal(S.power(640, 'W'), '640 W');
+  assert.equal(S.power(9000, 'VA'), '9 kVA');
 });

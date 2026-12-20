@@ -11,4 +11,5 @@ import "./base-card.js";
 import "./overview-card.js";
 import "./timers-card.js";
 import "./activity-card.js";
+import "./power-card.js";
 import "./register.js";
