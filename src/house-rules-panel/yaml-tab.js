@@ -5,29 +5,58 @@
 import { hrpEsc } from "./helpers.js";
 import { HouseRulesPanel } from "./panel.js";
 
-// The plan of a YAML document: each top-level key, its line, and how many items it holds (a list, or a mapping)
+// The plan of a YAML document: each top-level key (its line, how many items it holds) and, under it, what matters in
+// the configuration — each setting, each room, each rule (by its id, or its name, with its type) — each with its line
+const HRP_PLAN_KEY = /^([A-Za-z_][\w-]*):(.*)$/;
+const hrpPlanUnquote = (v) => String(v || '').replace(/\s+#.*$/, '').trim().replace(/^(['"])(.*)\1$/, '$2');
+
 export function hrpYamlPlan(text) {
   const lines = String(text || '').split('\n');
+  const blank = (l) => /^\s*(#.*)?$/.test(l);
+  const indent = (l) => l.match(/^\s*/)[0].length;
   const plan = [];
   lines.forEach((line, i) => {
-    const m = /^([A-Za-z_][\w-]*):(.*)$/.exec(line);
+    const m = HRP_PLAN_KEY.exec(line);
     if (!m) return;
-    const item = { key: m[1], line: i, count: null };
-    const inline = m[2].replace(/\s+#.*$/, '').trim();
-    if (inline.startsWith('[') && inline.endsWith(']')) item.count = inline.slice(1, -1).trim() ? inline.slice(1, -1).split(',').length : 0;
-    else if (!inline) {
-      let j = i + 1;
-      while (j < lines.length && /^\s*(#.*)?$/.test(lines[j])) j += 1;
-      const first = /^(\s*)(- )?/.exec(lines[j] || '');
-      const lead = first[1];
-      if (lead.length < 5 && (first[2] || lead.length)) {
-        // A list: its items at the indentation of the first one; a mapping: its keys at that indentation
-        const pattern = first[2] ? new RegExp(`^${lead}- `) : new RegExp(`^${lead}[^\\s#-][^:]*:`);
-        item.count = 0;
-        for (; j < lines.length && !/^[A-Za-z_][\w-]*:/.test(lines[j]); j++) if (pattern.test(lines[j])) item.count += 1;
-      }
-    }
+    const item = { key: m[1], path: m[1], line: i, count: null, children: [] };
     plan.push(item);
+    const inline = hrpPlanUnquote(m[2]);
+    if (inline.startsWith('[') && inline.endsWith(']')) {
+      item.count = inline.slice(1, -1).trim() ? inline.slice(1, -1).split(',').length : 0;
+      return;
+    }
+    if (inline) return;
+    // The block under the key: up to the next top-level key
+    let end = i + 1;
+    while (end < lines.length && !HRP_PLAN_KEY.test(lines[end])) end += 1;
+    const body = [];
+    for (let j = i + 1; j < end; j++) if (!blank(lines[j])) body.push(j);
+    if (!body.length) return;
+    const lead = indent(lines[body[0]]);
+    if (/^\s*- /.test(lines[body[0]])) {
+      // A list (rules): an entry per item, named by its id (else its name), with its type
+      const starts = body.filter((j) => indent(lines[j]) === lead && /^\s*- /.test(lines[j]));
+      starts.forEach((start, n) => {
+        const stop = starts[n + 1] ?? end;
+        const fields = {};
+        for (let j = start; j < stop; j++) {
+          const f = /^\s*(?:- )?([A-Za-z_][\w-]*):\s*(.*)$/.exec(lines[j]);
+          const at = j === start ? lead + 2 : indent(lines[j]);
+          if (f && at === lead + 2 && !(f[1] in fields)) fields[f[1]] = hrpPlanUnquote(f[2]);
+        }
+        const name = fields.id || fields.name || `#${n + 1}`;
+        item.children.push({ key: name, path: `${item.key}.${name}`, line: start, sub: fields.type || '' });
+      });
+      item.count = starts.length;
+    } else {
+      // A mapping (settings, rooms): an entry per key at its first indentation
+      for (const j of body) {
+        if (indent(lines[j]) !== lead) continue;
+        const f = /^\s*((?:"[^"]*"|'[^']*'|[^:#][^:]*?)):(?:\s|$)/.exec(lines[j]);
+        if (f) item.children.push({ key: hrpPlanUnquote(f[1]), path: `${item.key}.${hrpPlanUnquote(f[1])}`, line: j, sub: '' });
+      }
+      item.count = item.children.length;
+    }
   });
   return plan;
 }
@@ -59,10 +88,15 @@ export const HRP_YAML_CSS = `
   .ymsec .ico { width: 36px; height: 36px; }
   .ymsec .ico ha-icon { --mdc-icon-size: 20px; }
   .ymsec .cnt { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--secondary-text-color); }
-  .ymkeys { display: flex; flex-direction: column; gap: 2px; }
+  .ymkeys { display: flex; flex-direction: column; gap: 2px; max-height: max(480px, calc(100vh - 380px)); overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
   .ymkey { display: flex; align-items: baseline; gap: 2px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: var(--primary-text-color); font: inherit; text-align: left; cursor: pointer; }
   .ymkey code { font: 13px var(--code-font-family, ui-monospace, monospace); }
   .ymkey .sub { font-size: 12px; }
+  .ymkey.top { font-weight: 600; }
+  .ymkey.top code { font-weight: 600; }
+  .ymkey.child { padding: 4px 8px 4px 22px; gap: 6px; min-width: 0; }
+  .ymkey.child code { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .ymkey.child .sub { margin-left: auto; flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ymkey:hover, .ymkey.on { background: var(--hr-tile); }
   .ymkey:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
   .ymrows { display: flex; flex-direction: column; gap: 6px; }
@@ -145,8 +179,14 @@ const HRP_YAML_METHODS = {
       before = `${check.changes.map((c) => this.ymRow('mdi:pencil-outline', 'amber', c.path, `${hrpEsc(this.ymValue(c.old))} → <b>${hrpEsc(this.ymValue(c.new))}</b>`)).join('')}<div class="sub small">${hrpEsc(this.t('ym_restart'))}</div>`;
     else before = this.ymRow('mdi:check-circle-outline', 'green', '', hrpEsc(this.t(edited ? 'ym_layout_only' : 'ym_no_change')));
     const count = check ? String(check.valid ? check.changes.length : check.errors.length) : '';
+    const at = this._ui.ymAt;
+    const key = (p, cls, label) => `<button class="ymkey ${cls}${at === p.path ? ' on' : ''}" data-ym="jump" data-line="${p.line}" data-key="${hrpEsc(p.path)}" title="${hrpEsc(p.path)}">${label}</button>`;
     const plan = hrpYamlPlan(y.text)
-      .map((p) => `<button class="ymkey${this._ui.ymAt === p.key ? ' on' : ''}" data-ym="jump" data-line="${p.line}" data-key="${hrpEsc(p.key)}"><code>${hrpEsc(p.key)}</code>${p.count != null ? `<span class="sub"> · ${p.count}</span>` : ''}</button>`)
+      .map(
+        (p) =>
+          key(p, 'top', `<code>${hrpEsc(p.key)}</code>${p.count != null ? `<span class="sub"> · ${p.count}</span>` : ''}`) +
+          p.children.map((c) => key(c, 'child', `<code>${hrpEsc(c.key)}</code>${c.sub ? `<span class="sub">${hrpEsc(c.sub)}</span>` : ''}`)).join(''),
+      )
       .join('');
     const planCard = plan
       ? `<section class="card ymplan"><div class="ymsec">${this.icon('mdi:file-tree-outline', 'indigo', 36)}<span>${this.t('ym_plan')}</span></div><nav class="ymkeys" aria-label="${hrpEsc(this.t('ym_plan'))}">${plan}</nav></section>`

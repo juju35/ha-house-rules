@@ -27,12 +27,24 @@ function panel(yaml) {
   return el;
 }
 
-test('the plan lists each top-level key with how many items it holds', () => {
+test('the plan lists each section with its settings, rooms and rules', () => {
   const side = panel().ymSide();
   for (const [key, n] of [['settings', 2], ['rooms', 1], ['rules', 2]]) {
-    assert.match(side, new RegExp(`data-key="${key}"><code>${key}</code><span class="sub"> · ${n}</span>`));
+    assert.match(side, new RegExp(`data-key="${key}" title="${key}"><code>${key}</code><span class="sub"> · ${n}</span>`));
   }
+  for (const path of ['settings.notify', 'settings.repairs', 'rooms.Kitchen', 'rules.a', 'rules.b']) assert.match(side, new RegExp(`data-key="${path.replace('.', '\\.')}"`));
+  assert.match(side, /data-key="rules\.a" title="rules\.a"><code>a<\/code><span class="sub">keep_on<\/span>/);
   assert.match(side, /Check the document to see what it changes/);
+});
+
+test('rules indented under their key, named by id (else name), rooms with spaces, comments left out', () => {
+  const text = 'rooms:\n  # the house\n  "Living room":\n    light: light.l\n  Hallway: {light: light.h}\nrules:\n  - name: No id here\n    type: auto_off\n  - type: keep_on\n    id: fridge   # plugs\n    options:\n      id: nested\n';
+  const side = panel({ text, original: text }).ymSide();
+  assert.match(side, /data-key="rooms\.Living room"/);
+  assert.match(side, /data-key="rooms\.Hallway"/);
+  assert.match(side, /data-key="rules\.No id here"[^>]*><code>No id here<\/code><span class="sub">auto_off/);
+  assert.match(side, /data-key="rules\.fridge"[^>]*><code>fridge<\/code><span class="sub">keep_on/);
+  assert.doesNotMatch(side, /nested/);
 });
 
 test('Apply waits for a check of the text being edited, valid', () => {
