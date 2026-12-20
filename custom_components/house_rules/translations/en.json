@@ -34,7 +34,9 @@
       },
       "alerts": { "name": "Active alerts" },
       "timers": { "name": "Running timers" },
-      "energy_saved": { "name": "Energy saved" }
+      "energy_saved": { "name": "Energy saved" },
+      "margin": { "name": "Power margin" },
+      "shed_loads": { "name": "Loads shed" }
     },
     "button": {
       "test": { "name": "Test" },

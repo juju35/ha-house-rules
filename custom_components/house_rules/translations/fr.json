@@ -34,7 +34,9 @@
       },
       "alerts": { "name": "Alertes en cours" },
       "timers": { "name": "Minuteurs en cours" },
-      "energy_saved": { "name": "Énergie économisée" }
+      "energy_saved": { "name": "Énergie économisée" },
+      "margin": { "name": "Marge de puissance" },
+      "shed_loads": { "name": "Charges délestées" }
     },
     "button": {
       "test": { "name": "Tester" },

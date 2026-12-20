@@ -27,6 +27,7 @@ _.extra_state_attributes  # unused property (custom_components/house_rules/senso
 _.native_value  # unused property (custom_components/house_rules/sensor.py:59)
 _.extra_state_attributes  # unused property (custom_components/house_rules/sensor.py:63)
 _.native_value  # unused property (custom_components/house_rules/sensor.py:79)
+_.native_unit_of_measurement  # unused property (custom_components/house_rules/sensor.py:139)
 _.extra_state_attributes  # unused property (custom_components/house_rules/sensor.py:83)
 async_setup_entry  # unused function (custom_components/house_rules/switch.py:13)
 _._attr_unique_id  # unused attribute (custom_components/house_rules/switch.py:31)

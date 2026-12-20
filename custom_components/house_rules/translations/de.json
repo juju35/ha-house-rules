@@ -48,6 +48,12 @@
       },
       "energy_saved": {
         "name": "Eingesparte Energie"
+      },
+      "margin": {
+        "name": "Leistungsreserve"
+      },
+      "shed_loads": {
+        "name": "Abgeworfene Lasten"
       }
     },
     "button": {

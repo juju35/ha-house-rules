@@ -371,6 +371,8 @@ TYPE_SCHEMAS: dict[str, vol.Schema] = {
                 vol.Optional("restore_below"): WATTS,
                 # In shedding order: the first is cut first, restored last.
                 vol.Optional("loads", default=list): ENTITIES,
+                # The power sensors shown as the biggest consumers (default: the loads' own power sensors).
+                vol.Optional("consumers", default=list): ENTITIES,
                 # Solar surplus: the power sent to the grid (W, kW), or the grid's power where < 0 is sent
                 # (surplus_negative). The surplus loads are turned on in this order, off in the reverse one.
                 vol.Optional("surplus_entity"): cv.entity_id,

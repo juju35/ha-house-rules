@@ -48,6 +48,12 @@
       },
       "energy_saved": {
         "name": "Bespaarde energie"
+      },
+      "margin": {
+        "name": "Vermogensmarge"
+      },
+      "shed_loads": {
+        "name": "Afgeschakelde lasten"
       }
     },
     "button": {

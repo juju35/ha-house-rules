@@ -48,6 +48,12 @@
       },
       "energy_saved": {
         "name": "Prihranjena energija"
+      },
+      "margin": {
+        "name": "Rezerva moči"
+      },
+      "shed_loads": {
+        "name": "Odklopljeni porabniki"
       }
     },
     "button": {

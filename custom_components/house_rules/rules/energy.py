@@ -15,6 +15,9 @@ ON_DOMAINS = ("switch", "light", "fan")
 KILO_UNITS = ("kw", "kva")
 # Seconds a load whose service call failed is left alone before it is tried again (the next load is tried meanwhile).
 RETRY_AFTER = 60
+# The day's power curve: one point every DAY_STEP seconds (288 a day); the day's journal keeps the last DAY_EVENTS.
+DAY_STEP = 300
+DAY_EVENTS = 40
 
 
 def power_w(rule: Rule, entity: str | None) -> float | None:
@@ -201,6 +204,8 @@ class LoadShedding(Rule):
         self.surplus_ok_since: float | None = None
         self.surplus_for: str | None = None
         self.surplus_low_since: float | None = None
+        # Load -> the power sensor of its device, for the margin's breakdown.
+        self._powers: dict[str, str | None] = {}
 
     async def async_start(self) -> None:
         for entity in self._shed():
@@ -247,6 +252,100 @@ class LoadShedding(Rule):
     def restore_below(self) -> float:
         value = self.cfg.get("restore_below")
         return value if value is not None else self.cfg.get("max_power", 0) * 0.8
+
+    # ---------- the margin and the day: what the power card and the panel show ----------
+    def unit(self) -> str:
+        """W, or VA for an apparent power sensor (a Linky): the margin is shown in it."""
+        st = self.state(self.cfg.get("power_entity"))
+        unit = str(st.attributes.get("unit_of_measurement", "")).lower() if st else ""
+        return "VA" if "va" in unit else "W"
+
+    def margin(self) -> float | None:
+        """What is left before `max_power` (W or VA, < 0 above it)."""
+        watts = self.power()
+        if watts is None or not self.cfg.get("max_power"):
+            return None
+        return round(self.cfg["max_power"] - watts, 1)
+
+    def _power_of(self, entity: str) -> str | None:
+        """The power sensor of the same device as `entity` (a smart plug's, a heat pump's), if any."""
+        # Only a sensor found is kept: one not there yet (its integration still loading) is looked for again.
+        if not self._powers.get(entity):
+            from homeassistant.helpers import entity_registry as er
+
+            registry = er.async_get(self.hass)
+            entry = registry.async_get(entity)
+            found = None
+            if entry and entry.device_id:
+                for other in er.async_entries_for_device(registry, entry.device_id):
+                    st = self.state(other.entity_id)
+                    kind = (
+                        (st.attributes.get("device_class") if st else None)
+                        or other.device_class
+                        or other.original_device_class
+                    )
+                    if other.domain == "sensor" and kind in ("power", "apparent_power"):
+                        found = other.entity_id
+                        break
+            self._powers[entity] = found
+        return self._powers[entity]
+
+    def consumers(self) -> list[dict[str, Any]]:
+        """The biggest consumers now, biggest first: `consumers` (power sensors), else the loads' own sensors."""
+        sensors = self.cfg["consumers"] or [p for e in self.cfg["loads"] if (p := self._power_of(e))]
+        out = []
+        for sensor in dict.fromkeys(sensors):
+            watts = power_w(self, sensor)
+            if watts is not None and watts > 0:
+                out.append({"entity_id": sensor, "name": self.friendly(sensor), "power": round(watts, 1)})
+        return sorted(out, key=lambda c: -c["power"])
+
+    def _day(self) -> dict[str, Any]:
+        """Today's figures (local day, persisted): loads shed, trips avoided, the peak, the power curve, the
+        journal of what was shed and given back."""
+        today = dt_util.now().date().isoformat()
+        day = self.data.get("day")
+        if not isinstance(day, dict) or day.get("date") != today:
+            day = self.data["day"] = {
+                "date": today,
+                "shed": 0,
+                "avoided": 0,
+                "peak": None,
+                "peak_at": None,
+                "points": [],
+                "events": [],
+            }
+        return day
+
+    def _sample(self, now: float, watts: float) -> None:
+        day = self._day()
+        if day["peak"] is None or watts > day["peak"]:
+            day["peak"], day["peak_at"] = round(watts, 1), now
+        points = day["points"]
+        if not points or now - points[-1][0] >= DAY_STEP:
+            points.append([round(now), round(watts)])
+            self.manager.save()
+
+    def _event(self, action: str, entity: str, watts: float | None, since: float | None = None) -> None:
+        """One line of today's journal: the load, what it drew, the house's power then, how long it was off."""
+        events = self._day()["events"]
+        now = dt_util.utcnow().timestamp()
+        events.append(
+            {
+                "ts": now,
+                "action": action,
+                "entity_id": entity,
+                "name": self.friendly(entity),
+                "power": watts,
+                "house": self.power(),
+                "off_for": round(now - since) if since else None,
+            }
+        )
+        del events[:-DAY_EVENTS]
+
+    def _shed_info(self) -> dict[str, dict[str, Any]]:
+        """Cut load -> when, and what it drew just before (persisted)."""
+        return self.data.setdefault("shed_info", {})
 
     # ---------- solar surplus ----------
     def surplus(self) -> float | None:
@@ -352,6 +451,7 @@ class LoadShedding(Rule):
             and not self.manager.ours(new.context)
         ):
             self._shed().remove(new.entity_id)
+            self._shed_info().pop(new.entity_id, None)
             if new.entity_id in self._give_back_list():
                 self._give_back_list().remove(new.entity_id)
             self.manager.unblock(new.entity_id, self.id)
@@ -372,6 +472,10 @@ class LoadShedding(Rule):
             self.surplus_ok_since = self.surplus_low_since = None
             return
         now = dt_util.utcnow().timestamp()
+        if (sampled := self.power()) is not None:
+            self._sample(now, sampled)
+        if not self._shed():
+            self.data.pop("episode", None)
         if self.cfg["surplus_loads"]:
             await self._surplus_tick(now)
         if not self.cfg["loads"]:
@@ -388,6 +492,11 @@ class LoadShedding(Rule):
         watts = self.power()
         if watts is None:
             return
+        if self.data.get("episode") and watts <= self.cfg["max_power"]:
+            # The shedding brought the house back under its limit: a trip avoided.
+            self.data.pop("episode", None)
+            self._day()["avoided"] += 1
+            self.manager.save()
         if watts > self.cfg["max_power"]:
             self.below_since = None
             self.above_since = self.above_since or now
@@ -413,11 +522,18 @@ class LoadShedding(Rule):
 
     async def _cut(self, entity: str, why: str) -> bool:
         first = not self._shed()
+        sensor = self._power_of(entity)
+        drew = power_w(self, sensor) if sensor else None
         ok = await self.manager.call("homeassistant", "turn_off", {"entity_id": entity})
         if ok:
             self.failed.pop(entity, None)
             self._shed().append(entity)
+            self._shed_info()[entity] = {"at": dt_util.utcnow().timestamp(), "power": drew}
             self.manager.block(entity, self.id)
+            self._day()["shed"] += 1
+            self._event("shed", entity, drew)
+            if why != "test":
+                self.data["episode"] = True
         else:
             self.failed[entity] = dt_util.utcnow().timestamp() + RETRY_AFTER
         self.detail = ", ".join(self.friendly(e) for e in self._shed())
@@ -452,6 +568,8 @@ class LoadShedding(Rule):
             for held in (self._shed(), self._give_back_list()):
                 if entity in held:
                     held.remove(entity)
+            info = self._shed_info().pop(entity, None) or {}
+            self._event("restored", entity, info.get("power"), info.get("at"))
             self.manager.unblock(entity, self.id)
             if why == "cancel" and self.forced() and entity not in self._kept():
                 # Cancel / Fix it during `during`: what the user put back stays on until `during` ends.
@@ -507,7 +625,12 @@ class LoadShedding(Rule):
             "max_power": self.cfg.get("max_power"),
             "restore_below": self.restore_below(),
             "loads": self.cfg["loads"],
+            "unit": self.unit(),
+            "margin": self.margin(),
+            "consumers": self.consumers(),
             "shed": list(self._shed()),
+            "shed_info": {e: dict(i) for e, i in self._shed_info().items() if e in self._shed()},
+            "today": {k: (list(v) if isinstance(v, list) else v) for k, v in self._day().items()},
             "kept": list(self._kept()),
             "forced": self.forced(),
             "surplus": self.surplus(),

@@ -48,6 +48,12 @@
       },
       "energy_saved": {
         "name": "Megtakarított energia"
+      },
+      "margin": {
+        "name": "Teljesítménytartalék"
+      },
+      "shed_loads": {
+        "name": "Lekapcsolt fogyasztók"
       }
     },
     "button": {

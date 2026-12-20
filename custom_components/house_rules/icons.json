@@ -17,7 +17,9 @@
         }
       },
       "alerts": { "default": "mdi:alarm-light-outline" },
-      "timers": { "default": "mdi:timer-outline" }
+      "timers": { "default": "mdi:timer-outline" },
+      "margin": { "default": "mdi:transmission-tower" },
+      "shed_loads": { "default": "mdi:transmission-tower-off" }
     },
     "button": {
       "test": { "default": "mdi:play" },

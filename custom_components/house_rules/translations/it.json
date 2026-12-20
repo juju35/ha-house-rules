@@ -48,6 +48,12 @@
       },
       "energy_saved": {
         "name": "Energia risparmiata"
+      },
+      "margin": {
+        "name": "Margine di potenza"
+      },
+      "shed_loads": {
+        "name": "Carichi distaccati"
       }
     },
     "button": {
