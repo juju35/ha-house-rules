@@ -203,6 +203,48 @@ async def test_yaml_tab_apply_in_storage(hass: HomeAssistant, hass_ws_client):
     assert not Path(hass.config.path("house_rules.yaml")).exists()
 
 
+async def test_yaml_tab_check_lines_and_bad_types(hass: HomeAssistant, hass_ws_client):
+    await _setup(hass, "rules: []\n")
+    client = await hass_ws_client(hass)
+    # each error with the line of its path (or of its rule, for an option missing)
+    text = (
+        "rooms:\n  Kitchen:\n    light: nope\n"
+        "rules:\n  - id: a\n    type: keep_on\n    entity_id: bad id\n  - type: auto_off\n"
+    )
+    await client.send_json({"id": 1, "type": "house_rules/yaml/check", "text": text})
+    found = {e["path"]: e["line"] for e in (await client.receive_json())["result"]["errors"]}
+    assert found == {"rooms.Kitchen.light": 3, "rules.a.entity_id.0": 7, "rules.#2.id": 8}
+    # a type that is not a name (a list, a mapping): an error of the rule, not a crash
+    bad = "rules:\n  - id: a\n    type: [keep_on]\n  - id: b\n    type: {x: 1}\n"
+    await client.send_json({"id": 2, "type": "house_rules/yaml/check", "text": bad})
+    res = (await client.receive_json())["result"]
+    assert not res["valid"] and [e["path"] for e in res["errors"]] == ["rules.a", "rules.b"]
+    await client.send_json({"id": 3, "type": "house_rules/yaml/get"})
+    digest = (await client.receive_json())["result"]["hash"]
+    await client.send_json({"id": 4, "type": "house_rules/yaml/save", "text": bad, "hash": digest})
+    assert (await client.receive_json())["error"]["code"] == "invalid"
+
+
+async def test_yaml_tab_storage_refuses_tags_and_stores_plain_values(hass: HomeAssistant, hass_ws_client):
+    Path(hass.config.path("secrets.yaml")).write_text("phone: notify.mobile_app_phone\n", encoding="utf-8")
+    entry = await _setup(hass)
+    client = await hass_ws_client(hass)
+    # !secret / !include would be stored resolved (the secret in clear): refused, with their line, nothing saved
+    text = "settings:\n  notify: !secret phone\nrules: []\n"
+    await client.send_json({"id": 1, "type": "house_rules/yaml/check", "text": text})
+    res = (await client.receive_json())["result"]
+    assert not res["valid"] and res["errors"][0]["line"] == 2 and "!secret" in res["errors"][0]["message"]
+    await client.send_json({"id": 2, "type": "house_rules/yaml/save", "text": text})
+    assert (await client.receive_json())["error"]["code"] == "yaml_error"
+    assert entry.runtime_data.raw["settings"].get("notify") is None
+    # a date and a float as ruamel reads them: stored as plain values
+    text = "settings:\n  notify: notify.phone\n  since: 2026-12-20\n  ratio: 1.50\nrules: []\n"
+    await client.send_json({"id": 3, "type": "house_rules/yaml/save", "text": text})
+    assert (await client.receive_json())["success"]
+    stored = entry.runtime_data.source.raw["settings"]
+    assert stored["since"] == "2026-12-20" and type(stored["ratio"]) is float
+
+
 async def test_import_apply(hass: HomeAssistant, hass_ws_client):
     entry = await _setup(hass, "rooms:\n  Kitchen: {light: light.kitchen_main}\nrules: []\n")
     client = await hass_ws_client(hass)

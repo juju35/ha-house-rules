@@ -640,7 +640,8 @@ def validate_rule(data: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise vol.Invalid("a rule is a mapping")
     kind = data.get("type")
-    if kind not in TYPE_SCHEMAS:
+    # Not a name (a list, a mapping): unknown, as a type it does not know — it is not hashable either
+    if not isinstance(kind, str) or kind not in TYPE_SCHEMAS:
         raise vol.Invalid(f"unknown type: {kind}")
     return TYPE_SCHEMAS[kind](dict(data))
 

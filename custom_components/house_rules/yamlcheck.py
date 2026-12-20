@@ -8,6 +8,7 @@ from typing import Any
 import voluptuous as vol
 
 from .schema import ROOM, SETTINGS, validate_config, validate_rule
+from .yamlsource import rule_key
 
 
 def _invalid(base: str, err: vol.Invalid) -> list[dict[str, Any]]:
@@ -19,13 +20,12 @@ def _invalid(base: str, err: vol.Invalid) -> list[dict[str, Any]]:
     return out
 
 
-def _rule_key(rule: Any, index: int) -> str:
-    rid = rule.get("id") if isinstance(rule, dict) else None
-    return str(rid) if rid not in (None, "") else f"#{index + 1}"
+def errors(data: dict[str, Any], lines: dict[str, int] | None = None) -> list[dict[str, Any]]:
+    """Every error of a configuration, section by section, room by room, rule by rule (empty: valid).
 
-
-def errors(data: dict[str, Any]) -> list[dict[str, Any]]:
-    """Every error of a configuration, section by section, room by room, rule by rule (empty: valid)."""
+    `lines`: the line of each path in the text (YamlSource.read_document); each error gets the line of its path, or of
+    the closest path above it that the text has (an option missing: its rule's line).
+    """
     out: list[dict[str, Any]] = []
     settings, rooms, rules = data.get("settings") or {}, data.get("rooms") or {}, data.get("rules") or []
     if not isinstance(settings, dict):
@@ -51,7 +51,7 @@ def errors(data: dict[str, Any]) -> list[dict[str, Any]]:
     else:
         seen: set[str] = set()
         for i, rule in enumerate(rules):
-            key = _rule_key(rule, i)
+            key = rule_key(rule, i)
             try:
                 validate_rule(rule)
             except vol.Invalid as err:
@@ -65,7 +65,17 @@ def errors(data: dict[str, Any]) -> list[dict[str, Any]]:
             validate_config(data)
         except vol.Invalid as err:
             out += _invalid("", err)
-    return out
+    return locate(out, lines or {})
+
+
+def locate(found: list[dict[str, Any]], lines: dict[str, int]) -> list[dict[str, Any]]:
+    """Each error with the line of its path, or of its closest parent the text has (None: in an included file)."""
+    for error in found:
+        parts = error["path"].split(".") if error["path"] else []
+        while parts and ".".join(parts) not in lines:
+            parts.pop()
+        error["line"] = lines.get(".".join(parts)) if parts else error.get("line")
+    return found
 
 
 def _keyed(data: dict[str, Any]) -> dict[str, Any]:
@@ -74,7 +84,7 @@ def _keyed(data: dict[str, Any]) -> dict[str, Any]:
     return {
         "settings": data.get("settings") or {},
         "rooms": data.get("rooms") or {},
-        "rules": {_rule_key(r, i): r for i, r in enumerate(rules)},
+        "rules": {rule_key(r, i): r for i, r in enumerate(rules)},
     }
 
 
@@ -94,9 +104,10 @@ def changes(
     a, b = _flat(_keyed(old)), _flat(_keyed(new))
     shown_a, shown_b = _flat(_keyed(old_shown)), _flat(_keyed(new_shown))
     paths = sorted(p for p in set(a) | set(b) if a.get(p) != b.get(p))
-    return [{"path": p, "old": _plain(shown_a.get(p)), "new": _plain(shown_b.get(p))} for p in paths]
+    return [{"path": p, "old": as_json(shown_a.get(p)), "new": as_json(shown_b.get(p))} for p in paths]
 
 
-def _plain(value: Any) -> Any:
-    """A value read by ruamel (its scalars are subclasses of str, int, float…) as plain JSON."""
+def as_json(value: Any) -> Any:
+    """A value read by ruamel (its scalars are subclasses of str, int, float…, a date a date) as plain JSON values:
+    what the WebSocket sends and what the integration's storage can write."""
     return json.loads(json.dumps(value, default=str))

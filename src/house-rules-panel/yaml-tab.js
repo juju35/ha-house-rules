@@ -61,13 +61,31 @@ export function hrpYamlPlan(text) {
   return plan;
 }
 
-// How many lines differ between two texts, line by line
+// How many lines an edit changes: the common start and end set aside, the lines kept in between found by their longest
+// common sequence; a line changed, added or removed counts once (an inserted line does not shift the count of the rest)
 export function hrpYamlLines(a, b) {
   const x = String(a ?? '').split('\n');
   const y = String(b ?? '').split('\n');
-  let n = 0;
-  for (let i = 0; i < Math.max(x.length, y.length); i++) if (x[i] !== y[i]) n += 1;
-  return n;
+  let start = 0;
+  while (start < x.length && start < y.length && x[start] === y[start]) start += 1;
+  let ex = x.length;
+  let ey = y.length;
+  while (ex > start && ey > start && x[ex - 1] === y[ey - 1]) {
+    ex -= 1;
+    ey -= 1;
+  }
+  const n = ex - start;
+  const m = ey - start;
+  if (!n || !m) return Math.max(n, m);
+  // A very large edit (a whole file pasted): line by line, without the common sequence
+  if (n * m > 4e6) return Math.max(n, m);
+  let prev = new Uint32Array(m + 1);
+  let row = new Uint32Array(m + 1);
+  for (let i = 1; i <= n; i++) {
+    for (let j = 1; j <= m; j++) row[j] = x[start + i - 1] === y[start + j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], row[j - 1]);
+    [prev, row] = [row, prev];
+  }
+  return Math.max(n, m) - prev[m];
 }
 
 export const HRP_YAML_CSS = `
@@ -77,6 +95,7 @@ export const HRP_YAML_CSS = `
   .ymtile .ymbig { font-size: 20px; font-weight: 600; line-height: 26px; }
   .ymtile:is(.good, .warn, .bad) .ymbig { color: var(--tone-fg); }
   .ymtile:is(.warn, .bad) { background: var(--tone-bg); }
+  .btn[aria-busy='true'] { opacity: .5; cursor: progress; }
   .ymconfirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--primary-color) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-color) 40%, transparent); font-size: 14px; }
   .ymhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .ymhead > .sub { flex: 1 1 300px; }
@@ -103,6 +122,9 @@ export const HRP_YAML_CSS = `
   .ymrow { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: var(--hr-tile); font-size: 12px; line-height: 16px; min-width: 0; --mdc-icon-size: 16px; }
   .ymrow > ha-icon { flex: none; color: var(--tone-fg, var(--secondary-text-color)); }
   .ymrow .grow { overflow-wrap: anywhere; }
+  .ymgo { display: block; width: 100%; padding: 0; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .ymgo:hover .ymrow { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hr-red) 45%, transparent); }
+  .ymgo:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; }
   .ymrow code { font-size: 12px; font-weight: 600; }
   .ymrow .what { color: var(--secondary-text-color); }
   @media (max-width: 760px) { .ymgrid { grid-template-columns: minmax(0, 1fr); } .ymside { position: static; } .ymside .ymplan { display: none; } }
@@ -148,10 +170,12 @@ const HRP_YAML_METHODS = {
     const tiles = `<div class="ymtiles">${this.ymTile(hrpEsc(state[0]), this.t(check ? 'ym_checked' : 'ym_not_checked'), state[1])}${this.ymTile(`<b>${lines}</b>`, this.t('ym_lines_changed'), lines ? 'amber' : '')}</div>`;
     const canApply = Boolean(check?.valid && (check.changes.length || edited));
     const busy = y.busy;
-    const actions = `<div class="row end"><button class="btn" data-ym="revert" ${edited ? '' : 'disabled'}><ha-icon icon="mdi:undo" style="--mdc-icon-size:16px"></ha-icon>${this.t('ym_discard')}</button><button class="btn" data-ym="check" ${busy ? 'disabled' : ''}><ha-icon icon="mdi:check-decagram-outline" style="--mdc-icon-size:16px"></ha-icon>${this.t('ym_check')}</button><button class="btn primary" data-ym="ask" ${canApply && !busy ? '' : 'disabled'}><ha-icon icon="mdi:content-save-outline" style="--mdc-icon-size:16px"></ha-icon>${this.t('ym_apply')}</button></div>`;
+    // Ids: a redraw of the whole panel gives the focus back to the button that had it; Check and Apply stay focusable
+    // while a request runs (aria-busy, a click then does nothing) so that the focus does not jump away from them
+    const actions = `<div class="row end"><button class="btn" id="ym-revert" data-ym="revert" ${edited ? '' : 'disabled'}><ha-icon icon="mdi:undo" style="--mdc-icon-size:16px"></ha-icon>${this.t('ym_discard')}</button><button class="btn" id="ym-check" data-ym="check" ${busy ? 'aria-busy="true"' : ''}><ha-icon icon="mdi:check-decagram-outline" style="--mdc-icon-size:16px"></ha-icon>${this.t('ym_check')}</button><button class="btn primary" id="ym-ask" data-ym="ask" ${canApply ? '' : 'disabled'}><ha-icon icon="mdi:content-save-outline" style="--mdc-icon-size:16px"></ha-icon>${this.t('ym_apply')}</button></div>`;
     const n = check?.changes.length || 0;
     const confirm = y.ask
-      ? `<div class="ymconfirm" role="alertdialog"><span class="grow">${hrpEsc(n ? this.count('ym_confirm', n) : this.t('ym_confirm_layout'))}</span><button class="btn primary" data-ym="apply" ${busy ? 'disabled' : ''}>${this.t('ym_apply')}</button><button class="btn" data-ym="cancel">${this.t('cancel')}</button></div>`
+      ? `<div class="ymconfirm" role="alertdialog"><span class="grow">${hrpEsc(n ? this.count('ym_confirm', n) : this.t('ym_confirm_layout'))}</span><button class="btn primary" id="ym-apply" data-ym="apply" ${busy ? 'aria-busy="true"' : ''}>${this.t('ym_apply')}</button><button class="btn" id="ym-cancel" data-ym="cancel">${this.t('cancel')}</button></div>`
       : '';
     return `${tiles}${actions}${confirm}`;
   },
@@ -174,13 +198,20 @@ const HRP_YAML_METHODS = {
     let before;
     if (!check) before = this.ymRow('mdi:information-outline', '', '', hrpEsc(this.t('ym_check_first')));
     else if (!check.valid)
-      before = check.errors.map((e) => this.ymRow('mdi:alert-circle-outline', 'red', e.path || this.t('ym_document'), hrpEsc(`${e.message}${e.line ? ` (${this.t('ym_line', { n: e.line })})` : ''}`))).join('');
+      before = check.errors
+        .map((e) => {
+          const row = this.ymRow('mdi:alert-circle-outline', 'red', e.path || this.t('ym_document'), hrpEsc(`${e.message}${e.line ? ` (${this.t('ym_line', { n: e.line })})` : ''}`));
+          // An error with its line: a click puts the editor on it
+          return e.line ? `<button class="ymgo" data-ym="jump" data-line="${e.line - 1}" data-key="" title="${hrpEsc(this.t('ym_line', { n: e.line }))}">${row}</button>` : row;
+        })
+        .join('');
     else if (check.changes.length)
       before = `${check.changes.map((c) => this.ymRow('mdi:pencil-outline', 'amber', c.path, `${hrpEsc(this.ymValue(c.old))} → <b>${hrpEsc(this.ymValue(c.new))}</b>`)).join('')}<div class="sub small">${hrpEsc(this.t('ym_restart'))}</div>`;
     else before = this.ymRow('mdi:check-circle-outline', 'green', '', hrpEsc(this.t(edited ? 'ym_layout_only' : 'ym_no_change')));
     const count = check ? String(check.valid ? check.changes.length : check.errors.length) : '';
     const at = this._ui.ymAt;
-    const key = (p, cls, label) => `<button class="ymkey ${cls}${at === p.path ? ' on' : ''}" data-ym="jump" data-line="${p.line}" data-key="${hrpEsc(p.path)}" title="${hrpEsc(p.path)}">${label}</button>`;
+    let n = 0;
+    const key = (p, cls, label) => `<button id="ym-k${n++}" class="ymkey ${cls}${at === p.path ? ' on' : ''}" data-ym="jump" data-line="${p.line}" data-key="${hrpEsc(p.path)}" title="${hrpEsc(p.path)}">${label}</button>`;
     const plan = hrpYamlPlan(y.text)
       .map(
         (p) =>
@@ -199,8 +230,16 @@ const HRP_YAML_METHODS = {
     const root = this.shadowRoot;
     const band = root?.querySelector('.ymband');
     const side = root?.querySelector('.ymside');
+    // The button that had the focus (Check, a key of the plan…) gets it back once drawn again
+    const focus = root?.activeElement?.closest?.('[data-ym]');
+    const again = focus && (band?.contains(focus) || side?.contains(focus)) ? { ym: focus.dataset.ym, key: focus.dataset.key ?? null, line: focus.dataset.line ?? null } : null;
     if (band) band.innerHTML = this.ymBand();
     if (side) side.innerHTML = this.ymSide();
+    if (again) {
+      const same = [...root.querySelectorAll(`[data-ym="${again.ym}"]`)].find((b) => (b.dataset.key ?? null) === again.key && (b.dataset.line ?? null) === again.line);
+      // Disabled meanwhile (Check while it runs): the band keeps the focus, on its next button that can take it
+      (same && !same.disabled ? same : band?.querySelector('button:not([disabled])'))?.focus({ preventScroll: true });
+    }
   },
 
   async loadYaml() {
@@ -276,10 +315,17 @@ const HRP_YAML_METHODS = {
     input.style.display = 'none';
     document.body.appendChild(input);
     const file = await new Promise((resolve) => {
-      input.onchange = () => {
-        resolve(input.files?.[0] || null);
+      const done = (chosen) => {
         input.remove();
+        window.removeEventListener('focus', back);
+        resolve(chosen);
       };
+      // The dialog closed without a file: 'cancel' where the browser sends it, else the window's focus coming back
+      // (the file, when there is one, arrives first; a moment is left for it)
+      const back = () => setTimeout(() => input.isConnected && !input.files?.length && done(null), 1000);
+      input.onchange = () => done(input.files?.[0] || null);
+      input.oncancel = () => done(null);
+      window.addEventListener('focus', back);
       input.click();
     });
     if (!file || !this._ui.yaml) return;
@@ -290,14 +336,16 @@ const HRP_YAML_METHODS = {
   },
 
   // The editor on a key of the plan: its line at the top, the caret at its start
+  // (an error: its whole line selected, two lines of context above it)
   ymJump(line, key) {
     const area = this.shadowRoot?.querySelector('.ymtext');
     if (!area || !Number.isInteger(line)) return;
-    const at = area.value.split('\n').slice(0, line).reduce((n, l) => n + l.length + 1, 0);
+    const rows = area.value.split('\n');
+    const at = rows.slice(0, line).reduce((n, l) => n + l.length + 1, 0);
     const height = parseFloat(getComputedStyle(area).lineHeight) || 20;
     area.focus({ preventScroll: true });
-    area.setSelectionRange(at, at);
-    area.scrollTop = line * height;
+    area.setSelectionRange(at, key ? at : at + (rows[line] || '').length);
+    area.scrollTop = Math.max(0, key ? line : line - 2) * height;
     this._ui.ymAt = key;
     for (const b of this.shadowRoot.querySelectorAll('.ymkey')) b.classList.toggle('on', b.dataset.key === key);
   },
@@ -308,7 +356,7 @@ const HRP_YAML_METHODS = {
     try {
       switch (name) {
         case 'check':
-          return await this.checkYaml();
+          return y.busy ? undefined : await this.checkYaml();
         case 'ask':
           y.ask = true;
           return this.ymRefresh();
@@ -316,7 +364,7 @@ const HRP_YAML_METHODS = {
           y.ask = false;
           return this.ymRefresh();
         case 'apply':
-          return await this.saveYaml();
+          return y.busy ? undefined : await this.saveYaml();
         case 'revert':
           y.text = y.original;
           y.check = null;

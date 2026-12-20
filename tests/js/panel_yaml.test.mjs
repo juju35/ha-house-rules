@@ -12,7 +12,11 @@ globalThis.HTMLElement = class {
 };
 const defined = {};
 globalThis.customElements = { get: (t) => defined[t], define: (t, c) => (defined[t] = c) };
-globalThis.document = { addEventListener() {}, removeEventListener() {}, body: { appendChild() {} }, activeElement: null };
+const body = { children: [], appendChild(el) { this.children.push(el); el.isConnected = true; el.remove = () => { el.isConnected = false; this.children = this.children.filter((c) => c !== el); }; } };
+let onClick = () => {};
+globalThis.document = { addEventListener() {}, removeEventListener() {}, body, activeElement: null, createElement: () => ({ style: {}, files: null, click() { onClick(this); } }) };
+globalThis.addEventListener = () => {};
+globalThis.removeEventListener = () => {};
 window.__houseRulesShared = { esc: (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), tones: { light: { grey: ['#666', '#eee'], green: ['#0a0', '#efe'], amber: ['#a60', '#fe9'], red: ['#a00', '#fee'], indigo: ['#44f', '#eef'] } } };
 
 await import('../../custom_components/house_rules/frontend/house-rules-panel.js');
@@ -66,4 +70,35 @@ test('a check that found errors lists them, path by path, and keeps Apply off', 
   assert.match(el.ymBand(), /Not valid/);
   assert.match(el.ymBand(), /data-ym="ask" disabled/);
   assert.match(el.ymSide(), /<code>rules\.a\.type<\/code>/);
+});
+
+test('lines changed: an inserted or removed line counts once, not every line after it', () => {
+  assert.match(panel({ text: `# new\n${TEXT}` }).ymBand(), /<b>1<\/b>/);
+  assert.match(panel({ text: TEXT.replace('  repairs: true\n', '') }).ymBand(), /<b>1<\/b>/);
+  assert.match(panel({ text: TEXT.replace('notify.phone', 'notify.a').replace('light.k', 'light.b') }).ymBand(), /<b>2<\/b>/);
+});
+
+test('an error with its line is a button that puts the editor on that line', () => {
+  const check = { valid: false, errors: [{ path: 'rules.a.type', message: 'unknown type', line: 8 }, { path: '', message: 'in an included file', line: null }], changes: [], text: TEXT };
+  const side = panel({ check }).ymSide();
+  assert.match(side, /<button class="ymgo" data-ym="jump" data-line="7" data-key=""/);
+  assert.match(side, /unknown type \(line 8\)/);
+  assert.equal((side.match(/class="ymgo"/g) || []).length, 1);
+});
+
+test('Import cancelled: the hidden input is removed and nothing changes', async () => {
+  const el = panel();
+  onClick = (input) => input.oncancel();
+  await el.ymImport();
+  assert.equal(body.children.length, 0);
+  assert.equal(el._ui.yaml.text, TEXT);
+});
+
+test('while a check runs, Check keeps its place (and the focus) but a click does nothing', async () => {
+  const el = panel({ busy: true });
+  assert.match(el.ymBand(), /id="ym-check" data-ym="check" aria-busy="true"/);
+  let asked = 0;
+  el.checkYaml = async () => { asked += 1; };
+  await el.ymAction('check');
+  assert.equal(asked, 0);
 });

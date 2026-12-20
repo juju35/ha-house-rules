@@ -451,27 +451,28 @@ async def ws_yaml_check(hass: HomeAssistant, connection: websocket_api.ActiveCon
 
     source = manager.source
     try:
-        new = await hass.async_add_executor_job(source.yaml.check_text, msg["text"])
-        shown = await hass.async_add_executor_job(source.yaml.check_text, msg["text"], True)
+        doc = await hass.async_add_executor_job(source.yaml.read_document, msg["text"], source.mode != "yaml")
     except YamlError as err:
         found = [{"path": "", "message": str(err), "line": err.line}]
         connection.send_result(msg["id"], {"valid": False, "errors": found, "changes": []})
         return
-    found = errors(new)
+    found = errors(doc.data, doc.lines)
     if found:
         connection.send_result(msg["id"], {"valid": False, "errors": found, "changes": []})
         return
     old = manager.raw
-    old_shown = old
-    if source.mode == "yaml":
-        # What runs now, its secrets hidden as written in the file (the configuration running, if the file is broken)
-        try:
-            text, _digest = await hass.async_add_executor_job(source.yaml.read_text)
-            old_shown = await hass.async_add_executor_job(source.yaml.check_text, text, True)
-        except (OSError, YamlError):
-            old_shown = old
-    result = {"valid": True, "errors": [], "changes": changes(old, new, old_shown, shown)}
-    connection.send_result(msg["id"], result)
+    diff: list[dict[str, Any]] = []
+    if doc.data != old:
+        old_shown = old
+        if source.mode == "yaml":
+            # What runs now, its secrets hidden as written in the file (the configuration running, if it is broken)
+            try:
+                text, _digest = await hass.async_add_executor_job(source.yaml.read_text)
+                old_shown = await hass.async_add_executor_job(source.yaml.check_text, text, True)
+            except (OSError, YamlError):
+                old_shown = old
+        diff = changes(old, doc.data, old_shown, doc.shown)
+    connection.send_result(msg["id"], {"valid": True, "errors": [], "changes": diff})
 
 
 @websocket_api.require_admin
@@ -485,14 +486,18 @@ async def ws_yaml_save(hass: HomeAssistant, connection: websocket_api.ActiveConn
     if (manager := _manager(hass)) is None:
         return _not_loaded(connection, msg)
     from .schema import validate_config
+    from .yamlcheck import as_json
 
     async def job() -> None:
-        data = await hass.async_add_executor_job(manager.source.yaml.check_text, msg["text"])
+        storage = manager.source.mode != "yaml"
+        doc = await hass.async_add_executor_job(manager.source.yaml.read_document, msg["text"], storage)
+        # Stored: plain JSON values (a date as its text), as the storage writes them, checked as they will be read
+        data = as_json(doc.data) if storage else doc.data
         validate_config(data)
-        if manager.source.mode == "yaml":
-            await hass.async_add_executor_job(manager.source.yaml.write_text, msg["text"], msg.get("hash"))
-        else:
+        if storage:
             await manager.source.async_save_all(data)
+        else:
+            await hass.async_add_executor_job(manager.source.yaml.write_text, msg["text"], msg.get("hash"))
         await manager.async_reload()
 
     async def current() -> dict[str, Any]:

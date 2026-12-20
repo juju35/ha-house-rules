@@ -3,9 +3,13 @@
 ## 2.1.0 - 2026-12-20
 
 ### Features
-- **YAML tab, laid out as System Hub's**: a band on top (as saved, to check, valid or not; the lines changed, not applied) with **Discard**, **Check** and **Apply** (asked first); **Copy**, **Export** (`house_rules.yaml`) and **Import** (a file put in the editor and checked, applied only with **Apply**); beside the editor, the **Plan** of the document (`settings` and each setting, `rooms` and each room, `rules` and each rule by its id with its type; a click goes to it) and **Before applying**.
+- **YAML tab, laid out as System Hub's**: a band on top (as saved, to check, valid or not; the lines an edit changes, a line added or removed counted once) with **Discard**, **Check** and **Apply** (asked first); **Copy**, **Export** (`house_rules.yaml`) and **Import** (a file put in the editor and checked, applied only with **Apply**); beside the editor, the **Plan** of the document (`settings` and each setting, `rooms` and each room, `rules` and each rule by its id with its type; a click goes to it) and **Before applying**.
 - **Check before applying** (`house_rules/yaml/check`): what is wrong in the document, path by path (the line of a YAML error), or what it changes, option by option (`settings.notify`, `rooms.<room>.<option>`, `rules.<id>.<option>`, old → new, a `!secret` shown as `<hidden>`); nothing is saved.
-- **The YAML tab edits the stored configuration too**: without `house_rules.yaml`, **Apply** saves the document in the integration's storage instead of showing it read only.
+- **The YAML tab edits the stored configuration too**: without `house_rules.yaml`, **Apply** saves the document in the integration's storage instead of showing it read only. `!secret` and `!include` need the file there (they would be stored resolved, a secret in clear): **Check** points to their line.
+- **Errors with their line**: each error found by **Check** gives the line of its option (or of its rule, for an option missing); a click puts the editor on it, the line selected.
+
+### Fixes
+- A rule whose `type` is a list or a mapping is an invalid rule like any other, instead of stopping the whole reload of the configuration.
 
 ## 2.0.0 - 2026-12-20
 

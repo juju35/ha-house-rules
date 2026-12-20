@@ -326,11 +326,7 @@ class YamlSource:
         """The main file as written, and its hash."""
         return self.path.read_text(encoding="utf-8"), file_hash(self.path)
 
-    def check_text(self, text: str, masked: bool = False) -> dict[str, Any]:
-        """Parse a whole file's text (includes and secrets resolved) into the plain configuration.
-
-        `masked`: the secrets as HIDDEN, for what the YAML tab shows of a change.
-        """
+    def _parse(self, text: str) -> CommentedMap:
         try:
             doc = _yaml().load(io.StringIO(text)) or CommentedMap()
         except Exception as err:
@@ -338,6 +334,9 @@ class YamlSource:
             raise YamlError(str(err).splitlines()[0], str(self.path), mark.line + 1 if mark else None) from err
         if not isinstance(doc, dict):
             raise YamlError("the file must be a mapping (settings, rooms, rules)", str(self.path))
+        return doc
+
+    def _sections(self, doc: CommentedMap, masked: bool) -> dict[str, Any]:
         data: dict[str, Any] = {}
         for section in SECTIONS:
             node = doc.get(section)
@@ -349,6 +348,27 @@ class YamlSource:
             else:
                 data[section] = {k: v for p in inc[1] for k, v in self.plain(self._read(p) or {}, masked).items()}
         return data
+
+    def check_text(self, text: str, masked: bool = False) -> dict[str, Any]:
+        """Parse a whole file's text (includes and secrets resolved) into the plain configuration.
+
+        `masked`: the secrets as HIDDEN, for what the YAML tab shows of a change.
+        """
+        return self._sections(self._parse(text), masked)
+
+    def read_document(self, text: str, storage: bool = False) -> Document:
+        """A whole document read once, for the YAML tab: its configuration, the same with the secrets hidden, and the
+        line of each path (`rules.<id>.<option>`) in the text.
+
+        `storage`: the document goes to the integration's storage, which keeps values, not `!secret` or `!include`
+        (they would be stored resolved, the secret in clear): refused, with their line.
+        """
+        doc = self._parse(text)
+        lines, tags = _line_map(doc)
+        if storage and tags:
+            tag, line = tags[0]
+            raise YamlError(f"{tag} needs house_rules.yaml: switch to YAML first", str(self.path), line)
+        return Document(self._sections(doc, False), self._sections(doc, True), lines)
 
     def write_text(self, text: str, expected_hash: str | None) -> None:
         """Replace the main file with `text` (refused when it changed since `expected_hash` was read)."""
@@ -372,6 +392,56 @@ class YamlSource:
                 _yaml().dump(item, buf)
                 return buf.getvalue()
         return None
+
+
+@dataclass
+class Document:
+    """A document of the YAML tab, read once."""
+
+    data: dict[str, Any]
+    shown: dict[str, Any]
+    lines: dict[str, int]
+
+
+def rule_key(rule: Any, index: int) -> str:
+    """How the YAML tab names a rule in a path: its id, else its place (#1, #2…)."""
+    rid = rule.get("id") if isinstance(rule, dict) else None
+    return str(rid) if rid not in (None, "") else f"#{index + 1}"
+
+
+def _line_map(doc: CommentedMap) -> tuple[dict[str, int], list[tuple[str, int | None]]]:
+    """The line (1-based) of each path of the document's own text, and its tags (`!secret`, `!include`…) with theirs."""
+    lines: dict[str, int] = {}
+    tags: list[tuple[str, int | None]] = []
+
+    def at(node: Any, key: Any, seq: bool = False) -> int | None:
+        try:
+            return (node.lc.item(key) if seq else node.lc.key(key))[0] + 1
+        except (AttributeError, KeyError, IndexError, TypeError):
+            return None
+
+    def walk(node: Any, path: str, line: int | None) -> None:
+        if isinstance(node, TaggedScalar):
+            tags.append((str(node.tag.value), line))
+            return
+        if isinstance(node, dict):
+            for key, value in node.items():
+                where = at(node, key)
+                sub = f"{path}.{key}" if path else str(key)
+                if where is not None:
+                    lines.setdefault(sub, where)
+                walk(value, sub, where)
+        elif isinstance(node, list):
+            for i, value in enumerate(node):
+                where = at(node, i, seq=True)
+                # A rule by its id, as the check names it; anything else by its place in the list
+                sub = f"{path}.{rule_key(value, i)}" if path == "rules" else f"{path}.{i}"
+                if where is not None:
+                    lines.setdefault(sub, where)
+                walk(value, sub, where)
+
+    walk(doc, "", None)
+    return lines, tags
 
 
 def _to_node(value: Any) -> Any:
