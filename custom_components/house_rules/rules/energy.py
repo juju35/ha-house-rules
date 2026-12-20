@@ -210,14 +210,38 @@ class LoadShedding(Rule):
     async def async_start(self) -> None:
         for entity in self._shed():
             self.manager.block(entity, self.id)
-        self.track(self.cfg["loads"], self._on_load)
+        self.track(self.loads(), self._on_load)
         self.track([load["entity_id"] for load in self.cfg["surplus_loads"]], self._on_surplus_load)
         self.every(5, self._tick)
 
     async def async_stop(self) -> None:
-        for entity in self.cfg["loads"]:
+        for entity in self.loads():
             self.manager.unblock(entity, self.id)
         await super().async_stop()
+
+    def loads(self) -> list[str]:
+        """The loads' entities, in shedding order (a load is an entity, or a mapping with its `mode`)."""
+        return [load if isinstance(load, str) else load["entity_id"] for load in self.cfg["loads"]]
+
+    def _load(self, entity: str) -> dict[str, Any]:
+        """A load's own options: `mode` (`off`, or `pause` with its `pause` / `resume` actions)."""
+        for load in self.cfg["loads"]:
+            if isinstance(load, dict) and load["entity_id"] == entity:
+                return load
+        return {"entity_id": entity, "mode": "off"}
+
+    async def _switch(self, entity: str, on: bool) -> bool:
+        """Turn a load off or back on; an appliance in `mode: pause` is paused and resumed instead."""
+        load = self._load(entity)
+        if load["mode"] != "pause":
+            return await self.manager.call("homeassistant", "turn_on" if on else "turn_off", {"entity_id": entity})
+        action = load["resume" if on else "pause"]
+        if isinstance(action, dict):
+            domain = action["entity_id"].split(".", 1)[0]
+            data = {"entity_id": action["entity_id"], "option": action["option"]}
+            return await self.manager.call(domain, "select_option", data)
+        domain = action.split(".", 1)[0]
+        return await self.manager.call(domain, "turn_on" if domain == "script" else "press", {"entity_id": action})
 
     def _shed(self) -> list[str]:
         """The loads cut, in the order they were cut (persisted: a restart restores them as usual)."""
@@ -292,7 +316,7 @@ class LoadShedding(Rule):
 
     def consumers(self) -> list[dict[str, Any]]:
         """The biggest consumers now, biggest first: `consumers` (power sensors), else the loads' own sensors."""
-        sensors = self.cfg["consumers"] or [p for e in self.cfg["loads"] if (p := self._power_of(e))]
+        sensors = self.cfg["consumers"] or [p for e in self.loads() if (p := self._power_of(e))]
         out = []
         for sensor in dict.fromkeys(sensors):
             watts = power_w(self, sensor)
@@ -478,11 +502,11 @@ class LoadShedding(Rule):
             self.data.pop("episode", None)
         if self.cfg["surplus_loads"]:
             await self._surplus_tick(now)
-        if not self.cfg["loads"]:
+        if not self.loads():
             return
         if self.forced():
             # One pass (a load that fails to turn off waits RETRY_AFTER before it is tried again).
-            for entity in [e for e in self.cfg["loads"] if self._can_cut(e) and e not in self._kept()]:
+            for entity in [e for e in self.loads() if self._can_cut(e) and e not in self._kept()]:
                 await self._cut(entity, "during")
             self.above_since = self.below_since = None
             return
@@ -524,14 +548,15 @@ class LoadShedding(Rule):
         first = not self._shed()
         sensor = self._power_of(entity)
         drew = power_w(self, sensor) if sensor else None
-        ok = await self.manager.call("homeassistant", "turn_off", {"entity_id": entity})
+        ok = await self._switch(entity, False)
         if ok:
             self.failed.pop(entity, None)
             self._shed().append(entity)
-            self._shed_info()[entity] = {"at": dt_util.utcnow().timestamp(), "power": drew}
+            mode = self._load(entity)["mode"]
+            self._shed_info()[entity] = {"at": dt_util.utcnow().timestamp(), "power": drew, "mode": mode}
             self.manager.block(entity, self.id)
             self._day()["shed"] += 1
-            self._event("shed", entity, drew)
+            self._event("paused" if mode == "pause" else "shed", entity, drew)
             if why != "test":
                 self.data["episode"] = True
         else:
@@ -558,11 +583,11 @@ class LoadShedding(Rule):
 
     def _next(self) -> str | None:
         """The next load to cut."""
-        return next((e for e in self.cfg["loads"] if self._can_cut(e)), None)
+        return next((e for e in self.loads() if self._can_cut(e)), None)
 
     async def _restore(self, entity: str, why: str) -> bool:
         """Turn a cut load back on. It leaves the shed list only once that worked: a failure is tried again."""
-        ok = await self.manager.call("homeassistant", "turn_on", {"entity_id": entity})
+        ok = await self._switch(entity, True)
         if ok:
             self.failed.pop(entity, None)
             for held in (self._shed(), self._give_back_list()):
@@ -624,7 +649,7 @@ class LoadShedding(Rule):
             "power": self.power(),
             "max_power": self.cfg.get("max_power"),
             "restore_below": self.restore_below(),
-            "loads": self.cfg["loads"],
+            "loads": self.loads(),
             "unit": self.unit(),
             "margin": self.margin(),
             "consumers": self.consumers(),

@@ -293,6 +293,36 @@ SURPLUS_LOAD = vol.Schema(
 )
 
 
+def _paused_load(load: dict[str, Any]) -> dict[str, Any]:
+    if load["mode"] == "pause" and not (load.get("pause") and load.get("resume")):
+        raise vol.Invalid("a load in mode pause needs pause and resume")
+    return load
+
+
+# A paused appliance's pause and resume: a button (pressed), a script (run), or a select and the option to pick.
+LOAD_ACTION = vol.Any(
+    vol.All(cv.entity_id, cv.entity_domain(("button", "input_button", "script"))),
+    vol.Schema(
+        {vol.Required("entity_id"): cv.entity_domain(("select", "input_select")), vol.Required("option"): cv.string}
+    ),
+)
+# A load: an entity turned off (the default), or an appliance put in pause (`mode: pause`) and resumed by the rule.
+LOAD = vol.Any(
+    cv.entity_id,
+    vol.All(
+        vol.Schema(
+            {
+                vol.Required("entity_id"): cv.entity_id,
+                vol.Optional("mode", default="off"): vol.In(("off", "pause")),
+                vol.Optional("pause"): LOAD_ACTION,
+                vol.Optional("resume"): LOAD_ACTION,
+            }
+        ),
+        _paused_load,
+    ),
+)
+
+
 def _load_shedding(data: dict[str, Any]) -> dict[str, Any]:
     shedding = [k for k in ("power_entity", "max_power", "loads") if data.get(k)]
     if shedding and len(shedding) < 3:
@@ -369,8 +399,9 @@ TYPE_SCHEMAS: dict[str, vol.Schema] = {
                 vol.Optional("power_entity"): cv.entity_id,
                 vol.Optional("max_power"): vol.All(vol.Coerce(float), vol.Range(min=1)),
                 vol.Optional("restore_below"): WATTS,
-                # In shedding order: the first is cut first, restored last.
-                vol.Optional("loads", default=list): ENTITIES,
+                # In shedding order: the first is cut first, restored last. An entity (turned off), or a mapping with
+                # `mode: pause` and the `pause` / `resume` actions of an appliance that can wait.
+                vol.Optional("loads", default=list): vol.All(cv.ensure_list, [LOAD]),
                 # The power sensors shown as the biggest consumers (default: the loads' own power sensors).
                 vol.Optional("consumers", default=list): ENTITIES,
                 # Solar surplus: the power sent to the grid (W, kW), or the grid's power where < 0 is sent
