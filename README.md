@@ -96,9 +96,9 @@ And around the rules:
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-suggestions.png" alt="Suggestions tab: rules proposed from the habits of the house" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-suggestions-dark.png" alt="Suggestions tab: rules proposed from the habits of the house, dark mode" width="700"> |
 
-| YAML tab: the whole house_rules.yaml, editable | Dark mode |
+| YAML tab: the whole configuration, checked before it is applied | Dark mode |
 |---|---|
-| <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-yaml.png" alt="YAML tab: the whole house_rules.yaml, editable" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-yaml-dark.png" alt="YAML tab: the whole house_rules.yaml, editable, dark mode" width="700"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-yaml.png" alt="YAML tab: the whole configuration, checked before it is applied" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-yaml-dark.png" alt="YAML tab: the whole configuration, checked before it is applied, dark mode" width="700"> |
 
 | Settings tab: configuration source, global conditions and import | Dark mode |
 |---|---|
@@ -185,7 +185,7 @@ The file is picked up within a few seconds, no restart needed. The cards are add
 | Rooms | Describe each room (lights, openings, presence, light level, covers, naps); **Discover** fills them from your Home Assistant areas |
 | Journal | Search what the rules did, day by day — and what they did not do, and why (**Not done**, **Pauses**) |
 | Suggestions | Rules proposed from the habits of the house over the last 30 days (read again each night, or **Analyze now**) — `auto_off`, `standby_cut`, and `vacuum_follow` for a robot vacuum with a current-room sensor once rooms with lights are described: **Create the rule** opens it in the editor, **Ignore** never proposes it again |
-| YAML | Edit the whole `house_rules.yaml` (read-only copy when the configuration is stored by the integration) |
+| YAML | Edit the whole configuration — `house_rules.yaml` as written, or the integration's storage without the file: **Check** lists what is wrong or what changes, path by path (`rules.<id>.<option>`, secrets hidden), **Apply** (asked first) saves it; a **Plan** lists each setting, each room and each rule (by id, with its type) and jumps to it; **Copy**, **Export**, **Import** |
 | Settings | Configuration source, global conditions, notification target, Assist sentences, import |
 
 The **All rules** switch of the top bar pauses every rule (`switch.house_rules_all_rules`); switched off, it also ends the alerts running (flashing lights, chimes, escalations, a doorbell's flash) — what a leak cut stays cut. Editing is for administrators. **+15 min** and **turn off** on a timer or a lit room are open to every user.
@@ -779,6 +779,7 @@ Once everyone has left (the `people`, or every person) for `delay`, checks the `
 - **Panel → file**: only the saved rule's block is rewritten (found by `id`, in the file it comes from), comments kept, `!secret` values left as they are unless changed. The previous file is kept as `house_rules.yaml.bak`, the new one written atomically.
 - **File → panel**: changes are picked up within 5 seconds (or with `house_rules.reload`); only the changed rules restart, the others keep their timers and alerts.
 - **Conflict**: a save over a file changed meanwhile is refused and both versions are shown.
+- **YAML tab**: **Check** reads the edited document without saving — what is wrong in it (path and message, the line of a YAML error) or what it changes (`settings.notify`, `rooms.Kitchen.light`, `rules.<id>.<option>`, old → new, a `!secret` shown as `<hidden>`); **Apply** is offered once the text checked is valid, asks first, then writes the file (a `.bak` copy kept) or, without `house_rules.yaml`, the integration's storage — where `!secret` and `!include` are refused (they need the file). Each error comes with its line; a click on it puts the editor there. Comments or order alone are applied too, without restarting a rule. **Import** puts a file in the editor and checks it; nothing is applied before **Apply**.
 - **Invalid file**: the last valid configuration keeps running, a repair points to the line and editing in the panel is paused until the file is fixed; an invalid rule alone is skipped (repair listing it).
 - Runtime state (timers, attempts, snoozes, journal) is never written to the YAML.
 

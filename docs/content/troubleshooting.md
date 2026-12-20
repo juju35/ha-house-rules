@@ -88,6 +88,10 @@ They were turned off, not deleted: once the rules do the job, delete the automat
 
 A button only answers an alert that is still on: once it has ended (the fridge closed, someone back home), a tap does nothing. **Snooze** and **Fix it** also need the Companion app to be signed in with an administrator; anyone can **Acknowledge**. The Journal lists a refused tap as *skipped*, with the reason.
 
+## The YAML tab refuses `!secret` or `!include`
+
+Without `/config/house_rules.yaml`, the YAML tab saves the configuration in the integration's storage, which keeps values only: a `!secret` would be stored resolved, the secret in clear. **Check** shows the line that holds it. Write the value itself, or use **Settings → Switch to YAML** first: in the file, `!secret` and `!include` work anywhere.
+
 ## Still stuck?
 
 [Open an issue](https://github.com/juju35/ha-house-rules/issues), with the diagnostics (**Settings → Devices & services → House Rules → Download diagnostics**).

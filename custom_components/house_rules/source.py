@@ -91,6 +91,11 @@ class ConfigSource:
         self.raw[section] = value
         await self.store.async_save(self.raw)
 
+    async def async_save_all(self, data: dict[str, Any]) -> None:
+        """The whole configuration replaced in the integration's storage (the YAML tab, without house_rules.yaml)."""
+        self.raw = {**copy.deepcopy(EMPTY), **{k: copy.deepcopy(data[k]) for k in EMPTY if k in data}}
+        await self.store.async_save(self.raw)
+
     async def async_switch_to_yaml(self) -> None:
         """Write house_rules.yaml from the stored configuration; the file is the source from then on."""
         if await self.hass.async_add_executor_job(self.yaml.exists):

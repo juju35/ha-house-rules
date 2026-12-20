@@ -48,7 +48,16 @@ Rules proposed from the habits of the house over the last 30 days, read again ea
 
 ## YAML
 
-The whole configuration as a file, for those who prefer it. Saving checks everything first and keeps a backup.
+The whole configuration as one YAML document, for those who prefer it — `house_rules.yaml` as written, or the configuration the integration stores when there is no file.
+
+1. Edit the document. The band on top counts the lines changed; the **Plan** beside the editor lists what the document holds — each setting, each room, each rule (by its id, with its type): click one to go to it in the editor.
+2. Press **Check**. Nothing is saved: **Before applying** lists what is wrong (where, and why — click an error to go to its line) or what changes, one line per option, old → new. A secret stays hidden.
+3. Press **Apply**, then confirm. The file keeps a `.bak` copy and only the rules that changed restart. **Discard** goes back to the saved document.
+
+**Copy**, **Export** (downloads `house_rules.yaml`) and **Import** (puts a file in the editor and checks it, nothing applied before **Apply**) sit above the editor.
+
+> [!EXAMPLE]
+> Change `delay: "00:00:10"` to `delay: "00:00:30"` in the `fridge_plugs` rule, press **Check**: *Before applying* shows `rules.fridge_plugs.delay  00:00:10 → 00:00:30`. **Apply**, confirm: only that rule restarts.
 
 ![YAML tab](shot:panel-yaml|700)
 
