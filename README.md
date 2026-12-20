@@ -643,7 +643,7 @@ Above `max_power` for `shed_after`, the next load of the list is turned off (and
 | `power_entity` | required | The whole house's power (W; kW and kVA are converted) |
 | `max_power` | required | Above this, loads are cut |
 | `restore_below` | 80 % of `max_power` | Under this, loads come back |
-| `loads` | required | Entities to turn off, in order (anything `homeassistant.turn_off` handles: switches, climates, water heaters…) |
+| `loads` | required | Entities to turn off, in order (anything `homeassistant.turn_off` handles: switches, climates, water heaters…); or, for an appliance that can wait, a mapping `entity_id`, `mode: pause`, `pause` and `resume` (see below) |
 | `consumers` | the loads' power sensors | Power sensors of the biggest consumers, for the margin's breakdown (the power card's stacked bar); by default the power sensor of each load's device |
 | `shed_after` | `00:00:10` | How long above `max_power` before each cut |
 | `restore_after` | `00:05:00` | How long under `restore_below` before each restore |
@@ -651,6 +651,25 @@ Above `max_power` for `shed_after`, the next load of the list is turned off (and
 | `message` | the loads cut | Notification text |
 
 **Cancel** (or the notification's button) restores every load now. Switched off, deleted or renamed, the rule gives back the loads it cut.
+
+**Appliances put in pause.** A dryer or a dishwasher that can pause is better paused than cut: with `mode: pause`, the rule runs its `pause` action instead of turning it off, and its `resume` action instead of turning it back on — the appliance carries on where it stopped. `pause` and `resume` are each a `button` or `input_button` (pressed), a `script` (run), or a `select` / `input_select` with the `option` to pick. `entity_id` is the appliance entity the rule watches: it is paused only while it is not `off`. The card shows it as « Paused at … · resumes by itself », the journal as paused.
+
+```yaml
+- id: power_margin
+  type: load_shedding
+  power_entity: sensor.linky_apparent_power
+  max_power: 9000
+  loads:
+    - switch.water_heater
+    - entity_id: sensor.tumble_dryer_state
+      mode: pause
+      pause: button.tumble_dryer_pause
+      resume: button.tumble_dryer_start
+    - entity_id: sensor.dishwasher_state
+      mode: pause
+      pause: {entity_id: select.dishwasher_programme_control, option: pause}
+      resume: {entity_id: select.dishwasher_programme_control, option: resume}
+```
 
 **The margin.** With `max_power`, the rule shows what is left before the limit (`margin`, in the power sensor's unit: VA for an apparent power, else W) as its own sensor, `sensor.<rule>_power_margin`, and counts the loads shed now in `sensor.<rule>_loads_shed`. It keeps today's figures (reset at local midnight, kept over a restart): the loads shed, the **trips avoided** (a shedding that brought the house back under `max_power`), the peak, the power every 5 minutes and the journal of what was shed and given back. The [power card](#cards) and the panel's **Load shedding** tab show them.
 

@@ -18,7 +18,7 @@ What is happening now: alerts (acknowledge, snooze), tonight's presence simulati
 
 ## Load shedding
 
-Shown once a load shedding rule has a limit (`max_power`). Today's power against the limit, with the margin now; the journal of the day — the loads still off, and those that came back, after how long; and three figures: the loads shed today, the **trips avoided** (a shedding that brought the house back under the limit before the breaker cut it) and the day's peak. The loads are shed in your priority order once the margin is gone, and come back one by one, never two at once.
+Shown once a load shedding rule has a limit (`max_power`). Today's power against the limit, with the margin now; the journal of the day — the loads still off (shed, or paused for an appliance that can wait), and those that came back, after how long; and three figures: the loads shed today, the **trips avoided** (a shedding that brought the house back under the limit before the breaker cut it) and the day's peak. The loads are shed in your priority order once the margin is gone, and come back one by one, never two at once.
 
 ![Load shedding tab](shot:panel-power|700)
 

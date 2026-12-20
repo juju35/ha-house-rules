@@ -106,6 +106,7 @@ ICONS = {
     "microphone": "M12,2A3,3 0 0,1 15,5V11A3,3 0 0,1 12,14A3,3 0 0,1 9,11V5A3,3 0 0,1 12,2M19,11C19,14.53 16.39,17.44 13,17.93V21H11V17.93C7.61,17.44 5,14.53 5,11H7A5,5 0 0,0 12,16A5,5 0 0,0 17,11H19Z",
     "motion-sensor": "M10,0.2C9,0.2 8.2,1 8.2,2C8.2,3 9,3.8 10,3.8C11,3.8 11.8,3 11.8,2C11.8,1 11,0.2 10,0.2M15.67,1A7.33,7.33 0 0,0 23,8.33V7A6,6 0 0,1 17,1H15.67M18.33,1C18.33,3.58 20.42,5.67 23,5.67V4.33C21.16,4.33 19.67,2.84 19.67,1H18.33M21,1A2,2 0 0,0 23,3V1H21M7.92,4.03C7.75,4.03 7.58,4.06 7.42,4.11L2,5.8V11H3.8V7.33L5.91,6.67L2,22H3.8L6.67,13.89L9,17V22H10.8V15.59L8.31,11.05L9.04,8.18L10.12,10H15V8.2H11.38L9.38,4.87C9.08,4.37 8.54,4.03 7.92,4.03Z",
     "pencil-outline": "M14.06,9L15,9.94L5.92,19H5V18.08L14.06,9M17.66,3C17.41,3 17.15,3.1 16.96,3.29L15.13,5.12L18.88,8.87L20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18.17,3.09 17.92,3 17.66,3M14.06,6.19L3,17.25V21H6.75L17.81,9.94L14.06,6.19Z",
+    "pause": "M14,19H18V5H14M6,19H10V5H6V19Z",
     "play": "M8,5.14V19.14L19,12.14L8,5.14Z",
     "plus": "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z",
     "power": "M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13",
@@ -372,7 +373,7 @@ SHEDDING = rule(
     shed=["switch.water_heater", "switch.tumble_dryer"],
     shed_info={
         "switch.water_heater": {"at": ago(108), "power": 2200},
-        "switch.tumble_dryer": {"at": ago(105), "power": 2400},
+        "switch.tumble_dryer": {"at": ago(105), "power": 2400, "mode": "pause"},
     },
     today={
         "shed": 3,
@@ -410,7 +411,7 @@ SHEDDING = rule(
             },
             {
                 "ts": ago(105),
-                "action": "shed",
+                "action": "paused",
                 "entity_id": "switch.tumble_dryer",
                 "name": "Tumble dryer",
                 "power": 2400,
@@ -749,7 +750,7 @@ def hass_data(snap):
 # A hass object as Home Assistant gives it: states, locale, dark mode, and a connection whose commands answer with the
 # mock data (the panel and the cards share one subscription).
 HASS = """(data, dark) => ({
-    states: data.states, areas: data.areas, entities: data.entities, devices: {}, language: "en", locale: { language: "en" }, themes: { darkMode: dark },
+    states: data.states, areas: data.areas, entities: data.entities, devices: {}, language: "en", locale: { language: "en", time_format: "24" }, themes: { darkMode: dark },
     callService: async () => {},
     connection: {
         subscribeMessage: (callback) => {

@@ -63,7 +63,7 @@ type: custom:house-rules-activity-card
 
 ## Power margin
 
-How much is left before the subscribed power of a load shedding rule (in kVA with an apparent power meter), the biggest consumers on a stacked bar, then the loads shed now in your priority order — when, what they drew, and the power under which they come back. **Resume everything** turns them all back on (administrators); **Priorities** opens the Rules tab, where the order of the loads is set.
+How much is left before the subscribed power of a load shedding rule (in kVA with an apparent power meter), the biggest consumers on a stacked bar, then the loads shed now in your priority order — when, what they drew, and the power under which they come back. An appliance put in pause (`mode: pause`) shows « Paused at … · resumes by itself »: House Rules starts it again once there is room. **Resume everything** turns them all back on (administrators); **Priorities** opens the Rules tab, where the order of the loads is set.
 
 ![Power margin card](shot:card-power|368)
 
