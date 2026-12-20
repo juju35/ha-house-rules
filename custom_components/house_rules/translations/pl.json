@@ -48,6 +48,12 @@
       },
       "energy_saved": {
         "name": "Zaoszczędzona energia"
+      },
+      "margin": {
+        "name": "Zapas mocy"
+      },
+      "shed_loads": {
+        "name": "Odłączone odbiorniki"
       }
     },
     "button": {

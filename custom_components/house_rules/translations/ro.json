@@ -48,6 +48,12 @@
       },
       "energy_saved": {
         "name": "Energie economisită"
+      },
+      "margin": {
+        "name": "Marjă de putere"
+      },
+      "shed_loads": {
+        "name": "Consumatori deconectați"
       }
     },
     "button": {

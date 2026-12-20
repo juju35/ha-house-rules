@@ -5,9 +5,9 @@ from __future__ import annotations
 from typing import Any, ClassVar
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
-from homeassistant.const import UnitOfEnergy
+from homeassistant.const import UnitOfApparentPower, UnitOfEnergy, UnitOfPower
 
-from .const import RULE_TYPES, STATES
+from .const import LOAD_SHEDDING, RULE_TYPES, STATES
 from .entity import HouseRulesEntity, setup_rule_entities
 
 
@@ -17,7 +17,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         hass,
         entry,
         async_add_entities,
-        lambda m, rid: [RuleSensor(m, rid)],
+        lambda m, rid: [RuleSensor(m, rid), *_shedding_sensors(m, rid)],
         [AlertsSensor(manager), TimersSensor(manager), EnergySavedSensor(manager)],
     )
 
@@ -108,3 +108,72 @@ class EnergySavedSensor(HouseRulesEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         return {"actions": self.manager.stats()["count"]}
+
+
+def _shedding_sensors(manager, rule_id: str) -> list[SensorEntity]:
+    """A load_shedding rule that watches a limit: its margin, and the loads it holds cut."""
+    rule = manager.rules[rule_id]
+    if rule.type != LOAD_SHEDDING or not rule.cfg.get("max_power"):
+        return []
+    return [MarginSensor(manager, rule_id), ShedLoadsSensor(manager, rule_id)]
+
+
+class MarginSensor(HouseRulesEntity, SensorEntity):
+    """What is left before the subscribed power (W, or VA for an apparent power sensor), < 0 above it."""
+
+    _attr_translation_key = "margin"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, manager, rule_id: str) -> None:
+        super().__init__(manager, rule_id)
+        self._attr_unique_id = f"rule_{rule_id}_margin"
+
+    @property
+    def _va(self) -> bool:
+        return bool(self.rule) and self.rule.unit() == "VA"
+
+    @property
+    def device_class(self) -> SensorDeviceClass:
+        return SensorDeviceClass.APPARENT_POWER if self._va else SensorDeviceClass.POWER
+
+    @property
+    def native_unit_of_measurement(self) -> str:
+        return UnitOfApparentPower.VOLT_AMPERE if self._va else UnitOfPower.WATT
+
+    @property
+    def native_value(self) -> float | None:
+        return self.rule.margin() if self.rule else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        if not self.rule:
+            return {}
+        return {"max_power": self.rule.cfg.get("max_power"), "power": self.rule.power()}
+
+
+class ShedLoadsSensor(HouseRulesEntity, SensorEntity):
+    """How many loads the rule holds cut now; which ones, and today's figures, in the attributes."""
+
+    _attr_translation_key = "shed_loads"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, manager, rule_id: str) -> None:
+        super().__init__(manager, rule_id)
+        self._attr_unique_id = f"rule_{rule_id}_shed"
+
+    @property
+    def native_value(self) -> int | None:
+        return len(self.rule.attributes()["shed"]) if self.rule else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        if not self.rule:
+            return {}
+        attributes = self.rule.attributes()
+        today = attributes["today"]
+        return {
+            "loads": attributes["shed"],
+            "shed_today": today["shed"],
+            "trips_avoided_today": today["avoided"],
+            "peak_today": today["peak"],
+        }

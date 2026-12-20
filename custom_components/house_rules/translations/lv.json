@@ -48,6 +48,12 @@
       },
       "energy_saved": {
         "name": "Ietaupītā enerģija"
+      },
+      "margin": {
+        "name": "Jaudas rezerve"
+      },
+      "shed_loads": {
+        "name": "Atslēgtās slodzes"
       }
     },
     "button": {

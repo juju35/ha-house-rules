@@ -7,4 +7,5 @@ import "./fold-css.js";
 import "./fold.js";
 import "./panel.js";
 import "./yaml-tab.js";
+import "./power-tab.js";
 import "./styles.js";

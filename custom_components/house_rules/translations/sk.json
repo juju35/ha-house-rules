@@ -48,6 +48,12 @@
       },
       "energy_saved": {
         "name": "Ušetrená energia"
+      },
+      "margin": {
+        "name": "Rezerva výkonu"
+      },
+      "shed_loads": {
+        "name": "Odpojené spotrebiče"
       }
     },
     "button": {

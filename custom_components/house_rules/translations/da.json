@@ -48,6 +48,12 @@
       },
       "energy_saved": {
         "name": "Sparet energi"
+      },
+      "margin": {
+        "name": "Effektmargin"
+      },
+      "shed_loads": {
+        "name": "Afkoblede belastninger"
       }
     },
     "button": {

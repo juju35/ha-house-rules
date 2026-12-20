@@ -277,6 +277,27 @@ during:
   states: [red]
 ```
 
+## See what eats the margin
+
+> Type in the panel: **`load_shedding`**
+
+A 9 kVA subscription: the power card shows what is left before it, split between the oven, the heat pump and the dishwasher. When the margin is gone, the water heater is shed first, then the tumble dryer is paused (not cut: it carries on where it stopped); under 7 kVA they come back one by one.
+
+```yaml
+id: power_margin
+type: load_shedding
+power_entity: sensor.linky_apparent_power
+max_power: 9000
+restore_below: 7000
+loads:
+  - switch.water_heater
+  - entity_id: sensor.tumble_dryer_state
+    mode: pause
+    pause: button.tumble_dryer_pause
+    resume: button.tumble_dryer_start
+consumers: [sensor.oven_power, sensor.heat_pump_power, sensor.dishwasher_power]
+```
+
 ## Heat the water with the sun
 
 > Type in the panel: **`load_shedding`**

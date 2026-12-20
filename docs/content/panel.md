@@ -8,13 +8,22 @@ subtitle: A tour of the House Rules page in the sidebar, tab by tab.
 > [!SUMMARY]
 > The **House Rules** page of the sidebar holds everything. **Activity** shows what is happening now, **Rules** lists your rules, **Journal** tells you what happened — the first place to look when something surprised you.
 
-Seven tabs, from left to right. At the top, the **All rules** switch pauses every rule at once (and back on, they all act again). The panel follows your Home Assistant theme; this guide too.
+Seven tabs, from left to right — eight with a load shedding rule watching a limit. At the top, the **All rules** switch pauses every rule at once (and back on, they all act again). The panel follows your Home Assistant theme; this guide too.
 
 ## Activity
 
 What is happening now: alerts (acknowledge, snooze), tonight's presence simulation while it runs (when each light goes on and off), the appliances running a cycle (their estimated end, energy, cost and next maintenance), running timers and plugs in standby counting down (+15 min, turn off — after a restart, a badge says they were restored), rooms lit by presence, and the state of every rule (**Resume** one that is paused or stepped back).
 
 ![Activity tab](shot:panel-activity|700)
+
+## Load shedding
+
+Shown once a load shedding rule has a limit (`max_power`). Today's power against the limit, with the margin now; the journal of the day — the loads still off (shed, or paused for an appliance that can wait), and those that came back, after how long; and three figures: the loads shed today, the **trips avoided** (a shedding that brought the house back under the limit before the breaker cut it) and the day's peak. The loads are shed in your priority order once the margin is gone, and come back one by one, never two at once.
+
+![Load shedding tab](shot:panel-power|700)
+
+> [!EXAMPLE]
+> The oven and the dryer run while the water heater warms up: the margin drops to zero, the water heater is shed and the journal shows when, and how high the power went. An hour later it is back, with « 52 min off ».
 
 ## Rules
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.0 - 2026-12-20
+
+### Features
+- **Power margin card** (`custom:house-rules-power-card`): what is left before a `load_shedding` rule's `max_power` (kVA with an apparent power sensor), a stacked bar of the biggest consumers and the rest of the house, the loads shed now in priority order (when, what they drew, the power under which they come back), **Resume everything** and **Priorities**; an illustrated header of its own (the breaker board, one breaker red per load shed, and the meter's needle at the power drawn). Options: `title`, `rule`.
+- **Load shedding tab** in the panel, shown once a `load_shedding` rule has a `max_power`: today's power against the limit and the margin now, the day's journal (the loads still off, and those back after how long), the loads shed today, the trips avoided and the peak.
+- **Margin sensors**: `sensor.<rule>_power_margin` (W or VA, below 0 over the limit) and `sensor.<rule>_loads_shed` (loads shed now; today's sheds, trips avoided and peak as attributes).
+- **Appliances put in pause**: a load can be a mapping with `mode: pause` and its `pause` / `resume` actions (a button, a script, or a select and its option): the rule pauses it instead of turning it off and resumes it itself; the card shows « Paused at … · resumes by itself », the journal « paused ».
+- **`consumers`**: the power sensors of the biggest consumers, for the margin's breakdown (by default, the power sensor of each load's device). New attributes: `unit`, `margin`, `consumers`, `shed_info`, `today` (kept over a restart, reset at local midnight).
+
 ## 2.1.0 - 2026-12-20
 
 ### Features

@@ -48,6 +48,12 @@
       },
       "energy_saved": {
         "name": "Sparad energi"
+      },
+      "margin": {
+        "name": "Effektmarginal"
+      },
+      "shed_loads": {
+        "name": "Bortkopplade laster"
       }
     },
     "button": {

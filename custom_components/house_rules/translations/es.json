@@ -48,6 +48,12 @@
       },
       "energy_saved": {
         "name": "Energía ahorrada"
+      },
+      "margin": {
+        "name": "Margen de potencia"
+      },
+      "shed_loads": {
+        "name": "Cargas desconectadas"
       }
     },
     "button": {

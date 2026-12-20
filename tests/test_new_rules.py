@@ -181,6 +181,115 @@ async def test_load_shedding_cuts_in_order_and_restores_last_first(hass: HomeAss
     assert not manager.is_blocked("switch.water_heater")
 
 
+async def test_load_shedding_margin_consumers_and_the_day(hass: HomeAssistant, calls):
+    """The margin before the limit, the biggest consumers (the loads' own power sensors), today's figures and the
+    two sensors: shed, a trip avoided once the power is back under the limit, the journal, the curve."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    other = MockConfigEntry(domain="test")
+    other.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(config_entry_id=other.entry_id, identifiers={("test", "heater")})
+    registry = er.async_get(hass)
+    for entity, uid in (("switch.water_heater", "heater_switch"), ("sensor.water_heater_power", "heater_power")):
+        domain, name = entity.split(".")
+        registry.async_get_or_create(domain, "test", uid, suggested_object_id=name, device_id=device.id)
+    hass.states.async_set("sensor.house_power", "5200", {"unit_of_measurement": "VA"})
+    hass.states.async_set("switch.water_heater", "on")
+    hass.states.async_set("climate.office", "heat")
+    hass.states.async_set("sensor.tempo", "blue")
+    manager = await start(hass, SHEDDING, calls)
+    hass.states.async_set("sensor.water_heater_power", "2200", {"unit_of_measurement": "W", "device_class": "power"})
+    rule = manager.rules["shed"]
+    attrs = rule.attributes()
+    assert attrs["unit"] == "VA"
+    assert attrs["margin"] == 800
+    assert [c["entity_id"] for c in attrs["consumers"]] == ["sensor.water_heater_power"]
+    assert hass.states.get("sensor.shed_power_margin").state == "800.0"
+    assert hass.states.get("sensor.shed_power_margin").attributes["unit_of_measurement"] == "VA"
+    hass.states.async_set("sensor.house_power", "6600", {"unit_of_measurement": "VA"})
+    await tick(hass, 16)
+    attrs = rule.attributes()
+    assert attrs["shed"] == ["switch.water_heater"]
+    assert attrs["shed_info"]["switch.water_heater"]["power"] == 2200
+    assert attrs["margin"] == -600
+    today = attrs["today"]
+    assert today["shed"] == 1
+    assert today["peak"] == 6600
+    assert [e["action"] for e in today["events"]] == ["shed"]
+    assert today["points"]
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.shed_loads_shed").state == "1"
+    hass.states.async_set("switch.water_heater", "off", context=calls["homeassistant.turn_off"][-1].context)
+    hass.states.async_set("sensor.house_power", "3500", {"unit_of_measurement": "VA"})
+    await tick(hass, 70)
+    today = rule.attributes()["today"]
+    assert today["avoided"] == 1
+    assert [e["action"] for e in today["events"]] == ["shed", "restored"]
+    assert rule.attributes()["shed_info"] == {}
+
+
+PAUSING = """
+settings: {notify: notify.phone}
+rules:
+  - id: shed
+    type: load_shedding
+    power_entity: sensor.house_power
+    max_power: 6000
+    restore_below: 4000
+    loads:
+      - entity_id: sensor.dryer_state
+        mode: pause
+        pause: button.dryer_pause
+        resume: {entity_id: select.dryer_programme, option: resume}
+      - switch.water_heater
+    shed_after: 10
+    restore_after: 60
+"""
+
+
+async def test_load_shedding_pauses_an_appliance_and_resumes_it(hass: HomeAssistant, calls):
+    """`mode: pause`: the appliance is paused (its button pressed), not turned off, and resumed by the rule (its
+    select set); the card and the journal say paused."""
+    hass.states.async_set("sensor.house_power", "3000", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.dryer_state", "running")
+    hass.states.async_set("switch.water_heater", "on")
+    manager = await start(hass, PAUSING, calls)
+    pressed = async_mock_service(hass, "button", "press")
+    picked = async_mock_service(hass, "select", "select_option")
+    rule = manager.rules["shed"]
+    assert rule.attributes()["loads"] == ["sensor.dryer_state", "switch.water_heater"]
+    hass.states.async_set("sensor.house_power", "6500", {"unit_of_measurement": "W"})
+    await tick(hass, 16)
+    assert [c.data["entity_id"] for c in pressed] == ["button.dryer_pause"]
+    assert not calls["homeassistant.turn_off"]
+    attrs = rule.attributes()
+    assert attrs["shed"] == ["sensor.dryer_state"]
+    assert attrs["shed_info"]["sensor.dryer_state"]["mode"] == "pause"
+    assert [e["action"] for e in attrs["today"]["events"]] == ["paused"]
+    hass.states.async_set("sensor.dryer_state", "paused")
+    hass.states.async_set("sensor.house_power", "3000", {"unit_of_measurement": "W"})
+    await tick(hass, 70)
+    assert [(c.data["entity_id"], c.data["option"]) for c in picked] == [("select.dryer_programme", "resume")]
+    assert rule.attributes()["shed"] == []
+    assert [e["action"] for e in rule.attributes()["today"]["events"]] == ["paused", "restored"]
+
+
+def test_a_paused_load_needs_its_pause_and_resume():
+    from custom_components.house_rules.schema import LOAD
+
+    assert LOAD("switch.heater") == "switch.heater"
+    assert LOAD({"entity_id": "sensor.dryer", "mode": "pause", "pause": "script.pause_dryer", "resume": "button.go"})
+    for bad in (
+        {"entity_id": "sensor.dryer", "mode": "pause", "pause": "button.p"},  # no resume
+        {"entity_id": "sensor.dryer", "mode": "pause", "pause": "switch.p", "resume": "button.r"},  # not a button
+        {"entity_id": "sensor.dryer", "mode": "stop"},
+    ):
+        with pytest.raises(vol.Invalid):
+            LOAD(bad)
+
+
 async def test_load_shedding_during_and_taken_back(hass: HomeAssistant, calls):
     hass.states.async_set("sensor.house_power", "1000")
     hass.states.async_set("switch.water_heater", "on")

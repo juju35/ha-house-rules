@@ -17,6 +17,7 @@ import json
 import os
 import subprocess
 from datetime import datetime
+from itertools import pairwise
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -87,6 +88,7 @@ ICONS = {
     "door": "M8,3C6.89,3 6,3.89 6,5V21H18V5C18,3.89 17.11,3 16,3H8M8,5H16V19H8V5M13,11V13H15V11H13Z",
     "doorbell": "M12 10C10.9 10 10 10.9 10 12S10.9 14 12 14 14 13.1 14 12 13.1 10 12 10M16 2H8C6.9 2 6 2.9 6 4V20C6 21.1 6.9 22 8 22H16C17.1 22 18 21.1 18 20V4C18 2.9 17.1 2 16 2M16 20H8V4H16V20Z",
     "download": "M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z",
+    "ev-station": "M19.77,7.23L19.78,7.22L16.06,3.5L15,4.56L17.11,6.67C16.17,7.03 15.5,7.93 15.5,9A2.5,2.5 0 0,0 18,11.5C18.36,11.5 18.69,11.42 19,11.29V18.5A1,1 0 0,1 18,19.5A1,1 0 0,1 17,18.5V14A2,2 0 0,0 15,12H14V5A2,2 0 0,0 12,3H6A2,2 0 0,0 4,5V21H14V13.5H15.5V18.5A2.5,2.5 0 0,0 18,21A2.5,2.5 0 0,0 20.5,18.5V9C20.5,8.31 20.22,7.68 19.77,7.23M18,10A1,1 0 0,1 17,9A1,1 0 0,1 18,8A1,1 0 0,1 19,9A1,1 0 0,1 18,10M8,18V13.5H6L10,6V11H12L8,18Z",
     "file-alert-outline": "M14 2H6C4.89 2 4 2.9 4 4V20C4 21.11 4.89 22 6 22H18C19.11 22 20 21.11 20 20V8L14 2M18 20H6V4H13V9H18V20M11 18H13V16H11V18M11 14H13V10H11V14Z",
     "file-code-outline": "M14 2H6C4.89 2 4 2.9 4 4V20C4 21.11 4.89 22 6 22H18C19.11 22 20 21.11 20 20V8L14 2M18 20H6V4H13V9H18V20M9.54 15.65L11.63 17.74L10.35 19L7 15.65L10.35 12.3L11.63 13.56L9.54 15.65M17 15.65L13.65 19L12.38 17.74L14.47 15.65L12.38 13.56L13.65 12.3L17 15.65Z",
     "file-tree-outline": "M12 13H7V18H12V20H5V10H7V11H12V13M8 4V6H4V4H8M10 2H2V8H10V2M20 11V13H16V11H20M22 9H14V15H22V9M20 18V20H16V18H20M22 16H14V22H22V16Z",
@@ -104,9 +106,13 @@ ICONS = {
     "microphone": "M12,2A3,3 0 0,1 15,5V11A3,3 0 0,1 12,14A3,3 0 0,1 9,11V5A3,3 0 0,1 12,2M19,11C19,14.53 16.39,17.44 13,17.93V21H11V17.93C7.61,17.44 5,14.53 5,11H7A5,5 0 0,0 12,16A5,5 0 0,0 17,11H19Z",
     "motion-sensor": "M10,0.2C9,0.2 8.2,1 8.2,2C8.2,3 9,3.8 10,3.8C11,3.8 11.8,3 11.8,2C11.8,1 11,0.2 10,0.2M15.67,1A7.33,7.33 0 0,0 23,8.33V7A6,6 0 0,1 17,1H15.67M18.33,1C18.33,3.58 20.42,5.67 23,5.67V4.33C21.16,4.33 19.67,2.84 19.67,1H18.33M21,1A2,2 0 0,0 23,3V1H21M7.92,4.03C7.75,4.03 7.58,4.06 7.42,4.11L2,5.8V11H3.8V7.33L5.91,6.67L2,22H3.8L6.67,13.89L9,17V22H10.8V15.59L8.31,11.05L9.04,8.18L10.12,10H15V8.2H11.38L9.38,4.87C9.08,4.37 8.54,4.03 7.92,4.03Z",
     "pencil-outline": "M14.06,9L15,9.94L5.92,19H5V18.08L14.06,9M17.66,3C17.41,3 17.15,3.1 16.96,3.29L15.13,5.12L18.88,8.87L20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18.17,3.09 17.92,3 17.66,3M14.06,6.19L3,17.25V21H6.75L17.81,9.94L14.06,6.19Z",
+    "pause": "M14,19H18V5H14M6,19H10V5H6V19Z",
     "play": "M8,5.14V19.14L19,12.14L8,5.14Z",
     "plus": "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z",
     "power": "M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13",
+    "power-plug": "M16,7V3H14V7H10V3H8V7H8C7,7 6,8 6,9V14.5L9.5,18V21H14.5V18L18,14.5V9C18,8 17,7 16,7Z",
+    "power-plug-off": "M20.84 22.73L15.31 17.2L14.5 18V21H9.5V18L6 14.5V9C6 8.7 6.1 8.41 6.25 8.14L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73M18 14.5V9C18 8 17 7 16 7V3H14V7H10.2L17.85 14.65L18 14.5M10 3H8V4.8L10 6.8V3Z",
+    "power-plug-off-outline": "M22.11 21.46L2.39 1.73L1.11 3L6.25 8.14C6.1 8.41 6 8.7 6 9V14.5L9.5 18V21H14.5V18L15.31 17.2L20.84 22.73L22.11 21.46M13.09 16.59L12.67 17H11.33L10.92 16.59L8 13.67V9.89L13.89 15.78L13.09 16.59M12.2 9L10.2 7H14V3H16V7C17 7 18 8 18 9V14.5L17.85 14.65L16 12.8V9.09C16 9.06 15.95 9 15.92 9H12.2M10 6.8L8 4.8V3H10V6.8Z",
     "power-plug-outline": "M8 3C7.45 3 7 3.45 7 4V8H5.97C5.42 8 4.97 8.45 4.97 9V15C4.97 15.55 5.42 16 5.97 16H8V18H5V20H11V18H8V16H10V18H14V16H16V18H13V20H19V18H16V16H18.03C18.58 16 19.03 15.55 19.03 15V9C19.03 8.45 18.58 8 18.03 8H17V4C17 3.45 16.55 3 16 3S15 3.45 15 4V8H9V4C9 3.45 8.55 3 8 3M7 10H17V14H7V10Z",
     "power-sleep": "M18.73,18C15.4,21.69 9.71,22 6,18.64C2.33,15.31 2.04,9.62 5.37,5.93C6.9,4.25 9,3.2 11.27,3C7.96,6.7 8.27,12.39 12,15.71C13.63,17.19 15.78,18 18,18C18.25,18 18.5,18 18.73,18Z",
     "refresh": "M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z",
@@ -115,11 +121,15 @@ ICONS = {
     "shower": "M21,14V15C21,16.91 19.93,18.57 18.35,19.41L19,22H17L16.5,20C16.33,20 16.17,20 16,20H8C7.83,20 7.67,20 7.5,20L7,22H5L5.65,19.41C4.07,18.57 3,16.91 3,15V14H2V12H20V5A1,1 0 0,0 19,4C18.5,4 18.12,4.34 18,4.79C18.63,5.33 19,6.13 19,7H13A3,3 0 0,1 16,4C16.06,4 16.11,4 16.17,4C16.58,2.84 17.69,2 19,2A3,3 0 0,1 22,5V14H21V14M19,14H5V15A3,3 0 0,0 8,18H16A3,3 0 0,0 19,15V14Z",
     "silverware-fork-knife": "M11,9H9V2H7V9H5V2H3V9C3,11.12 4.66,12.84 6.75,12.97V22H9.25V12.97C11.34,12.84 13,11.12 13,9V2H11V9M16,6V14H18.5V22H21V2C18.24,2 16,4.24 16,6Z",
     "sofa": "M12.5 7C12.5 5.89 13.39 5 14.5 5H18C19.1 5 20 5.9 20 7V9.16C18.84 9.57 18 10.67 18 11.97V14H12.5V7M6 11.96V14H11.5V7C11.5 5.89 10.61 5 9.5 5H6C4.9 5 4 5.9 4 7V9.15C5.16 9.56 6 10.67 6 11.96M20.66 10.03C19.68 10.19 19 11.12 19 12.12V15H5V12C5 10.9 4.11 10 3 10S1 10.9 1 12V17C1 18.1 1.9 19 3 19V21H5V19H19V21H21V19C22.1 19 23 18.1 23 17V12C23 10.79 21.91 9.82 20.66 10.03Z",
+    "sort-variant": "M3,13H15V11H3M3,6V8H21V6M3,18H9V16H3V18Z",
     "timer-outline": "M12,20A7,7 0 0,1 5,13A7,7 0 0,1 12,6A7,7 0 0,1 19,13A7,7 0 0,1 12,20M19.03,7.39L20.45,5.97C20,5.46 19.55,5 19.04,4.56L17.62,6C16.07,4.74 14.12,4 12,4A9,9 0 0,0 3,13A9,9 0 0,0 12,22C17,22 21,17.97 21,13C21,10.88 20.26,8.93 19.03,7.39M11,14H13V8H11M15,1H9V3H15V1Z",
+    "transmission-tower": "M8.28,5.45L6.5,4.55L7.76,2H16.23L17.5,4.55L15.72,5.44L15,4H9L8.28,5.45M18.62,8H14.09L13.3,5H10.7L9.91,8H5.38L4.1,10.55L5.89,11.44L6.62,10H17.38L18.1,11.45L19.89,10.56L18.62,8M17.77,22H15.7L15.46,21.1L12,15.9L8.53,21.1L8.3,22H6.23L9.12,11H11.19L10.83,12.35L12,14.1L13.16,12.35L12.81,11H14.88L17.77,22M11.4,15L10.5,13.65L9.32,18.13L11.4,15M14.68,18.12L13.5,13.64L12.6,15L14.68,18.12Z",
     "transmission-tower-off": "M22.1 21.5L2.4 1.7L1.1 3L6.1 8H5.4L4.1 10.5L5.9 11.4L6.6 10H8.1L9.1 11L6.2 22H8.3L8.5 21.1L12 15.9L15.5 21.1L15.7 22H17.8L17 18.8L20.9 22.7L22.1 21.5M9.3 18.1L10.5 13.6L11.4 14.9L9.3 18.1M14.7 18.1L12.6 15L12.8 14.7L14.1 16L14.7 18.1M14.2 11H14.9L15.1 11.9L14.2 11M14.1 8H18.6L19.9 10.6L18.1 11.5L17.4 10H13.2L10.2 7L10.7 5H13.3L14.1 8M8.4 5.2L6.9 3.7L7.8 2H16.3L17.6 4.5L15.8 5.4L15 4H9L8.4 5.2Z",
+    "tumble-dryer": "M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M7,4A1,1 0 0,0 6,5A1,1 0 0,0 7,6A1,1 0 0,0 8,5A1,1 0 0,0 7,4M10,4A1,1 0 0,0 9,5A1,1 0 0,0 10,6A1,1 0 0,0 11,5A1,1 0 0,0 10,4M12,8A6,6 0 0,0 6,14A6,6 0 0,0 12,20A6,6 0 0,0 18,14A6,6 0 0,0 12,8M8.11,10.5H10C9.76,11.88 10,12.67 10.58,13.29C11.68,14.36 12.16,15.71 11.89,17.5H10C10.24,16.12 10,15.33 9.42,14.71C8.32,13.64 7.85,12.29 8.11,10.5M12.11,10.5H14C13.76,11.88 14,12.67 14.58,13.29C15.68,14.36 16.16,15.71 15.89,17.5H14C14.24,16.12 14,15.33 13.42,14.71C12.32,13.64 11.85,12.29 12.11,10.5Z",
     "undo": "M12.5,8C9.85,8 7.45,9 5.6,10.6L2,7V16H11L7.38,12.38C8.77,11.22 10.54,10.5 12.5,10.5C16.04,10.5 19.05,12.81 20.1,16L22.47,15.22C21.08,11.03 17.15,8 12.5,8Z",
     "upload": "M9,16V10H5L12,3L19,10H15V16H9M5,20V18H19V20H5Z",
     "water-alert-outline": "M12 3.25C12 3.25 6 10 6 14C6 17.32 8.69 20 12 20C15.31 20 18 17.32 18 14C18 10 12 3.25 12 3.25M12 18C9.79 18 8 16.21 8 14C8 11.96 10.04 8.96 12 6.43C13.96 8.96 16 11.96 16 14C16 16.21 14.21 18 12 18M20 7H22V13H20V7M20 15H22V17H20V15Z",
+    "water-boiler": "M8 2C6.89 2 6 2.89 6 4V16C6 17.11 6.89 18 8 18H9V20H6V22H9C10.11 22 11 21.11 11 20V18H13V20C13 21.11 13.89 22 15 22H18V20H15V18H16C17.11 18 18 17.11 18 16V4C18 2.89 17.11 2 16 2H8M12 4.97A2 2 0 0 1 14 6.97A2 2 0 0 1 12 8.97A2 2 0 0 1 10 6.97A2 2 0 0 1 12 4.97M10 14.5H14V16H10V14.5Z",
     "weather-night": "M17.75,4.09L15.22,6.03L16.13,9.09L13.5,7.28L10.87,9.09L11.78,6.03L9.25,4.09L12.44,4L13.5,1L14.56,4L17.75,4.09M21.25,11L19.61,12.25L20.2,14.23L18.5,13.06L16.8,14.23L17.39,12.25L15.75,11L17.81,10.95L18.5,9L19.19,10.95L21.25,11M18.97,15.95C19.8,15.87 20.69,17.05 20.16,17.8C19.84,18.25 19.5,18.67 19.08,19.07C15.17,23 8.84,23 4.94,19.07C1.03,15.17 1.03,8.83 4.94,4.93C5.34,4.53 5.76,4.17 6.21,3.85C6.96,3.32 8.14,4.21 8.06,5.04C7.79,7.9 8.75,10.87 10.95,13.06C13.14,15.26 16.1,16.22 18.97,15.95M17.33,17.97C14.5,17.81 11.7,16.64 9.53,14.5C7.36,12.31 6.2,9.5 6.04,6.68C3.23,9.82 3.34,14.64 6.35,17.66C9.37,20.67 14.19,20.78 17.33,17.97Z",
     "window-closed-variant": "M21 20V2H3V20H1V23H23V20M19 4V11H13V4M5 4H11V11H5M5 20V13H11V20M13 20V13H19V20Z",
     "window-shutter": "M3 4H21V8H19V20H17V8H7V20H5V8H3V4M8 9H16V11H8V9M8 12H16V14H8V12M8 15H16V17H8V15M8 18H16V20H8V18Z",
@@ -200,6 +210,16 @@ ENTITIES = {
     "switch.tv": ("TV plug", "on"),
     "switch.iron": ("Iron", "off"),
     "switch.office_strip": ("Office power strip", "on"),
+    # The load shedding rule's loads (the power card and the panel's Load shedding tab).
+    "switch.water_heater": ("Water heater", "off"),
+    "switch.tumble_dryer": ("Tumble dryer", "off"),
+    "switch.ev_charger": ("EV charger", "on"),
+}
+# Entity icons, as Home Assistant puts them in the state's attributes.
+ENTITY_ICONS = {
+    "switch.water_heater": "mdi:water-boiler",
+    "switch.tumble_dryer": "mdi:tumble-dryer",
+    "switch.ev_charger": "mdi:ev-station",
 }
 UNITS = {"sensor.hallway_illuminance": "lx", "sensor.office_illuminance": "lx"}
 DEVICE_CLASSES = {
@@ -309,6 +329,99 @@ TIMERS = [
     timer("switch.towel_rail", "Towel rail", 120, 95),
 ]
 
+# The house's power today (VA), every 5 min since midnight: a quiet night, the EV charger at dawn, the oven at noon.
+POWER_KEYS = [
+    (0, 3200),
+    (6, 2900),
+    (6.3, 8600),
+    (7.2, 6900),
+    (8, 4200),
+    (11, 4600),
+    (12.6, 9400),
+    (12.8, 7600),
+    (14.5, 7400),
+]
+
+
+def power_at(hour: float) -> float:
+    for (h0, w0), (h1, w1) in pairwise(POWER_KEYS):
+        if h0 <= hour <= h1:
+            return w0 + (w1 - w0) * (hour - h0) / (h1 - h0)
+    return POWER_KEYS[-1][1]
+
+
+MIDNIGHT = NOW_TS - 14.5 * 3600
+SHEDDING = rule(
+    "load_shedding",
+    "load_shedding",
+    "Load shedding",
+    "active",
+    "Water heater, Tumble dryer",
+    ago(105),
+    {"count": 5},
+    power=7400,
+    max_power=9000,
+    restore_below=7000,
+    unit="VA",
+    margin=1600,
+    loads=["switch.water_heater", "switch.tumble_dryer", "switch.ev_charger"],
+    consumers=[
+        {"entity_id": "sensor.oven_power", "name": "Oven", "power": 2600},
+        {"entity_id": "sensor.heat_pump_power", "name": "Heat pump", "power": 2100},
+        {"entity_id": "sensor.dishwasher_power", "name": "Dishwasher", "power": 1900},
+    ],
+    shed=["switch.water_heater", "switch.tumble_dryer"],
+    shed_info={
+        "switch.water_heater": {"at": ago(108), "power": 2200},
+        "switch.tumble_dryer": {"at": ago(105), "power": 2400, "mode": "pause"},
+    },
+    today={
+        "shed": 3,
+        "avoided": 1,
+        "peak": 9400,
+        "peak_at": ago(108),
+        "points": [[MIDNIGHT + i * 300, round(power_at(i / 12))] for i in range(175)],
+        "events": [
+            {
+                "ts": MIDNIGHT + 6.3 * 3600,
+                "action": "shed",
+                "entity_id": "switch.ev_charger",
+                "name": "EV charger",
+                "power": 3700,
+                "house": 9200,
+                "off_for": None,
+            },
+            {
+                "ts": MIDNIGHT + 7 * 3600 + 600,
+                "action": "restored",
+                "entity_id": "switch.ev_charger",
+                "name": "EV charger",
+                "power": 3700,
+                "house": 6900,
+                "off_for": 3120,
+            },
+            {
+                "ts": ago(108),
+                "action": "shed",
+                "entity_id": "switch.water_heater",
+                "name": "Water heater",
+                "power": 2200,
+                "house": 9400,
+                "off_for": None,
+            },
+            {
+                "ts": ago(105),
+                "action": "paused",
+                "entity_id": "switch.tumble_dryer",
+                "name": "Tumble dryer",
+                "power": 2400,
+                "house": 9100,
+                "off_for": None,
+            },
+        ],
+    },
+    forced=False,
+)
 LEAK = rule(
     "kitchen_leak",
     "leak_guard",
@@ -324,7 +437,7 @@ RULES = [
     rule("fridge_plugs", "keep_on", "Fridge & freezer", "armed", "2/2 on", ago(180), {"count": 3}, on=2),
     rule("timed_plugs", "auto_off", "Timed plugs", "active", "", ago(18), {"count": 87, "kwh": 1.4}, timers=TIMERS),
     rule("tv_standby", "standby_cut", "TV standby", "armed", "", ago(600), {"count": 41, "kwh": 6.2}),
-    rule("load_shedding", "load_shedding", "Load shedding", "armed", "", ago(2880), {"count": 5}),
+    SHEDDING,
     rule("doorbell_flash", "sensor_flash", "Doorbell flash", "armed", "", ago(95)),
     rule("garage_chime", "sensor_chime", "Garage door chime", "armed", "", ago(240), {"count": 9}),
     rule("front_doorbell", "doorbell", "Front doorbell", "armed", "", ago(1440), {"count": 2}),
@@ -608,6 +721,7 @@ def hass_data(snap):
                 "friendly_name": name,
                 **({"unit_of_measurement": UNITS[entity_id]} if entity_id in UNITS else {}),
                 **({"device_class": DEVICE_CLASSES[entity_id]} if entity_id in DEVICE_CLASSES else {}),
+                **({"icon": ENTITY_ICONS[entity_id]} if entity_id in ENTITY_ICONS else {}),
             },
         }
         for entity_id, (name, state) in ENTITIES.items()
@@ -636,7 +750,7 @@ def hass_data(snap):
 # A hass object as Home Assistant gives it: states, locale, dark mode, and a connection whose commands answer with the
 # mock data (the panel and the cards share one subscription).
 HASS = """(data, dark) => ({
-    states: data.states, areas: data.areas, entities: data.entities, devices: {}, language: "en", locale: { language: "en" }, themes: { darkMode: dark },
+    states: data.states, areas: data.areas, entities: data.entities, devices: {}, language: "en", locale: { language: "en", time_format: "24" }, themes: { darkMode: dark },
     callService: async () => {},
     connection: {
         subscribeMessage: (callback) => {
@@ -686,6 +800,7 @@ SHOTS = [
     {"file": "panel-rules", "tab": "rules"},
     {"file": "panel-rule-edit", "tab": "rules", "clicks": ['[data-edit="kitchen_leak"]']},
     {"file": "panel-rooms", "tab": "rooms", "clicks": ['[data-toggle-room="4"]']},
+    {"file": "panel-power", "tab": "power"},
     {"file": "panel-journal", "tab": "journal"},
     {"file": "panel-suggestions", "tab": "suggestions"},
     {"file": "panel-yaml", "tab": "yaml"},
@@ -714,6 +829,7 @@ CARD_SHOTS = [
     {"file": "card-mini-full", "tag": "house-rules-mini-card", "width": 492, "config": {}, "toggle": True},
     {"file": "card-timers", "tag": "house-rules-timers-card", "width": 492, "config": {}},
     {"file": "card-activity", "tag": "house-rules-activity-card", "width": 492, "config": {"limit": 8}},
+    {"file": "card-power", "tag": "house-rules-power-card", "width": 412, "config": {}},
 ]
 
 # The animated header states: the rules that draw them, and the length of one loop of their animation (seconds).

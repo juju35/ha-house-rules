@@ -52,7 +52,7 @@ def driven(manager: HouseRules) -> set[str]:
         out.update(rule.targets())
         out.update(rule.controlled())
         out.update(p["entity_id"] for p in rule.cfg.get("plugs") or [])
-        out.update(rule.cfg.get("loads") or [])
+        out.update(load if isinstance(load, str) else load["entity_id"] for load in rule.cfg.get("loads") or [])
     return out
 
 

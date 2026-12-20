@@ -48,6 +48,12 @@
       },
       "energy_saved": {
         "name": "Ušteđena energija"
+      },
+      "margin": {
+        "name": "Rezerva snage"
+      },
+      "shed_loads": {
+        "name": "Isključena potrošnja"
       }
     },
     "button": {
