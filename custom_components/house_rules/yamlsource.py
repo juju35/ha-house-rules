@@ -23,6 +23,8 @@ from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq, TaggedScalar
 
 SECTIONS = ("settings", "rooms", "rules")
+# A secret (`!secret name`) as the YAML tab shows it in what a document changes.
+HIDDEN = "<hidden>"
 
 
 class YamlError(Exception):
@@ -104,16 +106,16 @@ class YamlSource:
             raise YamlError(f"secret not found: {name}", str(self.root / "secrets.yaml"))
         return self._secrets[name]
 
-    def plain(self, node: Any) -> Any:
-        """A ruamel node as plain Python, with `!secret` resolved."""
+    def plain(self, node: Any, masked: bool = False) -> Any:
+        """A ruamel node as plain Python, with `!secret` resolved (or shown as HIDDEN when `masked`)."""
         if isinstance(node, TaggedScalar):
             if node.tag.value == "!secret":
-                return self._secret(str(node.value))
+                return HIDDEN if masked else self._secret(str(node.value))
             return node.value
         if isinstance(node, dict):
-            return {str(k): self.plain(v) for k, v in node.items()}
+            return {str(k): self.plain(v, masked) for k, v in node.items()}
         if isinstance(node, list):
-            return [self.plain(v) for v in node]
+            return [self.plain(v, masked) for v in node]
         return node
 
     def _include(self, node: Any) -> tuple[str, list[Path]] | None:
@@ -324,8 +326,11 @@ class YamlSource:
         """The main file as written, and its hash."""
         return self.path.read_text(encoding="utf-8"), file_hash(self.path)
 
-    def check_text(self, text: str) -> dict[str, Any]:
-        """Parse a whole file's text (includes and secrets resolved) into the plain configuration."""
+    def check_text(self, text: str, masked: bool = False) -> dict[str, Any]:
+        """Parse a whole file's text (includes and secrets resolved) into the plain configuration.
+
+        `masked`: the secrets as HIDDEN, for what the YAML tab shows of a change.
+        """
         try:
             doc = _yaml().load(io.StringIO(text)) or CommentedMap()
         except Exception as err:
@@ -338,11 +343,11 @@ class YamlSource:
             node = doc.get(section)
             inc = self._include(node)
             if inc is None:
-                data[section] = self.plain(node) if node is not None else ([] if section == "rules" else {})
+                data[section] = self.plain(node, masked) if node is not None else ([] if section == "rules" else {})
             elif section == "rules":
-                data[section] = [r for p in inc[1] for r in self.plain(self._read(p) or [])]
+                data[section] = [r for p in inc[1] for r in self.plain(self._read(p) or [], masked)]
             else:
-                data[section] = {k: v for p in inc[1] for k, v in self.plain(self._read(p) or {}).items()}
+                data[section] = {k: v for p in inc[1] for k, v in self.plain(self._read(p) or {}, masked).items()}
         return data
 
     def write_text(self, text: str, expected_hash: str | None) -> None:

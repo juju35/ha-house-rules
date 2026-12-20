@@ -158,6 +158,51 @@ async def test_yaml_tab_get_and_save(hass: HomeAssistant, hass_ws_client):
     assert "switch.b" in Path(hass.config.path("house_rules.yaml")).read_text(encoding="utf-8")
 
 
+async def test_yaml_tab_check(hass: HomeAssistant, hass_ws_client):
+    Path(hass.config.path("secrets.yaml")).write_text("phone: notify.mobile_app_phone\n", encoding="utf-8")
+    text = "settings:\n  notify: !secret phone\nrules:\n  - id: a\n    type: keep_on\n    entity_id: switch.a\n"
+    entry = await _setup(hass, text)
+    client = await hass_ws_client(hass)
+    # what changes, path by path, rules by id, the secret hidden; nothing saved
+    new = text.replace("switch.a", "switch.b").replace("!secret phone", "notify.other")
+    await client.send_json({"id": 1, "type": "house_rules/yaml/check", "text": new})
+    res = (await client.receive_json())["result"]
+    assert res["valid"] and not res["errors"]
+    assert {"path": "rules.a.entity_id", "old": "switch.a", "new": "switch.b"} in res["changes"]
+    assert {"path": "settings.notify", "old": "<hidden>", "new": "notify.other"} in res["changes"]
+    assert entry.runtime_data.rules["a"].cfg["entity_id"] == ["switch.a"]
+    assert "switch.a" in Path(hass.config.path("house_rules.yaml")).read_text(encoding="utf-8")
+    # comments only: valid, no change
+    await client.send_json({"id": 2, "type": "house_rules/yaml/check", "text": f"# note\n{text}"})
+    res = (await client.receive_json())["result"]
+    assert res == {"valid": True, "errors": [], "changes": []}
+    # what is wrong, path by path
+    bad = "rules:\n  - id: a\n    type: nope\n  - id: b\n    type: keep_on\n"
+    await client.send_json({"id": 3, "type": "house_rules/yaml/check", "text": bad})
+    res = (await client.receive_json())["result"]
+    assert not res["valid"] and {e["path"].split(".")[1] for e in res["errors"]} == {"a", "b"}
+    # a YAML syntax error, with its line
+    await client.send_json({"id": 4, "type": "house_rules/yaml/check", "text": "rules:\n  - id: [a\n"})
+    res = (await client.receive_json())["result"]
+    assert not res["valid"] and res["errors"][0]["line"]
+
+
+async def test_yaml_tab_apply_in_storage(hass: HomeAssistant, hass_ws_client):
+    entry = await _setup(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "house_rules/yaml/get"})
+    assert (await client.receive_json())["result"]["mode"] == "storage"
+    text = "rules:\n  - id: a\n    type: keep_on\n    entity_id: switch.a\n"
+    await client.send_json({"id": 2, "type": "house_rules/yaml/check", "text": text})
+    res = (await client.receive_json())["result"]
+    assert res["valid"] and any(c["path"].startswith("rules.a") for c in res["changes"])
+    await client.send_json({"id": 3, "type": "house_rules/yaml/save", "text": text})
+    assert (await client.receive_json())["success"]
+    manager = entry.runtime_data
+    assert manager.source.mode == "storage" and manager.rules["a"].cfg["entity_id"] == ["switch.a"]
+    assert not Path(hass.config.path("house_rules.yaml")).exists()
+
+
 async def test_import_apply(hass: HomeAssistant, hass_ws_client):
     entry = await _setup(hass, "rooms:\n  Kitchen: {light: light.kitchen_main}\nrules: []\n")
     client = await hass_ws_client(hass)

@@ -1,0 +1,327 @@
+// The YAML tab, laid out as System Hub's: the band on top (checked or not, the lines changed, Discard, Check, Apply asked
+// first), one line (where the document lives, Copy, Export, Import), the editor with, beside it, its plan (each top-level
+// key, a click goes to it) and what the last check found (Before applying). house_rules/yaml/check reads the text without
+// saving; house_rules/yaml/save applies it (house_rules.yaml, or the integration's storage without the file).
+import { hrpEsc } from "./helpers.js";
+import { HouseRulesPanel } from "./panel.js";
+
+// The plan of a YAML document: each top-level key, its line, and how many items it holds (a list, or a mapping)
+export function hrpYamlPlan(text) {
+  const lines = String(text || '').split('\n');
+  const plan = [];
+  lines.forEach((line, i) => {
+    const m = /^([A-Za-z_][\w-]*):(.*)$/.exec(line);
+    if (!m) return;
+    const item = { key: m[1], line: i, count: null };
+    const inline = m[2].replace(/\s+#.*$/, '').trim();
+    if (inline.startsWith('[') && inline.endsWith(']')) item.count = inline.slice(1, -1).trim() ? inline.slice(1, -1).split(',').length : 0;
+    else if (!inline) {
+      let j = i + 1;
+      while (j < lines.length && /^\s*(#.*)?$/.test(lines[j])) j += 1;
+      const first = /^(\s*)(- )?/.exec(lines[j] || '');
+      const lead = first[1];
+      if (lead.length < 5 && (first[2] || lead.length)) {
+        // A list: its items at the indentation of the first one; a mapping: its keys at that indentation
+        const pattern = first[2] ? new RegExp(`^${lead}- `) : new RegExp(`^${lead}[^\\s#-][^:]*:`);
+        item.count = 0;
+        for (; j < lines.length && !/^[A-Za-z_][\w-]*:/.test(lines[j]); j++) if (pattern.test(lines[j])) item.count += 1;
+      }
+    }
+    plan.push(item);
+  });
+  return plan;
+}
+
+// How many lines differ between two texts, line by line
+export function hrpYamlLines(a, b) {
+  const x = String(a ?? '').split('\n');
+  const y = String(b ?? '').split('\n');
+  let n = 0;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if (x[i] !== y[i]) n += 1;
+  return n;
+}
+
+export const HRP_YAML_CSS = `
+  .ymband { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+  .ymtiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .ymtile { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 64px; padding: 10px 14px; border-radius: 10px; background: var(--hr-tile); box-sizing: border-box; }
+  .ymtile .ymbig { font-size: 20px; font-weight: 600; line-height: 26px; }
+  .ymtile:is(.good, .warn, .bad) .ymbig { color: var(--tone-fg); }
+  .ymtile:is(.warn, .bad) { background: var(--tone-bg); }
+  .ymconfirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--primary-color) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-color) 40%, transparent); font-size: 14px; }
+  .ymhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .ymhead > .sub { flex: 1 1 300px; }
+  .ymgrid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+  .ymgrid textarea.file { min-height: max(480px, calc(100vh - 260px)); margin: 0; font-size: 13px; line-height: 20px; white-space: pre; }
+  .ymside { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .ymside .card { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .ymsec { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+  .ymsec .ico { width: 36px; height: 36px; }
+  .ymsec .ico ha-icon { --mdc-icon-size: 20px; }
+  .ymsec .cnt { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--secondary-text-color); }
+  .ymkeys { display: flex; flex-direction: column; gap: 2px; }
+  .ymkey { display: flex; align-items: baseline; gap: 2px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: var(--primary-text-color); font: inherit; text-align: left; cursor: pointer; }
+  .ymkey code { font: 13px var(--code-font-family, ui-monospace, monospace); }
+  .ymkey .sub { font-size: 12px; }
+  .ymkey:hover, .ymkey.on { background: var(--hr-tile); }
+  .ymkey:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+  .ymrows { display: flex; flex-direction: column; gap: 6px; }
+  .ymrow { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: var(--hr-tile); font-size: 12px; line-height: 16px; min-width: 0; --mdc-icon-size: 16px; }
+  .ymrow > ha-icon { flex: none; color: var(--tone-fg, var(--secondary-text-color)); }
+  .ymrow .grow { overflow-wrap: anywhere; }
+  .ymrow code { font-size: 12px; font-weight: 600; }
+  .ymrow .what { color: var(--secondary-text-color); }
+  @media (max-width: 760px) { .ymgrid { grid-template-columns: minmax(0, 1fr); } .ymside { position: static; } .ymside .ymplan { display: none; } }
+`;
+
+const HRP_YAML_METHODS = {
+  tab_yaml() {
+    const y = this._ui.yaml;
+    if (!y) {
+      this.loadYaml();
+      return '<div class="empty">…</div>';
+    }
+    const file = y.mode === 'yaml';
+    const help = file ? this.t('yaml_file_help', { path: y.path || 'house_rules.yaml' }) : this.t('yaml_storage_help');
+    const head = `<div class="ymhead">${this.pill(file ? this.t('source_yaml') : this.t('source_storage'), file ? 'indigo' : 'grey')}<div class="sub">${hrpEsc(help)}</div>${file ? '' : `<button class="btn" data-action="switch-yaml">${this.t('switch_yaml')}</button>`}<button class="btn" data-action="copy"><ha-icon icon="mdi:content-copy" style="--mdc-icon-size:16px"></ha-icon>${this.t('copy')}</button><button class="btn" data-ym="export"><ha-icon icon="mdi:download" style="--mdc-icon-size:16px"></ha-icon>${this.t('ym_export')}</button><button class="btn" data-ym="import"><ha-icon icon="mdi:upload" style="--mdc-icon-size:16px"></ha-icon>${this.t('ym_import')}</button></div>`;
+    let notes = file && y.includes ? `<div class="note">${hrpEsc(this.t('yaml_includes'))}</div>` : '';
+    if (y.error) notes += `<div class="note red" role="alert">${hrpEsc(y.error)}</div>`;
+    const editor = `<textarea id="hrp-file" class="file ymtext" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="YAML">${hrpEsc(y.text)}</textarea>`;
+    return `<div class="stack ymtab"><section class="card ymband">${this.ymBand()}</section><div class="stack">${head}${notes}<div class="ymgrid">${editor}<div class="ymside">${this.ymSide()}</div></div></div></div>`;
+  },
+
+  // The check of the text being edited, when it is the one checked (edited since, it is to do again)
+  ymCheck() {
+    const y = this._ui.yaml;
+    return y?.check && y.check.text === y.text ? y.check : null;
+  },
+
+  ymTile(big, sub, tone) {
+    const [fg, bg] = tone ? this.tone(tone) : [];
+    const style = tone ? ` style="--tone-fg:${fg};--tone-bg:${bg}"` : '';
+    return `<div class="ymtile ${tone ? { green: 'good', amber: 'warn', red: 'bad' }[tone] : ''}"${style}><div class="ymbig">${big}</div><div class="sub small">${hrpEsc(sub)}</div></div>`;
+  },
+
+  // The band on top: valid or not, the lines changed, Discard, Check, Apply (asked first)
+  ymBand() {
+    const y = this._ui.yaml;
+    const edited = y.text !== y.original;
+    const check = this.ymCheck();
+    let state;
+    if (!check) state = [this.t(edited ? 'ym_to_check' : 'ym_saved'), edited ? '' : 'green'];
+    else state = check.valid ? [this.t('ym_valid'), 'green'] : [this.t('ym_invalid'), 'red'];
+    const lines = edited ? hrpYamlLines(y.original, y.text) : 0;
+    const tiles = `<div class="ymtiles">${this.ymTile(hrpEsc(state[0]), this.t(check ? 'ym_checked' : 'ym_not_checked'), state[1])}${this.ymTile(`<b>${lines}</b>`, this.t('ym_lines_changed'), lines ? 'amber' : '')}</div>`;
+    const canApply = Boolean(check?.valid && (check.changes.length || edited));
+    const busy = y.busy;
+    const actions = `<div class="row end"><button class="btn" data-ym="revert" ${edited ? '' : 'disabled'}><ha-icon icon="mdi:undo" style="--mdc-icon-size:16px"></ha-icon>${this.t('ym_discard')}</button><button class="btn" data-ym="check" ${busy ? 'disabled' : ''}><ha-icon icon="mdi:check-decagram-outline" style="--mdc-icon-size:16px"></ha-icon>${this.t('ym_check')}</button><button class="btn primary" data-ym="ask" ${canApply && !busy ? '' : 'disabled'}><ha-icon icon="mdi:content-save-outline" style="--mdc-icon-size:16px"></ha-icon>${this.t('ym_apply')}</button></div>`;
+    const n = check?.changes.length || 0;
+    const confirm = y.ask
+      ? `<div class="ymconfirm" role="alertdialog"><span class="grow">${hrpEsc(n ? this.count('ym_confirm', n) : this.t('ym_confirm_layout'))}</span><button class="btn primary" data-ym="apply" ${busy ? 'disabled' : ''}>${this.t('ym_apply')}</button><button class="btn" data-ym="cancel">${this.t('cancel')}</button></div>`
+      : '';
+    return `${tiles}${actions}${confirm}`;
+  },
+
+  ymValue(v) {
+    if (v === undefined || v === null) return '—';
+    return typeof v === 'string' ? v : JSON.stringify(v);
+  },
+
+  ymRow(icon, tone, path, what) {
+    const style = tone ? ` style="--tone-fg:${this.tone(tone)[0]}"` : '';
+    return `<div class="ymrow"${style}><ha-icon icon="${icon}"></ha-icon><div class="grow">${path ? `<code>${hrpEsc(path)}</code> ` : ''}<span class="what">${what}</span></div></div>`;
+  },
+
+  // Beside the editor: the plan, then what the last check found, path by path (Before applying)
+  ymSide() {
+    const y = this._ui.yaml;
+    const check = this.ymCheck();
+    const edited = y.text !== y.original;
+    let before;
+    if (!check) before = this.ymRow('mdi:information-outline', '', '', hrpEsc(this.t('ym_check_first')));
+    else if (!check.valid)
+      before = check.errors.map((e) => this.ymRow('mdi:alert-circle-outline', 'red', e.path || this.t('ym_document'), hrpEsc(`${e.message}${e.line ? ` (${this.t('ym_line', { n: e.line })})` : ''}`))).join('');
+    else if (check.changes.length)
+      before = `${check.changes.map((c) => this.ymRow('mdi:pencil-outline', 'amber', c.path, `${hrpEsc(this.ymValue(c.old))} → <b>${hrpEsc(this.ymValue(c.new))}</b>`)).join('')}<div class="sub small">${hrpEsc(this.t('ym_restart'))}</div>`;
+    else before = this.ymRow('mdi:check-circle-outline', 'green', '', hrpEsc(this.t(edited ? 'ym_layout_only' : 'ym_no_change')));
+    const count = check ? String(check.valid ? check.changes.length : check.errors.length) : '';
+    const plan = hrpYamlPlan(y.text)
+      .map((p) => `<button class="ymkey${this._ui.ymAt === p.key ? ' on' : ''}" data-ym="jump" data-line="${p.line}" data-key="${hrpEsc(p.key)}"><code>${hrpEsc(p.key)}</code>${p.count != null ? `<span class="sub"> · ${p.count}</span>` : ''}</button>`)
+      .join('');
+    const planCard = plan
+      ? `<section class="card ymplan"><div class="ymsec">${this.icon('mdi:file-tree-outline', 'indigo', 36)}<span>${this.t('ym_plan')}</span></div><nav class="ymkeys" aria-label="${hrpEsc(this.t('ym_plan'))}">${plan}</nav></section>`
+      : '';
+    return `${planCard}<section class="card"><div class="ymsec">${this.icon('mdi:clipboard-check-outline', 'indigo', 36)}<span>${this.t('ym_before')}</span>${count ? `<span class="cnt">${count}</span>` : ''}</div><div class="ymrows">${before}</div></section>`;
+  },
+
+  // The band and the side drawn again in place while typing: the editor keeps its caret and its scroll
+  ymRefresh() {
+    const root = this.shadowRoot;
+    const band = root?.querySelector('.ymband');
+    const side = root?.querySelector('.ymside');
+    if (band) band.innerHTML = this.ymBand();
+    if (side) side.innerHTML = this.ymSide();
+  },
+
+  async loadYaml() {
+    if (this._loadingYaml) return;
+    this._loadingYaml = true;
+    try {
+      const res = await this.ws({ type: 'house_rules/yaml/get' });
+      this._ui.yaml = { ...res, original: res.text, error: null, check: null, ask: false };
+    } catch (err) {
+      this._ui.yaml = { mode: 'storage', text: '', original: '', error: err?.message || String(err), check: null, ask: false };
+    }
+    this._loadingYaml = false;
+    this._render();
+  },
+
+  // Check: what is wrong in the text, path by path, or what it changes; nothing is saved
+  async checkYaml() {
+    const y = this._ui.yaml;
+    const text = y.text;
+    y.busy = true;
+    this.ymRefresh();
+    try {
+      const res = await this.ws({ type: 'house_rules/yaml/check', text });
+      y.check = { ...res, text };
+      y.error = null;
+    } catch (err) {
+      y.error = err?.message || String(err);
+    }
+    y.busy = false;
+    y.ask = false;
+    this._render();
+  },
+
+  // Apply: checked again by Home Assistant, written (a .bak copy kept), the rules that changed restarted
+  async saveYaml() {
+    const y = this._ui.yaml;
+    y.busy = true;
+    this.ymRefresh();
+    try {
+      await this.ws({ type: 'house_rules/yaml/save', text: y.text, hash: y.hash });
+      this._ui.yaml = null;
+      this.toast(this.t('ym_applied'));
+      await this.loadYaml();
+    } catch (err) {
+      y.busy = false;
+      y.ask = false;
+      if (err?.code === 'conflict') {
+        this._ui.conflict = { current: err.data?.current || '', mine: y.text, file: err.data?.file, whole: true, hash: err.data?.hash };
+      } else {
+        const line = err?.data?.line ? ` (${this.t('ym_line', { n: err.data.line })})` : '';
+        y.error = `${err?.message || String(err)}${line}`;
+      }
+      this._render();
+    }
+  },
+
+  ymExport() {
+    const url = URL.createObjectURL(new Blob([this._ui.yaml?.text ?? ''], { type: 'text/yaml;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'house_rules.yaml';
+    (this.shadowRoot || document.body).appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+
+  // Import: a file in the editor, checked at once, applied only with Apply
+  async ymImport() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.yaml,.yml,text/yaml,text/plain';
+    input.style.display = 'none';
+    document.body.appendChild(input);
+    const file = await new Promise((resolve) => {
+      input.onchange = () => {
+        resolve(input.files?.[0] || null);
+        input.remove();
+      };
+      input.click();
+    });
+    if (!file || !this._ui.yaml) return;
+    this._ui.yaml.text = await file.text();
+    this._ui.yaml.check = null;
+    this._render();
+    await this.checkYaml();
+  },
+
+  // The editor on a key of the plan: its line at the top, the caret at its start
+  ymJump(line, key) {
+    const area = this.shadowRoot?.querySelector('.ymtext');
+    if (!area || !Number.isInteger(line)) return;
+    const at = area.value.split('\n').slice(0, line).reduce((n, l) => n + l.length + 1, 0);
+    const height = parseFloat(getComputedStyle(area).lineHeight) || 20;
+    area.focus({ preventScroll: true });
+    area.setSelectionRange(at, at);
+    area.scrollTop = line * height;
+    this._ui.ymAt = key;
+    for (const b of this.shadowRoot.querySelectorAll('.ymkey')) b.classList.toggle('on', b.dataset.key === key);
+  },
+
+  async ymAction(name, el) {
+    const y = this._ui.yaml;
+    if (!y) return;
+    try {
+      switch (name) {
+        case 'check':
+          return await this.checkYaml();
+        case 'ask':
+          y.ask = true;
+          return this.ymRefresh();
+        case 'cancel':
+          y.ask = false;
+          return this.ymRefresh();
+        case 'apply':
+          return await this.saveYaml();
+        case 'revert':
+          y.text = y.original;
+          y.check = null;
+          y.ask = false;
+          return this._render();
+        case 'export':
+          return this.ymExport();
+        case 'import':
+          return await this.ymImport();
+        case 'jump':
+          return this.ymJump(Number(el?.dataset.line), el?.dataset.key);
+      }
+    } catch (err) {
+      this.toast(err?.message || String(err));
+    }
+  },
+
+  // One listener on the tab (its band and side are drawn again in place), and the editor's input
+  bindYaml(on) {
+    on('.ymtab', 'click', (_el, ev) => {
+      const button = ev.target?.closest?.('[data-ym]');
+      if (!button || button.disabled) return;
+      ev.preventDefault();
+      this.ymAction(button.dataset.ym, button);
+    });
+    on('#hrp-file', 'input', (el) => {
+      const y = this._ui.yaml;
+      y.text = el.value;
+      y.ask = false;
+      this.ymRefresh();
+    });
+  },
+};
+
+Object.assign(HouseRulesPanel.prototype, HRP_YAML_METHODS);
+
+// A redraw of the whole panel (each update of House Rules) keeps the editor where it was scrolled
+{
+  const render = HouseRulesPanel.prototype._render;
+  HouseRulesPanel.prototype._render = function (...args) {
+    const area = this.shadowRoot?.querySelector?.('.ymtext');
+    const top = area ? area.scrollTop : null;
+    const out = render.apply(this, args);
+    const again = top != null ? this.shadowRoot?.querySelector?.('.ymtext') : null;
+    if (again) again.scrollTop = top;
+    return out;
+  };
+}

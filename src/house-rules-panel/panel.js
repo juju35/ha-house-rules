@@ -2,6 +2,7 @@ import { HRP_BACKOFF_TYPES, HRP_BACKOFFS, HRP_PAUSE_ACTIONS, HRP_PAUSES, HRP_ROO
 import { HRP_RESULT_TONE, HRP_TEMPLATES, HRP_TYPES, hrpAddPress, hrpCopyText, hrpEsc, hrpGetKey, hrpHasPress, hrpHm, hrpSeconds, hrpSetButton, hrpSetKey, hrs } from "./helpers.js";
 import { houseRulesPanelFold } from "./fold.js";
 import { HRP_CSS } from "./styles.js";
+import { HRP_YAML_CSS } from "./yaml-tab.js";
 import { HRP_STRINGS } from "./i18n/strings.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
@@ -209,7 +210,7 @@ export class HouseRulesPanel extends HTMLElement {
     else if (d === null) content = '<div class="empty">House Rules is not loaded.</div>';
     else content = this[`tab_${this._ui.tab}`]();
     const folded = this.hasAttribute('pf-folded');
-    this.shadowRoot.innerHTML = `<style>${HRP_CSS}${hrs().animCss}</style><div class="page${this._narrow ? ' narrow' : ''}" style="${this.vars()}">${this.top()}<main>${content}</main>${this.dialog()}</div>`;
+    this.shadowRoot.innerHTML = `<style>${HRP_CSS}${HRP_YAML_CSS}${hrs().animCss}</style><div class="page${this._narrow ? ' narrow' : ''}" style="${this.vars()}">${this.top()}<main>${content}</main>${this.dialog()}</div>`;
     this.bind();
     this._attachFold(folded);
     if (this._ui.tab === 'rooms' && d) this.mountPickers();
@@ -808,51 +809,7 @@ export class HouseRulesPanel extends HTMLElement {
     return `<div class="stack">${head}${cards ? `<div class="suggs">${cards}</div>` : `<div class="empty">${this.t('sg_none')}</div>`}</div>`;
   }
 
-  // ---------- tab: yaml ----------
-  tab_yaml() {
-    const y = this._ui.yaml;
-    if (!y) {
-      this.loadYaml();
-      return '<div class="empty">…</div>';
-    }
-    const file = y.mode === 'yaml';
-    const dirty = file && y.text !== y.original;
-    const help = file ? this.t('yaml_file_help', { path: y.path || 'house_rules.yaml' }) : this.t('yaml_storage_help');
-    const err = y.error ? `<div class="note red">${hrpEsc(y.error)}</div>` : '';
-    const inc = file && y.includes ? `<div class="note">${this.t('yaml_includes')}</div>` : '';
-    return `<div class="stack"><div class="row wrap">${this.pill(file ? this.t('source_yaml') : this.t('source_storage'), file ? 'indigo' : 'grey')}<div class="grow sub">${hrpEsc(help)}</div><button class="btn" data-action="copy">${this.t('copy')}</button>${file ? '' : `<button class="btn primary" data-action="switch-yaml">${this.t('switch_yaml')}</button>`}</div>${inc}${err}<textarea id="hrp-file" class="file" spellcheck="false" ${file ? '' : 'readonly'} aria-label="YAML">${hrpEsc(y.text)}</textarea>${dirty ? this.saveBar('yaml-revert', 'yaml-save', this.t('revert')) : ''}</div>`;
-  }
-
-  async loadYaml() {
-    if (this._loadingYaml) return;
-    this._loadingYaml = true;
-    try {
-      const res = await this.ws({ type: 'house_rules/yaml/get' });
-      this._ui.yaml = { ...res, original: res.text, error: null };
-    } catch (err) {
-      this._ui.yaml = { mode: 'storage', text: '', original: '', error: err?.message || String(err) };
-    }
-    this._loadingYaml = false;
-    this._render();
-  }
-
-  async saveYaml() {
-    const y = this._ui.yaml;
-    try {
-      await this.ws({ type: 'house_rules/yaml/save', text: y.text, hash: y.hash });
-      this._ui.yaml = null;
-      this.toast(this.t('saved'));
-      await this.loadYaml();
-    } catch (err) {
-      if (err?.code === 'conflict') {
-        this._ui.conflict = { current: err.data?.current || '', mine: y.text, file: err.data?.file, whole: true, hash: err.data?.hash };
-      } else {
-        const line = err?.data?.line ? ` (${err.data.line})` : '';
-        y.error = `${err?.message || String(err)}${line}`;
-      }
-      this._render();
-    }
-  }
+  // ---------- tab: yaml: yaml-tab.js ----------
 
   // ---------- tab: settings ----------
   tab_settings() {
@@ -954,12 +911,7 @@ export class HouseRulesPanel extends HTMLElement {
     on('[data-presence-off]', 'click', (el) => this.ws({ type: 'house_rules/presence', rule: el.dataset.presenceOff, action: 'off' }));
     on('[data-enable]', 'change', (el) => this.toggleRule(el.dataset.enable, el.checked));
     on('[data-edit]', 'click', (el) => this.edit(el.dataset.edit));
-    on('#hrp-file', 'input', (el) => {
-      const y = this._ui.yaml;
-      const was = y.text !== y.original;
-      y.text = el.value;
-      if (was !== (y.text !== y.original)) this._render();
-    });
+    this.bindYaml(on);
     on('#hrp-yaml', 'input', (el) => {
       this._ui.editing.text = el.value;
     });
@@ -1114,13 +1066,6 @@ export class HouseRulesPanel extends HTMLElement {
         case 'copy':
           await hrpCopyText(this._ui.yaml?.text || '', this.shadowRoot);
           this.toast(this.t('copied'));
-          break;
-        case 'yaml-revert':
-          this._ui.yaml = null;
-          await this.loadYaml();
-          break;
-        case 'yaml-save':
-          await this.saveYaml();
           break;
         case 'analyze': {
           const res = await this.ws({ type: 'house_rules/import/analyze' });

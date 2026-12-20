@@ -6,4 +6,5 @@ import "./helpers.js";
 import "./fold-css.js";
 import "./fold.js";
 import "./panel.js";
+import "./yaml-tab.js";
 import "./styles.js";

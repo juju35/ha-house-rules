@@ -53,6 +53,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_suggestions,
         ws_suggestion_dismiss,
         ws_assist_install,
+        ws_yaml_check,
         ws_yaml_get,
         ws_yaml_save,
     ):
@@ -440,23 +441,58 @@ async def ws_yaml_get(hass: HomeAssistant, connection: websocket_api.ActiveConne
 
 
 @websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/yaml/check", vol.Required("text"): str})
+@websocket_api.async_response
+async def ws_yaml_check(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The YAML tab's Check: what is wrong in the edited text, path by path, or what it changes; nothing saved."""
+    if (manager := _manager(hass)) is None:
+        return _not_loaded(connection, msg)
+    from .yamlcheck import changes, errors
+
+    source = manager.source
+    try:
+        new = await hass.async_add_executor_job(source.yaml.check_text, msg["text"])
+        shown = await hass.async_add_executor_job(source.yaml.check_text, msg["text"], True)
+    except YamlError as err:
+        found = [{"path": "", "message": str(err), "line": err.line}]
+        connection.send_result(msg["id"], {"valid": False, "errors": found, "changes": []})
+        return
+    found = errors(new)
+    if found:
+        connection.send_result(msg["id"], {"valid": False, "errors": found, "changes": []})
+        return
+    old = manager.raw
+    old_shown = old
+    if source.mode == "yaml":
+        # What runs now, its secrets hidden as written in the file (the configuration running, if the file is broken)
+        try:
+            text, _digest = await hass.async_add_executor_job(source.yaml.read_text)
+            old_shown = await hass.async_add_executor_job(source.yaml.check_text, text, True)
+        except (OSError, YamlError):
+            old_shown = old
+    result = {"valid": True, "errors": [], "changes": changes(old, new, old_shown, shown)}
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.require_admin
 @websocket_api.websocket_command(
     {vol.Required("type"): f"{DOMAIN}/yaml/save", vol.Required("text"): str, vol.Optional("hash"): vol.Any(None, str)}
 )
 @websocket_api.async_response
 async def ws_yaml_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Replace house_rules.yaml with the edited text: checked first (YAML and every rule), refused on conflict."""
+    """The YAML tab's Apply: checked first (YAML and every rule); house_rules.yaml replaced (refused on conflict),
+    or without the file, the integration's storage."""
     if (manager := _manager(hass)) is None:
         return _not_loaded(connection, msg)
-    if manager.source.mode != "yaml":
-        connection.send_error(msg["id"], "storage", "switch to YAML first")
-        return
     from .schema import validate_config
 
     async def job() -> None:
         data = await hass.async_add_executor_job(manager.source.yaml.check_text, msg["text"])
         validate_config(data)
-        await hass.async_add_executor_job(manager.source.yaml.write_text, msg["text"], msg.get("hash"))
+        if manager.source.mode == "yaml":
+            await hass.async_add_executor_job(manager.source.yaml.write_text, msg["text"], msg.get("hash"))
+        else:
+            await manager.source.async_save_all(data)
         await manager.async_reload()
 
     async def current() -> dict[str, Any]:
