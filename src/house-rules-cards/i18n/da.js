@@ -23,6 +23,8 @@ export default {
   "rest": "Resten",
   "shed_at": "Afkoblet kl. {time}",
   "back_under": "tilbage under {max}",
+  "paused_at": "Sat på pause kl. {time}",
+  "resumes_itself": "fortsætter af sig selv",
   "nothing_shed": "Intet afkoblet",
   "no_shedding": "Ingen afkoblingsregel med en grænse",
   "left_before": "før {max}",

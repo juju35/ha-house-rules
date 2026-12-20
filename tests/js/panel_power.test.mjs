@@ -31,13 +31,13 @@ test('the Load shedding tab: the margin, the journal and the day figures', () =>
     max_power: 9000,
     margin: 1600,
     unit: 'VA',
-    shed: ['switch.heater'],
+    shed: ['switch.heater', 'switch.dryer'],
     today: {
       shed: 3,
       avoided: 1,
       peak: 9400,
       points: [[0, 3000], [300, 9400], [600, 7400]],
-      events: [event(10, 'shed', 'Charger'), event(3130, 'restored', 'Charger', { off_for: 3120 }), event(5000, 'shed', 'Heater')],
+      events: [event(10, 'shed', 'Charger'), event(3130, 'restored', 'Charger', { off_for: 3120 }), event(5000, 'shed', 'Heater'), event(5100, 'paused', 'Dryer')],
     },
   });
   const html = el.tab_power();
@@ -45,6 +45,7 @@ test('the Load shedding tab: the margin, the journal and the day figures', () =>
   assert.ok(html.includes('Heater shed') && html.includes('power reached 9.4 kVA') && html.includes('still off'));
   assert.ok(html.includes('Charger back') && html.includes('52 min off') && html.includes('restored'));
   assert.ok(!html.includes('Charger shed'), 'a load back shows once');
+  assert.ok(html.includes('Dryer paused') && html.includes('mdi:pause'));
   assert.ok(html.indexOf('Heater shed') < html.indexOf('Charger back'), 'still off first');
   assert.ok(html.includes('>3<') && html.includes('>1<') && html.includes('9.4 kVA'));
   assert.ok(html.includes('9 kVA'), 'the limit labelled');

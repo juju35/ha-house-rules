@@ -26,6 +26,7 @@ export default {
   "ls_power": "Jauda · šodien",
   "ls_none": "Šodien nekas nav atslēgts",
   "ls_shed_ev": "{name} atslēgts",
+  "ls_paused_ev": "{name} pauzēts",
   "ls_back_ev": "{name} atkal ieslēgts",
   "ls_margin": "rezerve {v}",
   "ls_reached": "jauda sasniedza {p}",

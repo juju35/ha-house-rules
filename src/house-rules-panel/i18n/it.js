@@ -26,6 +26,7 @@ export default {
   "ls_power": "Potenza · oggi",
   "ls_none": "Niente distaccato oggi",
   "ls_shed_ev": "{name} distaccato",
+  "ls_paused_ev": "{name} in pausa",
   "ls_back_ev": "{name} riattivato",
   "ls_margin": "margine {v}",
   "ls_reached": "la potenza ha raggiunto {p}",

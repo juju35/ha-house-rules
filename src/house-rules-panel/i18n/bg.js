@@ -26,6 +26,7 @@ export default {
   "ls_power": "Мощност · днес",
   "ls_none": "Днес нищо не е изключено",
   "ls_shed_ev": "{name} изключен",
+  "ls_paused_ev": "{name} на пауза",
   "ls_back_ev": "{name} отново включен",
   "ls_margin": "резерв {v}",
   "ls_reached": "мощността достигна {p}",

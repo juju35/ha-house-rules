@@ -26,6 +26,7 @@ export default {
   "ls_power": "Moc · dziś",
   "ls_none": "Dziś nic nie odłączono",
   "ls_shed_ev": "Odłączono: {name}",
+  "ls_paused_ev": "Wstrzymano: {name}",
   "ls_back_ev": "{name} przywrócony",
   "ls_margin": "zapas {v}",
   "ls_reached": "moc osiągnęła {p}",

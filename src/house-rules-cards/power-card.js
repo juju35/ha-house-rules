@@ -120,8 +120,10 @@ export class HouseRulesPowerCard extends HouseRulesBase {
         const st = this._hass.states?.[e];
         const name = st?.attributes?.friendly_name || e;
         const icon = st?.attributes?.icon || 'mdi:power-plug-off-outline';
-        const at = info[e]?.at ? hrT(this._hass, 'shed_at', { time: hrTime(this._hass, info[e].at) }) : '';
-        const line = [at, back].filter(Boolean).join(' · ');
+        // An appliance put in pause (`mode: pause`) resumes by itself once the rule gives it back.
+        const paused = info[e]?.mode === 'pause';
+        const at = info[e]?.at ? hrT(this._hass, paused ? 'paused_at' : 'shed_at', { time: hrTime(this._hass, info[e].at) }) : '';
+        const line = [at, paused ? hrT(this._hass, 'resumes_itself') : back].filter(Boolean).join(' · ');
         const drew = info[e]?.power != null ? hrPower(info[e].power, a.unit) : '';
         return `<div class="prow">${this.dot(icon, 'amber')}<div class="grow"><div class="pn">${hrEsc(name)}</div><div class="pm">${hrEsc(line)}</div></div><span class="pv">${hrEsc(drew)}</span></div>`;
       })

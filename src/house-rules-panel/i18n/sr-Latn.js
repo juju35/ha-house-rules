@@ -26,6 +26,7 @@ export default {
   "ls_power": "Snaga · danas",
   "ls_none": "Danas ništa nije isključeno",
   "ls_shed_ev": "{name} isključen",
+  "ls_paused_ev": "{name} pauziran",
   "ls_back_ev": "{name} ponovo uključen",
   "ls_margin": "rezerva {v}",
   "ls_reached": "snaga je dostigla {p}",

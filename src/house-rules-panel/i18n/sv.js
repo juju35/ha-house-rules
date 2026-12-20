@@ -26,6 +26,7 @@ export default {
   "ls_power": "Effekt · i dag",
   "ls_none": "Inget bortkopplat i dag",
   "ls_shed_ev": "{name} bortkopplad",
+  "ls_paused_ev": "{name} pausad",
   "ls_back_ev": "{name} på igen",
   "ls_margin": "marginal {v}",
   "ls_reached": "effekten nådde {p}",

@@ -23,6 +23,8 @@ export default {
   "rest": "Ostalo",
   "shed_at": "Odklopljen ob {time}",
   "back_under": "nazaj pod {max}",
+  "paused_at": "Zaustavljen ob {time}",
+  "resumes_itself": "nadaljuje sam",
   "nothing_shed": "Nič ni odklopljeno",
   "no_shedding": "Ni pravila odklapljanja z omejitvijo",
   "left_before": "do {max}",

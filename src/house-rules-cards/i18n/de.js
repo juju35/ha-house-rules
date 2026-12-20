@@ -23,6 +23,8 @@ export default {
   "rest": "Rest",
   "shed_at": "Abgeworfen um {time}",
   "back_under": "zurück unter {max}",
+  "paused_at": "Pausiert um {time}",
+  "resumes_itself": "läuft von selbst weiter",
   "nothing_shed": "Nichts abgeworfen",
   "no_shedding": "Keine Lastabwurf-Regel mit Limit",
   "left_before": "bis {max}",

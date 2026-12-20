@@ -35,21 +35,19 @@ const HRP_POWER_METHODS = {
     const done = [];
     events.forEach((e, i) => {
       const later = events.slice(i + 1).some((n) => n.entity_id === e.entity_id && n.action === 'restored');
-      if (e.action === 'shed' && !later && shed.has(e.entity_id)) off.push(e);
+      if ((e.action === 'shed' || e.action === 'paused') && !later && shed.has(e.entity_id)) off.push(e);
       else if (e.action === 'restored') done.push(e);
     });
     const row = (e, back) => {
       const tone = back ? 'green' : 'amber';
       const c = HRP_POWER_TONE[tone];
-      const why = back
-        ? e.off_for
-          ? this.t('ls_off_for', { d: this.dur(e.off_for) })
-          : ''
-        : e.house != null
-          ? this.t('ls_reached', { p: power(e.house, unit) })
-          : '';
+      const paused = e.action === 'paused';
+      let why = '';
+      if (back && e.off_for) why = this.t('ls_off_for', { d: this.dur(e.off_for) });
+      // A pause tells only when (the appliance resumes by itself); a shed load how high the power went.
+      else if (!back && !paused && e.house != null) why = this.t('ls_reached', { p: power(e.house, unit) });
       const sub = [this.time(e.ts), why].filter(Boolean).join(' · ');
-      return `<div class="lsrow"><div class="lsico" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}"><ha-icon icon="${back ? 'mdi:power-plug' : 'mdi:power-plug-off'}"></ha-icon></div><div class="grow"><div class="lsn">${hrpEsc(this.t(back ? 'ls_back_ev' : 'ls_shed_ev', { name: e.name || e.entity_id }))}</div><div class="lsm">${hrpEsc(sub)}</div></div><span class="lsv" style="color:${c}">${hrpEsc(this.t(back ? 'ls_restored' : 'ls_still_off'))}</span></div>`;
+      return `<div class="lsrow"><div class="lsico" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}"><ha-icon icon="${back ? 'mdi:power-plug' : paused ? 'mdi:pause' : 'mdi:power-plug-off'}"></ha-icon></div><div class="grow"><div class="lsn">${hrpEsc(this.t(back ? 'ls_back_ev' : paused ? 'ls_paused_ev' : 'ls_shed_ev', { name: e.name || e.entity_id }))}</div><div class="lsm">${hrpEsc(sub)}</div></div><span class="lsv" style="color:${c}">${hrpEsc(this.t(back ? 'ls_restored' : 'ls_still_off'))}</span></div>`;
     };
     const rows = [...off.map((e) => row(e, false)), ...done.reverse().map((e) => row(e, true))].join('');
     return rows || `<div class="lsrow"><div class="lsm">${hrpEsc(this.t('ls_none'))}</div></div>`;

@@ -23,6 +23,8 @@ export default {
   "rest": "Többi",
   "shed_at": "Lekapcsolva: {time}",
   "back_under": "{max} alatt vissza",
+  "paused_at": "Szüneteltetve: {time}",
+  "resumes_itself": "magától folytatja",
   "nothing_shed": "Semmi sincs lekapcsolva",
   "no_shedding": "Nincs határral beállított lekapcsolási szabály",
   "left_before": "a(z) {max} határig",

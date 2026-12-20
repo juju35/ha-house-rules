@@ -23,6 +23,8 @@ export default {
   "rest": "Resto",
   "shed_at": "Distaccato alle {time}",
   "back_under": "torna sotto {max}",
+  "paused_at": "In pausa alle {time}",
+  "resumes_itself": "riprende da solo",
   "nothing_shed": "Niente distaccato",
   "no_shedding": "Nessuna regola di distacco con un limite",
   "left_before": "prima di {max}",

@@ -26,6 +26,7 @@ export default {
   "ls_power": "Putere · azi",
   "ls_none": "Nimic deconectat azi",
   "ls_shed_ev": "{name} deconectat",
+  "ls_paused_ev": "{name} în pauză",
   "ls_back_ev": "{name} repornit",
   "ls_margin": "marjă {v}",
   "ls_reached": "puterea a atins {p}",

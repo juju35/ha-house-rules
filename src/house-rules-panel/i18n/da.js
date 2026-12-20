@@ -26,6 +26,7 @@ export default {
   "ls_power": "Effekt · i dag",
   "ls_none": "Intet afkoblet i dag",
   "ls_shed_ev": "{name} afkoblet",
+  "ls_paused_ev": "{name} sat på pause",
   "ls_back_ev": "{name} tændt igen",
   "ls_margin": "margin {v}",
   "ls_reached": "effekten nåede {p}",

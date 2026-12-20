@@ -23,6 +23,8 @@ export default {
   "rest": "Υπόλοιπα",
   "shed_at": "Αποσυνδέθηκε στις {time}",
   "back_under": "επιστρέφει κάτω από {max}",
+  "paused_at": "Σε παύση στις {time}",
+  "resumes_itself": "συνεχίζει μόνο του",
   "nothing_shed": "Τίποτα δεν αποσυνδέθηκε",
   "no_shedding": "Κανένας κανόνας αποσύνδεσης με όριο",
   "left_before": "έως {max}",

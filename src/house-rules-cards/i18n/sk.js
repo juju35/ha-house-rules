@@ -23,6 +23,8 @@ export default {
   "rest": "Zvyšok",
   "shed_at": "Odpojený o {time}",
   "back_under": "späť pod {max}",
+  "paused_at": "Pozastavený o {time}",
+  "resumes_itself": "pokračuje sám",
   "nothing_shed": "Nič nie je odpojené",
   "no_shedding": "Žiadne pravidlo odpájania s limitom",
   "left_before": "do {max}",

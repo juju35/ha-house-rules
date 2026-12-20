@@ -26,6 +26,7 @@ export default {
   "ls_power": "Ισχύς · σήμερα",
   "ls_none": "Τίποτα δεν αποσυνδέθηκε σήμερα",
   "ls_shed_ev": "{name} αποσυνδέθηκε",
+  "ls_paused_ev": "{name} σε παύση",
   "ls_back_ev": "{name} ξανά σε λειτουργία",
   "ls_margin": "περιθώριο {v}",
   "ls_reached": "η ισχύς έφτασε τα {p}",

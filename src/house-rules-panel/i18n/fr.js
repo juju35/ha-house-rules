@@ -26,6 +26,7 @@ export default {
   "ls_power": "Puissance · aujourd'hui",
   "ls_none": "Rien de délesté aujourd'hui",
   "ls_shed_ev": "{name} délesté",
+  "ls_paused_ev": "{name} en pause",
   "ls_back_ev": "{name} rétabli",
   "ls_margin": "marge {v}",
   "ls_reached": "la puissance a atteint {p}",

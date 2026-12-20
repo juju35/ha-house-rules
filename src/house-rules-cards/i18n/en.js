@@ -23,6 +23,8 @@ export default {
   "rest": "Rest",
   "shed_at": "Shed at {time}",
   "back_under": "back under {max}",
+  "paused_at": "Paused at {time}",
+  "resumes_itself": "resumes by itself",
   "nothing_shed": "Nothing shed",
   "no_shedding": "No load shedding rule with a limit",
   "left_before": "left before {max}",

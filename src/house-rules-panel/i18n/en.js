@@ -26,6 +26,7 @@ export default {
   "ls_power": "Power · today",
   "ls_none": "Nothing shed today",
   "ls_shed_ev": "{name} shed",
+  "ls_paused_ev": "{name} paused",
   "ls_back_ev": "{name} back",
   "ls_margin": "margin {v}",
   "ls_reached": "power reached {p}",

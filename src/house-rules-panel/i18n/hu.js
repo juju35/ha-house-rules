@@ -26,6 +26,7 @@ export default {
   "ls_power": "Teljesítmény · ma",
   "ls_none": "Ma semmi sem lett lekapcsolva",
   "ls_shed_ev": "{name} lekapcsolva",
+  "ls_paused_ev": "{name} szüneteltetve",
   "ls_back_ev": "{name} újra be",
   "ls_margin": "tartalék: {v}",
   "ls_reached": "a teljesítmény elérte: {p}",

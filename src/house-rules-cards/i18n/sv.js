@@ -23,6 +23,8 @@ export default {
   "rest": "Resten",
   "shed_at": "Bortkopplad kl. {time}",
   "back_under": "tillbaka under {max}",
+  "paused_at": "Pausad kl. {time}",
+  "resumes_itself": "fortsätter av sig själv",
   "nothing_shed": "Inget bortkopplat",
   "no_shedding": "Ingen bortkopplingsregel med en gräns",
   "left_before": "innan {max}",

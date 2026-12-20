@@ -23,6 +23,8 @@ export default {
   "rest": "Resto",
   "shed_at": "Desligada às {time}",
   "back_under": "volta abaixo de {max}",
+  "paused_at": "Em pausa às {time}",
+  "resumes_itself": "retoma sozinho",
   "nothing_shed": "Nada desligado",
   "no_shedding": "Nenhuma regra de corte de cargas com limite",
   "left_before": "antes de {max}",

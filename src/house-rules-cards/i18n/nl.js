@@ -23,6 +23,8 @@ export default {
   "rest": "Rest",
   "shed_at": "Afgeschakeld om {time}",
   "back_under": "terug onder {max}",
+  "paused_at": "Gepauzeerd om {time}",
+  "resumes_itself": "gaat vanzelf verder",
   "nothing_shed": "Niets afgeschakeld",
   "no_shedding": "Geen afschakelregel met een limiet",
   "left_before": "tot {max}",

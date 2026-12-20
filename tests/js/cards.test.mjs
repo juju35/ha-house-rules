@@ -166,6 +166,10 @@ test('the power card shows the margin, the biggest consumers and the loads shed 
   card._data = { rules: [{ id: 'ls', type: 'load_shedding', state: 'armed', attributes: { ...attributes, margin: -300, power: 9300, shed: [] } }] };
   card._render();
   assert.ok(card.shadowRoot.innerHTML.includes('over 9 kVA') && card.shadowRoot.innerHTML.includes('Nothing shed'));
+  card._data = { rules: [{ id: 'ls', type: 'load_shedding', state: 'active', attributes: { ...attributes, shed_info: { 'switch.dryer': { at: 1, power: 2400, mode: 'pause' } } } }] };
+  card._hass = { ...card._hass, locale: { language: 'en', time_format: '24' } };
+  card._render();
+  assert.match(card.shadowRoot.innerHTML, /Paused at \d\d:\d\d · resumes by itself/);
   assert.equal(S.power(640, 'W'), '640 W');
   assert.equal(S.power(9000, 'VA'), '9 kVA');
 });

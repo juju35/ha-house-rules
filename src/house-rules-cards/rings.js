@@ -24,11 +24,20 @@ export function hrDuration(seconds) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+/** The clock as the user set it in their profile (`time_format`: 12, 24, or the language's). */
+export function hrHourCycle(hass) {
+  const format = hass?.locale?.time_format;
+  if (format === '24') return { hourCycle: 'h23' };
+  if (format === '12') return { hour12: true };
+  return {};
+}
+
 export function hrTime(hass, ts) {
   try {
     return new Date(ts * 1000).toLocaleTimeString(hass?.locale?.language || undefined, {
       hour: '2-digit',
       minute: '2-digit',
+      ...hrHourCycle(hass),
     });
   } catch (_err) {
     return '';

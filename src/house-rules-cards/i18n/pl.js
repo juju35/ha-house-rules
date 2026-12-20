@@ -23,6 +23,8 @@ export default {
   "rest": "Reszta",
   "shed_at": "Odłączony o {time}",
   "back_under": "powrót poniżej {max}",
+  "paused_at": "Wstrzymany o {time}",
+  "resumes_itself": "wznowi się sam",
   "nothing_shed": "Nic nie odłączono",
   "no_shedding": "Brak reguły odłączania z limitem",
   "left_before": "do {max}",

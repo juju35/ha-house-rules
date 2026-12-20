@@ -26,6 +26,7 @@ export default {
   "ls_power": "Vermogen · vandaag",
   "ls_none": "Vandaag niets afgeschakeld",
   "ls_shed_ev": "{name} afgeschakeld",
+  "ls_paused_ev": "{name} gepauzeerd",
   "ls_back_ev": "{name} weer aan",
   "ls_margin": "marge {v}",
   "ls_reached": "vermogen bereikte {p}",

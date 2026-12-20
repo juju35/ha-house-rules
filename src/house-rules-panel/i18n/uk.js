@@ -26,6 +26,7 @@ export default {
   "ls_power": "Потужність · сьогодні",
   "ls_none": "Сьогодні нічого не відключено",
   "ls_shed_ev": "{name} відключено",
+  "ls_paused_ev": "{name} на паузі",
   "ls_back_ev": "{name} знову увімкнено",
   "ls_margin": "запас {v}",
   "ls_reached": "потужність досягла {p}",

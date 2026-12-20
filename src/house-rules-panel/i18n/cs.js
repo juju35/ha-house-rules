@@ -26,6 +26,7 @@ export default {
   "ls_power": "Výkon · dnes",
   "ls_none": "Dnes nic neodpojeno",
   "ls_shed_ev": "{name} odpojen",
+  "ls_paused_ev": "{name} pozastaven",
   "ls_back_ev": "{name} znovu zapnut",
   "ls_margin": "rezerva {v}",
   "ls_reached": "výkon dosáhl {p}",

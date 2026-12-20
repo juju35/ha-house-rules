@@ -26,6 +26,7 @@ export default {
   "ls_power": "Moč · danes",
   "ls_none": "Danes nič odklopljeno",
   "ls_shed_ev": "{name} odklopljen",
+  "ls_paused_ev": "{name} zaustavljen",
   "ls_back_ev": "{name} spet vklopljen",
   "ls_margin": "rezerva {v}",
   "ls_reached": "moč je dosegla {p}",

@@ -23,6 +23,8 @@ export default {
   "rest": "Rest",
   "shed_at": "Deconectat la {time}",
   "back_under": "revine sub {max}",
+  "paused_at": "În pauză la {time}",
+  "resumes_itself": "își reia singur",
   "nothing_shed": "Nimic deconectat",
   "no_shedding": "Nicio regulă de deconectare cu limită",
   "left_before": "până la {max}",

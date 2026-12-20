@@ -175,9 +175,13 @@ export class HouseRulesPanel extends HTMLElement {
 
   time(ts) {
     if (!ts) return '';
+    // The clock as set in the user's profile: 24 h, 12 h, or the language's.
+    const format = this._hass?.locale?.time_format;
+    const cycle = format === '24' ? { hourCycle: 'h23' } : format === '12' ? { hour12: true } : {};
     return new Date(ts * 1000).toLocaleTimeString(this._hass?.locale?.language || undefined, {
       hour: '2-digit',
       minute: '2-digit',
+      ...cycle,
     });
   }
 

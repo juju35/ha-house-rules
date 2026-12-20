@@ -26,6 +26,7 @@ export default {
   "ls_power": "Leistung · heute",
   "ls_none": "Heute nichts abgeworfen",
   "ls_shed_ev": "{name} abgeworfen",
+  "ls_paused_ev": "{name} pausiert",
   "ls_back_ev": "{name} wieder an",
   "ls_margin": "Reserve {v}",
   "ls_reached": "Leistung erreichte {p}",

@@ -23,6 +23,8 @@ export default {
   "rest": "Остальное",
   "shed_at": "Отключено в {time}",
   "back_under": "вернётся ниже {max}",
+  "paused_at": "На паузе с {time}",
+  "resumes_itself": "продолжит сам",
   "nothing_shed": "Ничего не отключено",
   "no_shedding": "Нет правила отключения с лимитом",
   "left_before": "до {max}",

@@ -23,6 +23,8 @@ export default {
   "rest": "Pārējais",
   "shed_at": "Atslēgta {time}",
   "back_under": "atpakaļ zem {max}",
+  "paused_at": "Pauzēts {time}",
+  "resumes_itself": "turpinās pats",
   "nothing_shed": "Nekas nav atslēgts",
   "no_shedding": "Nav atslēgšanas noteikuma ar limitu",
   "left_before": "līdz {max}",

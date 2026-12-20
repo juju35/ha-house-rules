@@ -26,6 +26,7 @@ export default {
   "ls_power": "Potencia · hoy",
   "ls_none": "Nada desconectado hoy",
   "ls_shed_ev": "{name} desconectado",
+  "ls_paused_ev": "{name} en pausa",
   "ls_back_ev": "{name} reconectado",
   "ls_margin": "margen {v}",
   "ls_reached": "la potencia llegó a {p}",
