@@ -3,6 +3,7 @@ import { HRP_RESULT_TONE, HRP_TEMPLATES, HRP_TYPES, hrpAddPress, hrpCopyText, hr
 import { houseRulesPanelFold } from "./fold.js";
 import { HRP_CSS } from "./styles.js";
 import { HRP_YAML_CSS } from "./yaml-tab.js";
+import { HRP_POWER_CSS, hrpShedRules } from "./power-tab.js";
 import { HRP_STRINGS } from "./i18n/strings.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
@@ -87,6 +88,7 @@ export class HouseRulesPanel extends HTMLElement {
       key: (b) => b.dataset.tab,
       icons: {
         activity: 'mdi:pulse',
+        power: 'mdi:transmission-tower',
         rules: 'mdi:format-list-checks',
         rooms: 'mdi:floor-plan',
         journal: 'mdi:history',
@@ -210,7 +212,7 @@ export class HouseRulesPanel extends HTMLElement {
     else if (d === null) content = '<div class="empty">House Rules is not loaded.</div>';
     else content = this[`tab_${this._ui.tab}`]();
     const folded = this.hasAttribute('pf-folded');
-    this.shadowRoot.innerHTML = `<style>${HRP_CSS}${HRP_YAML_CSS}${hrs().animCss}</style><div class="page${this._narrow ? ' narrow' : ''}" style="${this.vars()}">${this.top()}<main>${content}</main>${this.dialog()}</div>`;
+    this.shadowRoot.innerHTML = `<style>${HRP_CSS}${HRP_YAML_CSS}${HRP_POWER_CSS}${hrs().animCss}</style><div class="page${this._narrow ? ' narrow' : ''}" style="${this.vars()}">${this.top()}<main>${content}</main>${this.dialog()}</div>`;
     this.bind();
     this._attachFold(folded);
     if (this._ui.tab === 'rooms' && d) this.mountPickers();
@@ -238,7 +240,9 @@ export class HouseRulesPanel extends HTMLElement {
       timers: this.count('timers', timers, 'no_timer'),
     });
     const status = alerts ? this.pill(this.count('alerts', alerts), 'red') : this.pill(this.t('all_good'), 'green');
+    // The Load shedding tab only once a load_shedding rule watches a limit.
     const tabs = Object.entries(this.t('tabs'))
+      .filter(([k]) => k !== 'power' || hrpShedRules(d).length || this._ui.tab === 'power')
       .map(
         ([k, label]) =>
           `<button class="tab ${k === this._ui.tab ? 'on' : ''}" data-tab="${k}" role="tab" aria-selected="${k === this._ui.tab}">${hrpEsc(label)}</button>`,
