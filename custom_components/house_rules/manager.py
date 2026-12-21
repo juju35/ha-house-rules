@@ -632,9 +632,14 @@ class HouseRules:
         return target.removeprefix("notify.") if target else None
 
     async def clear_notification(self, target: str | None, tag: str) -> bool:
-        """Remove a notification from the phones (Companion app). Not through Notify Hub, which keeps its own list."""
+        """Take a notification back: off the phones (Companion app), or resolved in Notify Hub, which then stops its
+        reminders (`notify_hub.resolve` by tag, Notify Hub 1.4.0 or later)."""
         service = self._target(target)
-        if not service or service == NOTIFY_HUB or not self.hass.services.has_service("notify", service):
+        if service == NOTIFY_HUB:
+            if not self.hass.services.has_service(NOTIFY_HUB, "resolve"):
+                return False
+            return await self.call(NOTIFY_HUB, "resolve", {"tag": tag})
+        if not service or not self.hass.services.has_service("notify", service):
             return False
         return await self.call("notify", service, {"message": "clear_notification", "data": {"tag": tag}})
 

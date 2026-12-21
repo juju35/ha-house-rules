@@ -649,6 +649,44 @@ async def test_notify_hub_by_default_with_its_keys(hass: HomeAssistant, calls):
     assert manager.rules["freezer"].current_state() == "alert"
 
 
+LOCK_ALERT = """
+rules:
+  - id: lock_open
+    type: sensor_flash
+    trigger: {entity_id: lock.front, to: unlocked, for: 120}
+    lights: light.hall
+    message: The lock is open
+    critical: true
+"""
+
+
+async def test_alert_over_resolves_its_notify_hub_notification(hass: HomeAssistant, calls):
+    """The lock is locked again: the hub's notification is resolved, so its reminders stop."""
+    hub = async_mock_service(hass, "notify", "notify_hub")
+    resolve = async_mock_service(hass, "notify_hub", "resolve")
+    hass.states.async_set("lock.front", "locked")
+    await start(hass, LOCK_ALERT, calls)
+    hass.states.async_set("lock.front", "unlocked")
+    await tick(hass, 130)
+    assert hub and hub[-1].data["data"]["tag"] == "house_rules_lock_open" and not resolve
+    hass.states.async_set("lock.front", "locked")
+    await hass.async_block_till_done()
+    assert [c.data for c in resolve] == [{"tag": "house_rules_lock_open"}]
+    assert not any(c.data["message"] == "clear_notification" for c in hub)  # nothing new sent to the hub
+
+
+async def test_cold_guard_back_to_normal_takes_its_notification_back(hass: HomeAssistant, calls):
+    hass.states.async_set("sensor.freezer", "-20")
+    hass.states.async_set("binary_sensor.freezer_door", "off")
+    await start(hass, COLD, calls)
+    hass.states.async_set("sensor.freezer", "0")
+    await tick(hass, 620)
+    assert calls["notify.phone"]
+    hass.states.async_set("sensor.freezer", "-20")
+    await tick(hass, 60)
+    assert calls["notify.phone"][-1].data == {"message": "clear_notification", "data": {"tag": "house_rules_freezer"}}
+
+
 # ---------- found in review ----------
 async def test_dry_run_claims_and_blocks_nothing(hass: HomeAssistant, calls):
     hass.states.async_set("binary_sensor.leak", "off")

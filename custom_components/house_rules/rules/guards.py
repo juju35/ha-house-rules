@@ -125,6 +125,7 @@ class ColdGuard(Rule):
     async def _end(self, why: str) -> None:
         await self._stop_alert()
         if self.reason is not None:
+            await self.clear_notification()
             self.log(why, self.detail, "ok")
         self.reason, self.level, self.acknowledged, self.detail = None, 0, False, ""
         self.manager.update()

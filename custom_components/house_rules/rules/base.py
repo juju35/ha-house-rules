@@ -492,7 +492,7 @@ class Rule:
         return quiet or self.cfg.get("notify")
 
     async def clear_notification(self) -> None:
-        """Take the rule's last notification off the phones (Companion app)."""
+        """Take the rule's last notification back (off the phones, resolved in Notify Hub)."""
         await self.manager.clear_notification(self.target(), f"{DOMAIN}_{self.id}")
 
     def render(self, text: str, variables: dict[str, Any]) -> str:

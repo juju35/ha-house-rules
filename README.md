@@ -423,7 +423,7 @@ Detects the end of a cycle by power (above `start_above`, then below `done_below
 | `notify_before` / `before_message` | none / name · minutes | A notification this long before the estimated end |
 | `progress_notify` / `progress_every` | `false` / `00:10:00` | One notification kept up to date during the cycle, with its progress and its end |
 | `maintenance_every` / `maintenance_message` | none / name · cycles | Every this many cycles, a maintenance reminder (the Activity tab counts down) |
-| `clear_on_open` | `true` | The door opened: the reminder leaves the phone (Companion app; not through Notify Hub) |
+| `clear_on_open` | `true` | The door opened: the reminder leaves the phone (Companion app), or is resolved in Notify Hub (1.4.0 or later) |
 
 Attributes: `ends` (estimated end), `expected_minutes`, `energy_kwh` and `cost` of the cycle so far, `cycles`, `maintenance_in`, `last_cycle` (minutes, kWh, cost).
 
@@ -840,6 +840,8 @@ Each rule counts what it did (journal entries that are actions — not tests, sk
 ### Notify Hub
 
 With no `notify` target set, notifications go to [Notify Hub](https://github.com/juju35/ha-notify-hub) when it is installed. Sent to `notify.notify_hub` (by default or by name), a notification carries the hub's keys: `source: house_rules`, `topic`: the rule's name, `priority`: `critical` for critical notifications, `alert` otherwise — the hub routes it by its own rules.
+
+When an alert is over — the trigger of a `sensor_flash` back to normal (the lock locked again), a `cold_guard` cold again, a `leak_guard` dry — or acknowledged, its notification is taken back: off the phones (Companion app), or resolved in Notify Hub (`notify_hub.resolve` by tag, Notify Hub 1.4.0 or later), which then stops its reminders.
 
 
 ### Assist
