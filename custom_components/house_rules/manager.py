@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
+from awesomeversion import AwesomeVersion, AwesomeVersionException
 from homeassistant.const import STATE_ON
 from homeassistant.core import Context, CoreState, Event, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
@@ -18,6 +19,7 @@ from homeassistant.helpers import translation
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_change, async_track_time_interval
 from homeassistant.helpers.storage import Store
+from homeassistant.loader import IntegrationNotFound, async_get_integration
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -50,6 +52,7 @@ from .source import ConfigSource
 if TYPE_CHECKING:
     from .rules.base import Rule
 
+HUB_RESOLVES_TAGS = AwesomeVersion("1.4.0")  # the first Notify Hub whose resolve takes a tag
 _LOGGER = logging.getLogger(__name__)
 
 # A change within this many seconds of our own action on the entity is ours (a late device report).
@@ -621,6 +624,10 @@ class HouseRules:
             await asyncio.sleep(1)
         return await self.call("notify", service, data)
 
+    def notify_service(self, target: str | None) -> str | None:
+        """The notify service a notification to `target` goes to now (see _target)."""
+        return self._target(target)
+
     def _target(self, target: str | None) -> str | None:
         """The notify service a notification goes to (none set: the settings', then Notify Hub, which decides who
         gets what)."""
@@ -632,11 +639,29 @@ class HouseRules:
         return target.removeprefix("notify.") if target else None
 
     async def clear_notification(self, target: str | None, tag: str) -> bool:
-        """Remove a notification from the phones (Companion app). Not through Notify Hub, which keeps its own list."""
+        """Take a notification back: off the phones (Companion app), or resolved in Notify Hub, which then stops its
+        reminders (`notify_hub.resolve` by tag, Notify Hub 1.4.0 or later)."""
         service = self._target(target)
-        if not service or service == NOTIFY_HUB or not self.hass.services.has_service("notify", service):
+        if service == NOTIFY_HUB:
+            if not await self._hub_resolves_tags():
+                return False
+            return await self.call(NOTIFY_HUB, "resolve", {"tag": tag})
+        if not service or not self.hass.services.has_service("notify", service):
             return False
         return await self.call("notify", service, {"message": "clear_notification", "data": {"tag": tag}})
+
+    async def _hub_resolves_tags(self) -> bool:
+        """Notify Hub 1.4.0 or later is loaded (`notify_hub.resolve` takes a tag): an older one would refuse it."""
+        if not self.hass.services.has_service(NOTIFY_HUB, "resolve"):
+            return False
+        try:
+            integration = await async_get_integration(self.hass, NOTIFY_HUB)
+        except IntegrationNotFound:
+            return False
+        try:
+            return AwesomeVersion(str(integration.version)) >= HUB_RESOLVES_TAGS
+        except AwesomeVersionException:
+            return False
 
     async def _buttons(self, rule: Rule, buttons: tuple[str, ...]) -> list[dict[str, str]]:
         """The Companion app's buttons: `house_rules:<action>:<rule>`, titled in the language of Home Assistant."""

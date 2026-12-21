@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.1 - 2026-12-21
+
+### Fixes
+- An alert that is over (a `sensor_flash` trigger back to normal, such as a lock locked again, a `cold_guard` cold again, a `leak_guard` dry) or acknowledged takes its notification back. Sent through Notify Hub, it is resolved there (`notify_hub.resolve` by tag, Notify Hub 1.4.0 or later), so the hub no longer keeps reminding that the lock is open once it is locked; sent to a phone, it leaves the phone. `cycle_done`'s `clear_on_open` now resolves its Notify Hub notification too.
+- A notification is taken back where it was sent, even when the quiet hours started or ended meanwhile (it went to the quiet-hours target instead).
+- A rule edited, disabled or removed during its alert (`sensor_flash`, `cold_guard`, `leak_guard`) takes its notification back too; kept when Home Assistant stops, as the rule alerts again at the next start. With a Notify Hub older than 1.4.0, nothing is asked (no warning in the log).
+
 ## 2.2.0 - 2026-12-20
 
 ### Features

@@ -99,6 +99,9 @@ ENTRY_POINTS = (
     "async_quiet",
 )
 
+# Rule data: the notify service its last notification went to (taken back there).
+NOTIFIED_TO = "notified_to"
+
 
 class Rule:
     """Base class of the rule types."""
@@ -475,8 +478,11 @@ class Rule:
         options: dict[str, Any] = {**self.cfg, "image": image} if image and not self.cfg.get("image") else self.cfg
         if extra:
             options = {**options, "data": deep_merge(extra, self.cfg.get("data") or {})}
+        target = self.target()
+        # Where it went, for taking it back later: the quiet hours may have started or ended meanwhile.
+        self.data[NOTIFIED_TO] = self.manager.notify_service(target)
         return await self.manager.notify(
-            self.target(),
+            target,
             title or self.name,
             message,
             critical,
@@ -492,8 +498,15 @@ class Rule:
         return quiet or self.cfg.get("notify")
 
     async def clear_notification(self) -> None:
-        """Take the rule's last notification off the phones (Companion app)."""
-        await self.manager.clear_notification(self.target(), f"{DOMAIN}_{self.id}")
+        """Take the rule's last notification back (off the phones, resolved in Notify Hub), where it was sent."""
+        target = self.data.pop(NOTIFIED_TO, None) or self.target()
+        await self.manager.clear_notification(target, f"{DOMAIN}_{self.id}")
+
+    async def stop_alert_notification(self, alerting: bool) -> None:
+        """The rule stops (edited, disabled, removed) while its alert is on: its notification goes too, or nothing
+        would end it. Kept when Home Assistant stops: the rule alerts again at the next start if it still has to."""
+        if alerting and not self.hass.is_stopping:
+            await self.clear_notification()
 
     def render(self, text: str, variables: dict[str, Any]) -> str:
         """A message with `{{ … }}` / `{% … %}`: rendered with the rule's variables; the raw text if it fails."""

@@ -148,6 +148,7 @@ class SensorFlash(Rule):
 
     async def async_stop(self) -> None:
         await self.flasher.stop()
+        await self.stop_alert_notification(self.alerting)
         await super().async_stop()
 
     @callback
@@ -191,6 +192,8 @@ class SensorFlash(Rule):
         self.alerting, self.level, self.since = False, 0, None
         await self.flasher.stop()
         if was:
+            # The alert is over: its notification goes too, so no reminder says it still is.
+            await self.clear_notification()
             self.log("cleared" if why == "cleared" else "acknowledged", self.detail, "ok")
         self.detail = ""
         self.manager.update()
@@ -380,6 +383,7 @@ class LeakGuard(Rule):
         await self.flasher.stop()
         for entity in self.cfg["cut"]:
             self.manager.unblock(entity, self.id)
+        await self.stop_alert_notification(bool(self.wet))
         await super().async_stop()
 
     @callback
@@ -409,6 +413,7 @@ class LeakGuard(Rule):
         await self.flasher.stop()
         for entity in self.cfg["cut"]:
             self.manager.unblock(entity, self.id)
+        await self.clear_notification()
         self.log("dry", self.detail, "ok")
         self.detail = ""
 

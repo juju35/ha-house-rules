@@ -87,6 +87,11 @@ A light is turned off only when no rule needs it any more, and never if it was a
 
 If you use [Notify Hub](https://github.com/juju35/ha-notify-hub) and set no notification target, House Rules sends its notifications there, filed under House Rules, one topic per rule: the hub decides who gets them.
 
+When the alert is over (or acknowledged), or you edit, turn off or delete the rule while it alerts, House Rules takes its notification back, and the hub stops reminding you (Notify Hub 1.4.0 or later).
+
+> [!EXAMPLE]
+> The front door stays unlocked for 2 minutes: the lights flash and a critical notification goes out. You lock it: the flashing stops and so do the hub's reminders, instead of telling you every few minutes that the lock is still open.
+
 ## Panel or YAML, your choice
 
 Everything can be done in the panel. If you prefer a file, **Settings → Switch to YAML** writes `/config/house_rules.yaml`: edit it by hand or in the panel, the other side follows within seconds.
