@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import pytest
 import voluptuous as vol
-from homeassistant.core import Context, HomeAssistant
+from homeassistant.core import Context, CoreState, HomeAssistant
 from pytest_homeassistant_custom_component.common import async_mock_service
 
 from custom_components.house_rules.schema import validate_config, validate_rule
@@ -650,6 +650,7 @@ async def test_notify_hub_by_default_with_its_keys(hass: HomeAssistant, calls):
 
 
 LOCK_ALERT = """
+settings: {quiet_notify: notify.night}
 rules:
   - id: lock_open
     type: sensor_flash
@@ -660,19 +661,84 @@ rules:
 """
 
 
-async def test_alert_over_resolves_its_notify_hub_notification(hass: HomeAssistant, calls):
-    """The lock is locked again: the hub's notification is resolved, so its reminders stop."""
+class _Hub:
+    def __init__(self, version: str) -> None:
+        self.version = version
+
+
+def hub_version(version: str):
+    """The Notify Hub installed, at that version."""
+
+    async def found(_hass, _domain):
+        return _Hub(version)
+
+    return patch("custom_components.house_rules.manager.async_get_integration", found)
+
+
+async def lock_alert(hass: HomeAssistant, calls) -> tuple[Any, list, list]:
+    """The lock left unlocked past its delay, notified through Notify Hub."""
     hub = async_mock_service(hass, "notify", "notify_hub")
     resolve = async_mock_service(hass, "notify_hub", "resolve")
+    async_mock_service(hass, "notify", "night")
     hass.states.async_set("lock.front", "locked")
-    await start(hass, LOCK_ALERT, calls)
-    hass.states.async_set("lock.front", "unlocked")
-    await tick(hass, 130)
-    assert hub and hub[-1].data["data"]["tag"] == "house_rules_lock_open" and not resolve
-    hass.states.async_set("lock.front", "locked")
-    await hass.async_block_till_done()
+    manager = await start(hass, LOCK_ALERT, calls)
+    with patch.object(type(manager), "quiet", return_value=False):
+        hass.states.async_set("lock.front", "unlocked")
+        await tick(hass, 130)
+    assert hub and hub[-1].data["data"]["tag"] == "house_rules_lock_open"
+    return manager, hub, resolve
+
+
+async def test_alert_over_resolves_its_notify_hub_notification(hass: HomeAssistant, calls):
+    """The lock is locked again: the hub's notification is resolved, so its reminders stop."""
+    with hub_version("1.4.0"):
+        manager, hub, resolve = await lock_alert(hass, calls)
+        assert not resolve
+        # The quiet hours started meanwhile: still taken back where it went (the hub), not to the quiet target.
+        with patch.object(type(manager), "quiet", return_value=True):
+            hass.states.async_set("lock.front", "locked")
+            await hass.async_block_till_done()
     assert [c.data for c in resolve] == [{"tag": "house_rules_lock_open"}]
     assert not any(c.data["message"] == "clear_notification" for c in hub)  # nothing new sent to the hub
+
+
+async def test_older_notify_hub_is_not_asked_to_resolve_by_tag(hass: HomeAssistant, calls):
+    with hub_version("1.3.0"):
+        _manager, _hub, resolve = await lock_alert(hass, calls)
+        hass.states.async_set("lock.front", "locked")
+        await hass.async_block_till_done()
+    assert not resolve
+
+
+async def test_rule_stopped_during_its_alert_takes_its_notification_back(hass: HomeAssistant, calls):
+    with hub_version("1.4.0"):
+        manager, _hub, resolve = await lock_alert(hass, calls)
+        rule = manager.rules["lock_open"]
+        hass.set_state(CoreState.stopping)
+        await rule.async_stop()  # Home Assistant stopping: kept, the rule alerts again at the next start
+        hass.set_state(CoreState.running)
+        assert not resolve
+        await rule.async_stop()  # edited, disabled or removed: nothing else would end it
+    assert [c.data for c in resolve] == [{"tag": "house_rules_lock_open"}]
+
+
+async def test_leak_dry_takes_its_notification_back(hass: HomeAssistant, calls):
+    hass.states.async_set("binary_sensor.leak", "off")
+    await start(
+        hass,
+        """
+settings: {notify: notify.phone}
+rules:
+  - {id: leak, type: leak_guard, sensors: [binary_sensor.leak], cut: []}
+""",
+        calls,
+    )
+    hass.states.async_set("binary_sensor.leak", "on")
+    await hass.async_block_till_done()
+    assert calls["notify.phone"]
+    hass.states.async_set("binary_sensor.leak", "off")
+    await hass.async_block_till_done()
+    assert calls["notify.phone"][-1].data == {"message": "clear_notification", "data": {"tag": "house_rules_leak"}}
 
 
 async def test_cold_guard_back_to_normal_takes_its_notification_back(hass: HomeAssistant, calls):

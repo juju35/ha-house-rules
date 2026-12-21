@@ -841,7 +841,7 @@ Each rule counts what it did (journal entries that are actions — not tests, sk
 
 With no `notify` target set, notifications go to [Notify Hub](https://github.com/juju35/ha-notify-hub) when it is installed. Sent to `notify.notify_hub` (by default or by name), a notification carries the hub's keys: `source: house_rules`, `topic`: the rule's name, `priority`: `critical` for critical notifications, `alert` otherwise — the hub routes it by its own rules.
 
-When an alert is over — the trigger of a `sensor_flash` back to normal (the lock locked again), a `cold_guard` cold again, a `leak_guard` dry — or acknowledged, its notification is taken back: off the phones (Companion app), or resolved in Notify Hub (`notify_hub.resolve` by tag, Notify Hub 1.4.0 or later), which then stops its reminders.
+When an alert is over — the trigger of a `sensor_flash` back to normal (the lock locked again), a `cold_guard` cold again, a `leak_guard` dry — or acknowledged, its notification is taken back: off the phones (Companion app), or resolved in Notify Hub (`notify_hub.resolve` by tag, Notify Hub 1.4.0 or later; an older hub is left alone), which then stops its reminders. It is taken back where it was sent, even if the quiet hours started or ended meanwhile, and also when the rule is edited, disabled or removed during its alert (not when Home Assistant stops: the rule alerts again at the next start if it still has to).
 
 
 ### Assist

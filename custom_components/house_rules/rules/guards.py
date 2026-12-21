@@ -39,6 +39,7 @@ class ColdGuard(Rule):
 
     async def async_stop(self) -> None:
         await self.flasher.stop()
+        await self.stop_alert_notification(self.reason is not None)
         await super().async_stop()
 
     def temperature(self) -> float | None:

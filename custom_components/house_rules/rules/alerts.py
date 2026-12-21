@@ -148,6 +148,7 @@ class SensorFlash(Rule):
 
     async def async_stop(self) -> None:
         await self.flasher.stop()
+        await self.stop_alert_notification(self.alerting)
         await super().async_stop()
 
     @callback
@@ -382,6 +383,7 @@ class LeakGuard(Rule):
         await self.flasher.stop()
         for entity in self.cfg["cut"]:
             self.manager.unblock(entity, self.id)
+        await self.stop_alert_notification(bool(self.wet))
         await super().async_stop()
 
     @callback
