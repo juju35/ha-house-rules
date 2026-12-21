@@ -1,2 +1,4 @@
 pytest-homeassistant-custom-component
 ruamel.yaml>=0.18.6
+# habluetooth 10 dropped util.recover_adapter, which the test fixtures patch
+habluetooth<10
