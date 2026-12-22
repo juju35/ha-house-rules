@@ -1,6 +1,7 @@
 import { HRP_BACKOFF_TYPES, HRP_BACKOFFS, HRP_PAUSE_ACTIONS, HRP_PAUSES, HRP_ROOM_COVER_CLASSES, HRP_ROOM_FILTERS, HRP_ROOM_LABELS, HRP_ROOM_LISTS, HRP_ROOM_SECTIONS, HRP_WEEKDAYS } from "./constants.js";
 import { HRP_RESULT_TONE, HRP_TEMPLATES, HRP_TYPES, hrpAddPress, hrpCopyText, hrpEsc, hrpGetKey, hrpHasPress, hrpHm, hrpSeconds, hrpSetButton, hrpSetKey, hrs } from "./helpers.js";
 import { houseRulesPanelFold } from "./fold.js";
+import { HOUSE_RULES_PHONE_CSS } from "./phone.js";
 import { HRP_CSS } from "./styles.js";
 import { HRP_YAML_CSS } from "./yaml-tab.js";
 import { HRP_POWER_CSS, hrpShedRules } from "./power-tab.js";
@@ -216,7 +217,8 @@ export class HouseRulesPanel extends HTMLElement {
     else if (d === null) content = '<div class="empty">House Rules is not loaded.</div>';
     else content = this[`tab_${this._ui.tab}`]();
     const folded = this.hasAttribute('pf-folded');
-    this.shadowRoot.innerHTML = `<style>${HRP_CSS}${HRP_YAML_CSS}${HRP_POWER_CSS}${hrs().animCss}</style><div class="page${this._narrow ? ' narrow' : ''}" style="${this.vars()}">${this.top()}<main>${content}</main>${this.dialog()}</div>`;
+    this._phone?.();
+    this.shadowRoot.innerHTML = `<style>${HRP_CSS}${HRP_YAML_CSS}${HRP_POWER_CSS}${hrs().animCss}${HOUSE_RULES_PHONE_CSS}</style><div class="page${this._narrow ? ' narrow' : ''}" style="${this.vars()}">${this.top()}<main>${content}</main>${this.dialog()}</div>`;
     this.bind();
     this._attachFold(folded);
     if (this._ui.tab === 'rooms' && d) this.mountPickers();
@@ -857,6 +859,7 @@ export class HouseRulesPanel extends HTMLElement {
         ${row(this.t('repairs'), '', `<label class="sw"><input type="checkbox" id="set-repairs" ${s.repairs !== false ? 'checked' : ''} aria-label="${this.t('repairs')}"><span></span></label>`)}
         ${row(this.t('notify_actions'), this.t('notify_actions_help'), `<label class="sw"><input type="checkbox" id="set-notify-actions" ${s.notify_actions !== false ? 'checked' : ''} aria-label="${this.t('notify_actions')}"><span></span></label>`)}
         ${row(this.t('notify_pause_end'), this.t('notify_pause_end_help'), `<label class="sw"><input type="checkbox" id="set-notify-pause-end" ${s.notify_pause_end ? 'checked' : ''} aria-label="${this.t('notify_pause_end')}"><span></span></label>`)}
+        ${row(this.t('phone_header'), '', `<select id="set-phone" aria-label="${this.t('phone_header')}">${['normal', 'tall'].map((v) => `<option value="${v}"${v === (s.phone_header || 'normal') ? ' selected' : ''}>${this.t(`phone_${v}`)}</option>`).join('')}</select>`)}
         ${row(this.t('calendar'), d.conditions?.calendar ? this.t('calendar_now', { event: d.conditions.calendar }) : this.t('calendar_help'), `<input class="cell" id="set-calendar" value="${hrpEsc([].concat(s.calendar || []).join(', '))}" placeholder="calendar.…" aria-label="${this.t('calendar')}">`)}
         ${row(this.t('calendar_match'), this.t('calendar_match_help'), `<input class="cell" id="set-calendar-match" value="${hrpEsc(s.calendar_match || '')}" placeholder="holiday|vacation" aria-label="${this.t('calendar_match')}">`)}
       </section>
@@ -947,7 +950,7 @@ export class HouseRulesPanel extends HTMLElement {
       this._render();
     });
     on('#qh-start, #qh-end, #set-alarm, #set-notify, #set-calendar, #set-calendar-match', 'input', () => this.settingsInput(false));
-    on('#qh-start, #qh-end, #set-alarm, #set-notify, #set-repairs, #set-notify-actions, #set-notify-pause-end, #set-calendar, #set-calendar-match', 'change', () =>
+    on('#qh-start, #qh-end, #set-alarm, #set-notify, #set-repairs, #set-notify-actions, #set-notify-pause-end, #set-phone, #set-calendar, #set-calendar-match', 'change', () =>
       this.settingsInput(true),
     );
     on('[data-action]', 'click', (el, ev) => {
@@ -1269,6 +1272,7 @@ export class HouseRulesPanel extends HTMLElement {
     s.repairs = r.getElementById('set-repairs').checked;
     s.notify_actions = r.getElementById('set-notify-actions').checked;
     s.notify_pause_end = r.getElementById('set-notify-pause-end').checked;
+    s.phone_header = r.getElementById('set-phone').value;
     const calendars = r
       .getElementById('set-calendar')
       .value.split(',')

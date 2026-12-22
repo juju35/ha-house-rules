@@ -119,6 +119,7 @@ DEFAULT_SETTINGS: Final = {
     "repairs": True,
     "notify_actions": True,
     "notify_pause_end": False,
+    "phone_header": "normal",
     "calendar": None,
     "calendar_match": None,
 }

@@ -805,6 +805,9 @@ SHOTS = [
     {"file": "panel-suggestions", "tab": "suggestions"},
     {"file": "panel-yaml", "tab": "yaml"},
     {"file": "panel-settings", "tab": "settings", "clicks": ['[data-action="analyze"]']},
+    # On a phone, with the normal header and the tall one (Settings > Header on phones)
+    {"file": "phone", "tab": "activity", "phone": "normal"},
+    {"file": "phone-tall", "tab": "activity", "phone": "tall"},
 ]
 
 CARD_MOUNT = (
@@ -895,13 +898,19 @@ def open_page(browser, name, theme, width, scale, padding):
 
 def render_panel(browser, shot, theme):
     name = shot["file"] + ("-dark" if theme == "dark" else "")
-    context, page = open_page(browser, name, theme, PANEL_WIDTH, 1, 0)
+    context, page = open_page(
+        browser, name, theme, 390 if shot.get("phone") else PANEL_WIDTH, 2 if shot.get("phone") else 1, 0
+    )
     page.add_script_tag(url=f"{STATIC}/house-rules-panel.js?v=1", type="module")
-    page.evaluate(PANEL_MOUNT, [hass_data(snapshot()), shot["tab"], theme == "dark"])
+    snap = snapshot()
+    if shot.get("phone"):
+        page.set_viewport_size({"width": 390, "height": 520})
+        snap["settings"] = {**snap["settings"], "phone_header": shot["phone"]}
+    page.evaluate(PANEL_MOUNT, [hass_data(snap), shot["tab"], theme == "dark"])
     for selector in shot.get("clicks", []):
         page.evaluate(CLICK, selector)
     page.wait_for_timeout(200)
-    save(name, page.screenshot(full_page=True, animations="disabled"))
+    save(name, page.screenshot(full_page=not shot.get("phone"), animations="disabled"))
     context.close()
 
 

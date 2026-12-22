@@ -718,6 +718,8 @@ SETTINGS = vol.Schema(
         vol.Optional("notify_actions", default=True): cv.boolean,
         # A notification when a pause (snooze) or a step back runs out by itself.
         vol.Optional("notify_pause_end", default=False): cv.boolean,
+        # The panel's header on phones: 96 px, or 118 px with the scene under the title.
+        vol.Optional("phone_header", default="normal"): vol.In(("normal", "tall")),
         # The `calendar` condition: an event of these calendars is running (whose title matches calendar_match).
         vol.Optional("calendar"): vol.Any(None, vol.All(cv.ensure_list, [cv.entity_domain("calendar")])),
         vol.Optional("calendar_match"): vol.Any(None, _regex),

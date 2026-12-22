@@ -109,6 +109,13 @@ And around the rules:
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-settings.png" alt="Settings tab: configuration source, global conditions and import" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-settings-dark.png" alt="Settings tab: configuration source, global conditions and import, dark mode" width="700"> |
 
+On a phone, with the normal header, then the tall one (**Header on phones** in Settings):
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/phone.png" alt="On a phone" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/phone-dark.png" alt="On a phone, dark" width="260"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/phone-tall.png" alt="On a phone, tall header" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/phone-tall-dark.png" alt="On a phone, tall header, dark" width="260"> |
+
 ### Cards
 
 | Light | Dark |
@@ -234,6 +241,7 @@ rules: !include_dir_merge_list house_rules/
 | `repairs` | `true` | Create a repair when a rule gives up |
 | `notify_actions` | `true` | Buttons on the alert notifications (Companion app), see [Notification buttons](#notification-buttons) |
 | `notify_pause_end` | `false` | A notification (with the rule's target) when a pause or a step back runs out by itself |
+| `phone_header` | `normal` | The panel's header on phones: `normal` (96 px) or `tall` (118 px, with the scene under the title and the buttons) |
 | `calendar` | none | `calendar` entities read by the `calendar` condition |
 | `calendar_match` | none | Only the events whose title matches this regular expression count (case-insensitive), e.g. `holiday\|férié` |
 
