@@ -10,6 +10,8 @@ subtitle: A tour of the House Rules page in the sidebar, tab by tab.
 
 Seven tabs, from left to right — eight with a load shedding rule watching a limit. At the top, the **All rules** switch pauses every rule at once (and back on, they all act again). The panel follows your Home Assistant theme; this guide too.
 
+The picture at the top changes with the tab, and it is not only decoration: it shows how things are right now. On **Activity**, the lamp is lit when a rule lit one and the sink leaks when a leak is found; on **Rooms**, the rooms with a light on are lit; on **Rules**, a lever down is a family of rules switched off; on **YAML**, a green check means your configuration is valid.
+
 ## Activity
 
 What is happening now: alerts (acknowledge, snooze), tonight's presence simulation while it runs (when each light goes on and off), the appliances running a cycle (their estimated end, energy, cost and next maintenance), running timers and plugs in standby counting down (+15 min, turn off — after a restart, a badge says they were restored), rooms lit by presence, and the state of every rule (**Resume** one that is paused or stepped back).

@@ -5,6 +5,8 @@ import { HOUSE_RULES_PHONE_CSS } from "./phone.js";
 import { HRP_CSS } from "./styles.js";
 import { HRP_YAML_CSS } from "./yaml-tab.js";
 import { HRP_POWER_CSS, hrpShedRules } from "./power-tab.js";
+import { hrpTickClock } from "./scene-kit.js";
+import { HRP_SCENE_CSS, hrpRoomStates, hrpScene } from "./scenes.js";
 import { HRP_STRINGS } from "./i18n/strings.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
@@ -47,6 +49,7 @@ export class HouseRulesPanel extends HTMLElement {
     const first = !this._hass;
     this._hass = hass;
     if (first) this._subscribe();
+    else this._followRooms();
   }
 
   set route(route) {
@@ -218,7 +221,7 @@ export class HouseRulesPanel extends HTMLElement {
     else content = this[`tab_${this._ui.tab}`]();
     const folded = this.hasAttribute('pf-folded');
     this._phone?.();
-    this.shadowRoot.innerHTML = `<style>${HRP_CSS}${HRP_YAML_CSS}${HRP_POWER_CSS}${hrs().animCss}${HOUSE_RULES_PHONE_CSS}</style><div class="page${this._narrow ? ' narrow' : ''}" style="${this.vars()}">${this.top()}<main>${content}</main>${this.dialog()}</div>`;
+    this.shadowRoot.innerHTML = `<style>${HRP_CSS}${HRP_YAML_CSS}${HRP_POWER_CSS}${hrs().animCss}${HRP_SCENE_CSS}${HOUSE_RULES_PHONE_CSS}</style><div class="page${this._narrow ? ' narrow' : ''}" style="${this.vars()}">${this.top()}<main>${content}</main>${this.dialog()}</div>`;
     this.bind();
     this._attachFold(folded);
     if (this._ui.tab === 'rooms' && d) this.mountPickers();
@@ -234,6 +237,24 @@ export class HouseRulesPanel extends HTMLElement {
   vars() {
     const n = this.dark;
     return `--hr-sky:${n ? '#1E2533' : '#EEF2F8'};--hr-ground:${n ? '#4B5563' : '#C9CED6'};--hr-tile:${n ? 'color-mix(in srgb, #fff 5%, var(--primary-background-color, #111))' : '#F7F8FA'};--hr-red:${this.tone('red')[0]};--hr-red-bg:${this.tone('red')[1]};`;
+  }
+
+  /** The header's drawing for the tab shown (scenes.js). */
+  scene() {
+    const states = this._hass?.states || {};
+    this._roomStates = hrpRoomStates(this._data?.rooms, states);
+    return hrpScene(this._ui.tab, { d: this._data, n: this.dark, states, yaml: this._ui.yaml, name: (e) => this.friendly(e) });
+  }
+
+  /** Rooms tab: the house of the header follows the lights, the presence and the shutters, without a new page. */
+  _followRooms() {
+    if (this._ui.tab !== 'rooms' || !this._data || !hrs()) return;
+    if (hrpRoomStates(this._data.rooms, this._hass.states || {}) === this._roomStates) return;
+    const shown = this.shadowRoot.querySelector('.hr-scene');
+    if (!shown) return;
+    const box = document.createElement('template');
+    box.innerHTML = this.scene();
+    shown.replaceWith(box.content.querySelector('.hr-scene'));
   }
 
   top() {
@@ -254,8 +275,7 @@ export class HouseRulesPanel extends HTMLElement {
           `<button class="tab ${k === this._ui.tab ? 'on' : ''}" data-tab="${k}" role="tab" aria-selected="${k === this._ui.tab}">${hrpEsc(label)}</button>`,
       )
       .join('');
-    const scene = hrs().scene(d.rules || [], this.dark);
-    return `<header class="hdr">${scene}<div class="ground"></div><div class="hdrc"><button class="rbtn menu" data-action="menu" aria-label="Menu"><ha-icon icon="mdi:menu"></ha-icon></button>${this.icon('house-rules:emblem', alerts ? 'red' : 'indigo')}<div class="grow"><div class="ttl" style="font-size:20px;line-height:24px">House Rules</div><div class="sub">${hrpEsc(sub)}</div></div><div class="row">${status}${this.masterSwitch(d)}<button class="rbtn" data-action="reload" aria-label="${this.t('reload')}" title="${this.t('reload')}"><ha-icon icon="mdi:refresh"></ha-icon></button><button class="rbtn" data-action="new" aria-label="${this.t('new_rule')}" title="${this.t('new_rule')}"><ha-icon icon="mdi:plus"></ha-icon></button></div></div></header><nav class="tabs" role="tablist">${tabs}</nav>`;
+    return `<header class="hdr">${this.scene()}<div class="hdrc"><button class="rbtn menu" data-action="menu" aria-label="Menu"><ha-icon icon="mdi:menu"></ha-icon></button>${this.icon('house-rules:emblem', alerts ? 'red' : 'indigo')}<div class="grow"><div class="ttl" style="font-size:20px;line-height:24px">House Rules</div><div class="sub">${hrpEsc(sub)}</div></div><div class="row">${status}${this.masterSwitch(d)}<button class="rbtn" data-action="reload" aria-label="${this.t('reload')}" title="${this.t('reload')}"><ha-icon icon="mdi:refresh"></ha-icon></button><button class="rbtn" data-action="new" aria-label="${this.t('new_rule')}" title="${this.t('new_rule')}"><ha-icon icon="mdi:plus"></ha-icon></button></div></div></header><nav class="tabs" role="tablist">${tabs}</nav>`;
   }
 
   tile(icon, tone, name, state, extra = '') {
@@ -353,6 +373,7 @@ export class HouseRulesPanel extends HTMLElement {
 
   tickRings() {
     hrs()?.tickRings?.(this.shadowRoot);
+    hrpTickClock(this.shadowRoot);
   }
 
   journalRow(e, wide = false) {

@@ -40,10 +40,10 @@ export const HOUSE_RULES_PHONE_CSS = `
   .pf-fold { padding-top:var(--ph-t,0px); }
   .hdr { height: calc(96px + var(--ph-t,0px)); }
   .hdrc { top: calc(22px + var(--ph-t,0px)); left: calc(16px + var(--ph-l,0px)); right: calc(24px + var(--ph-r,0px)); }
-  .hdr .hr-scene { right: calc(24px + var(--ph-r,0px)); }
+  .hdr .hr-scene { right: calc(6px + var(--ph-r,0px)); }
   /* The name first: the round picture gives it its place */
   @media (max-width: 480px) { .hdrc { gap: 8px; right: calc(12px + var(--ph-r,0px)); } .hdrc > .ico { display: none; } }
   :host([ph-tall]) .hdr { height: calc(118px + var(--ph-t,0px)); }
   :host([ph-tall]) .hdrc { top: calc(14px + var(--ph-t,0px)); right: calc(12px + var(--ph-r,0px)); }
-  :host([ph-tall]) .hdr .hr-scene { display: block; width: auto; height: 56px; opacity: 1; right: calc(12px + var(--ph-r,0px)); }
+  :host([ph-tall]) .hdr .hr-scene { display: block; width: 211px; opacity: 1; right: calc(8px + var(--ph-r,0px)); }
 `;
