@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.0 - 2026-12-22
+
+### Features
+- Add detail to the household scene in the illustrated header.
+
 ## 2.2.1 - 2026-12-21
 
 ### Fixes
