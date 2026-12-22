@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.5.0 - 2026-12-22
+
+### Features
+- **An illustrated header per tab** in the panel, in place of the same four objects everywhere, each drawn from the live data, by day in a light theme and by night in a dark one:
+  - **Activity**: the living room now (the lamp lit by a rule, the next auto-off timer, the robot vacuum cleaning, the leak under the sink, any other family in alert or at work on the wall).
+  - **Load shedding**: the pylon, the meter, the power against the limit, and the loads paused or served.
+  - **Rules**: the board of the house, a module per family of rules with its lever and its light.
+  - **Rooms**: the house cut open, its rooms lit, occupied, shuttered or napping as yours are, followed live.
+  - **Journal**: the register open on the last seven entries, each with the colour of its result.
+  - **Suggestions**: a card per suggestion on a cork board, the bulb lit while there is one.
+  - **YAML**: the file and the screen in sync, a green check, or the line in red when the configuration has an error.
+  - **Settings**: the workshop, with the quiet hours on its clock (dark while they last).
+
 ## 2.4.0 - 2026-12-22
 
 ### Features

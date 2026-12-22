@@ -5,8 +5,6 @@ export const HRP_CSS = `
   :host { display: block; height: 100%; background: transparent; color: var(--primary-text-color); }
   .page { min-height: 100%; }
   .hdr { position: relative; height: 96px; overflow: hidden; background: var(--hr-sky); container-type: inline-size; }
-  .hdr .hr-scene { position: absolute; right: 24px; bottom: 10px; opacity: .9; }
-  .hdr .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: var(--hr-ground); }
   .hdrc { position: absolute; left: 16px; right: 24px; top: 22px; display: flex; align-items: center; gap: 12px; }
   .hdrc .row { margin-right: min(360px, 30cqw); flex-shrink: 0; }
   .hdrc .grow > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

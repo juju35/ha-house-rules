@@ -129,7 +129,7 @@ On a phone, with the normal header, then the tall one (**Header on phones** in S
 
 ### Illustrated header
 
-The header shows one object per configured family of rules (plugs, lights, robot vacuum, lock, chime, appliances, leak, covers), coloured by the worst state of its rules. Each state is animated:
+The header of the cards shows one object per configured family of rules (plugs, lights, robot vacuum, lock, chime, appliances, leak, covers), coloured by the worst state of its rules. Each state is animated:
 
 | State | Light | Dark |
 |---|---|---|
@@ -137,6 +137,24 @@ The header shows one object per configured family of rules (plugs, lights, robot
 | Lock alert: the lock blinks. | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/header-lock.gif" alt="Header, lock" width="368"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/header-lock-dark.gif" alt="Header, lock, dark mode" width="368"> |
 | A lamp lit by a rule glows. | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/header-light.gif" alt="Header, light" width="368"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/header-light-dark.gif" alt="Header, light, dark mode" width="368"> |
 | The robot vacuum rolls while it is cleaning. | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/header-vacuum.gif" alt="Header, vacuum" width="368"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/header-vacuum-dark.gif" alt="Header, vacuum, dark mode" width="368"> |
+
+In the panel, each tab has its own scene, drawn from the live data, by day in a light theme and by night in a dark one:
+
+| Tab | What its header shows |
+|---|---|
+| Activity | The living room now: the lamp is lit while a light rule acts (red in alert), the ring over the kettle is the next auto-off timer, the robot vacuum leaves its dock while it cleans, the pipe leaks during a leak alert. The sign on the wall is another family of rules in alert (it blinks) or at work |
+| Load shedding | The power drawn against the limit of the rule with the least margin (green, amber under 20 % of margin, red over the limit), and up to three of its loads: a pause while shed, a check while served |
+| Rules | The board of the house, a module per family of rules: the lever is up while one of its rules is enabled, the light has the colour of its worst state. The **All rules** switch puts every lever down |
+| Rooms | The house cut open: six of your rooms, placed by their name, lit while a light is on, with someone while their presence sensor sees one, their shutter closed, z's during a nap |
+| Journal | The last seven entries, the latest first, each with the colour of its result |
+| Suggestions | A card per suggestion (four at most); the bulb is lit while there is one |
+| YAML | A green check while the configuration is valid, the line in red when the file or a rule has an error; the arrows are grey without a `house_rules.yaml` |
+| Settings | The quiet hours, in blue on the clock, its dial dark while they last; the two switches are `repairs` and `notify_actions` |
+
+| Animation | Light | Dark |
+|---|---|---|
+| Activity: the leak drips, the robot vacuum rolls, the alert blinks. | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/header-panel-activity.gif" alt="Panel header, Activity" width="332"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/header-panel-activity-dark.gif" alt="Panel header, Activity, dark" width="332"> |
+| Load shedding: the current flows from the grid to the loads served. | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/header-panel-power.gif" alt="Panel header, Load shedding" width="332"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/header-panel-power-dark.gif" alt="Panel header, Load shedding, dark" width="332"> |
 
 The screenshots are generated with mock data by `scripts/screenshots.py`; the Screenshots workflow refreshes them on each pull request.
 

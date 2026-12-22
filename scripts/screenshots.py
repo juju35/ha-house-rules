@@ -8,7 +8,7 @@ from the repository as Home Assistant serves them (/house_rules_static/...), so 
 to it. The WebSocket commands (subscribe, rule/yaml, yaml/get, import/analyze) answer with the neutral mock data below.
 A screenshot is only written when its pixels changed (not its bytes: PNG encoding may differ), so a render that looks
 the same leaves the file, and the pull request, untouched. Each animation of the illustrated header (leak and lock
-alerts blinking, a lit lamp glowing, the robot vacuum rolling) is recorded as its own GIF: the animations are paused and
+alerts blinking, a lit lamp glowing, the robot vacuum rolling; the Activity and Load shedding scenes of the panel) is recorded as its own GIF: the animations are paused and
 stepped frame by frame, so they loop cleanly.
 """
 
@@ -843,6 +843,8 @@ GIFS = [
     ("light", [*CALM, rule("hallway_presence", "presence_light", "Hallway presence", "active", "Presence")], 3),
     ("vacuum", [*CALM, rule("vacuum_lights", "vacuum_follow", "Vacuum lights", "active", "Kitchen")], 12),
 ]
+# The panel's own header scenes whose animations no card shows: the file, the tab, and the length of one loop.
+PANEL_GIFS = [("header-panel-activity", "activity", 12), ("header-panel-power", "power", 1.5)]
 GIF_FPS = 12
 SEEK = """(t) => new Promise((done) => {
     const roots = [document];
@@ -932,13 +934,29 @@ def render_card(browser, shot, theme):
 
 
 def render_gif(browser, scene, rules, seconds, theme):
-    """The mini card's header in one animated state, its animations paused and stepped frame by frame (ffmpeg)."""
-    import subprocess
-    import tempfile
-
+    """The mini card's header in one animated state."""
     name = f"header-{scene}" + ("-dark" if theme == "dark" else "")
     context, page = open_card(browser, name, theme, 412, snapshot(rules), "house-rules-mini-card", {}, scale=1)
+    record_gif(page, name, page.evaluate(HEADER), seconds)
+    context.close()
+
+
+def render_panel_gif(browser, file, tab, seconds, theme):
+    """The scene of a tab's header in the panel (its right end, without the title and the buttons)."""
+    name = file + ("-dark" if theme == "dark" else "")
+    context, page = open_page(browser, name, theme, PANEL_WIDTH, 1, 0)
+    page.add_script_tag(url=f"{STATIC}/house-rules-panel.js?v=1", type="module")
+    page.evaluate(PANEL_MOUNT, [hass_data(snapshot()), tab, theme == "dark"])
+    page.wait_for_timeout(200)
     clip = page.evaluate(HEADER)
+    record_gif(page, name, {**clip, "x": clip["x"] + clip["width"] - 332, "width": 332}, seconds)
+    context.close()
+
+
+def record_gif(page, name, clip, seconds):
+    """One loop of the page's animations in `clip`, paused and stepped frame by frame (ffmpeg)."""
+    import tempfile
+
     with tempfile.TemporaryDirectory() as tmp:
         for i in range(round(GIF_FPS * seconds)):
             if not page.evaluate(SEEK, 6000 + i * 1000 / GIF_FPS):
@@ -954,7 +972,6 @@ def render_gif(browser, scene, rules, seconds, theme):
     if written:
         path.write_bytes(gif)
     print(path.relative_to(ROOT), "" if written else "(unchanged)")
-    context.close()
 
 
 def save(name, png):
@@ -984,6 +1001,7 @@ def expected_files() -> set[str]:
     names = [s["file"] for s in SHOTS] + [s["file"] for s in CARD_SHOTS]
     files = {f"{n}{dark}.png" for n in names for dark in ("", "-dark")}
     files |= {f"header-{scene}{dark}.gif" for scene, _, _ in GIFS for dark in ("", "-dark")}
+    files |= {f"{file}{dark}.gif" for file, _, _ in PANEL_GIFS for dark in ("", "-dark")}
     return files
 
 
@@ -1005,6 +1023,9 @@ def main():
         for scene, rules, seconds in GIFS:
             for theme in THEMES:
                 render_gif(browser, scene, rules, seconds, theme)
+        for file, tab, seconds in PANEL_GIFS:
+            for theme in THEMES:
+                render_panel_gif(browser, file, tab, seconds, theme)
         browser.close()
 
 

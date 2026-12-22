@@ -9,4 +9,6 @@ import "./phone.js";
 import "./panel.js";
 import "./yaml-tab.js";
 import "./power-tab.js";
+import "./scene-kit.js";
+import "./scenes.js";
 import "./styles.js";

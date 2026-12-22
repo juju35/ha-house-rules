@@ -3,7 +3,7 @@ import { pickerDefine } from "./card-picker.js";
 import { HR_ICONS, HR_TONE, HR_VERSION, hrT } from "./core.js";
 import { HR_RING_C, HR_RING_R, hrEsc } from "./subscription.js";
 import { hrDuration, hrTickRings } from "./rings.js";
-import { hrScene } from "./illustrated-header.js";
+import { HR_FAMILY, hrFamilyTone, hrScene } from "./illustrated-header.js";
 import { HR_ANIM_CSS, HR_TONES_DARK, HR_TONES_LIGHT } from "./styles.js";
 import { HouseRulesCard, HouseRulesMiniCard } from "./overview-card.js";
 import { HouseRulesTimersCard } from "./timers-card.js";
@@ -13,6 +13,8 @@ import { HR_STRINGS } from "./i18n/strings.js";
 
 window.__houseRulesShared = {
   scene: hrScene,
+  families: HR_FAMILY,
+  familyTone: hrFamilyTone,
   icons: HR_ICONS,
   tone: HR_TONE,
   tones: { light: HR_TONES_LIGHT, dark: HR_TONES_DARK },
