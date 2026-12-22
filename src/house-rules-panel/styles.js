@@ -1,4 +1,5 @@
 import { HouseRulesPanel } from "./panel.js";
+import { houseRulesPanelPhoneWatch } from "./phone.js";
 
 export const HRP_CSS = `
   :host { display: block; height: 100%; background: transparent; color: var(--primary-text-color); }
@@ -177,4 +178,5 @@ export const HRP_CSS = `
     return connected?.apply(this, args);
   };
 }
+houseRulesPanelPhoneWatch(HouseRulesPanel, (panel) => panel._data?.settings?.phone_header);
 if (!customElements.get('house-rules-panel')) customElements.define('house-rules-panel', HouseRulesPanel);

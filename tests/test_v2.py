@@ -597,3 +597,10 @@ rules:
     assert not manager.rules["leak"].flasher.running
     assert manager.is_blocked("switch.dishwasher")  # still kept off
     assert not [c for c in calls["homeassistant.turn_on"] if c.data["entity_id"] == "switch.dishwasher"]
+
+
+async def test_phone_header_setting(hass: HomeAssistant, calls):
+    manager = await start(
+        hass, "settings: {notify: notify.phone, phone_header: tall}\n" + AUTO_OFF.split("\n", 1)[1], calls
+    )
+    assert manager.settings["phone_header"] == "tall"
