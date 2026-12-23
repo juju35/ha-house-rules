@@ -1017,7 +1017,7 @@ node --test tests/js/*.test.mjs   # cards and panel tests
 
 1. Bump the version in `custom_components/house_rules/manifest.json`, `HOUSE_RULES_PANEL_VERSION` (`src/house-rules-panel/constants.js`) and `HR_VERSION` (`src/house-rules-cards/core.js`)
 2. Add a `## <version>` section at the top of [CHANGELOG.md](https://github.com/juju35/ha-house-rules/blob/main/CHANGELOG.md)
-3. Merge a `feat` or `fix` pull request: the **Release** workflow creates the tag and the GitHub release from the changelog
+3. Merge to `main`, then run the **Release** workflow by hand (`gh workflow run release.yml`): it creates the tag and the GitHub release from the changelog
 
 ## Translations
 
