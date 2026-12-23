@@ -977,7 +977,7 @@ One device per rule, plus the House Rules device:
 
 | Action | Fields | Description |
 |---|---|---|
-| `house_rules.trigger` | `rule` | Run rules once (Test) |
+| `house_rules.trigger` | `rule` | Run rules once (Test). Administrators and automations only, like `snooze`, `cancel`, `reload` and `export_yaml` |
 | `house_rules.snooze` | `rule`, `minutes` | Pause rules (0: resume, and end a step back) |
 | `house_rules.cancel` | `rule` | Stop what a rule is doing, or forget its failures |
 | `house_rules.acknowledge` | `rule` (optional) | End alerts (all without `rule`) |

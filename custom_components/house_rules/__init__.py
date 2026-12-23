@@ -14,6 +14,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from . import websocket
+from .access import require_admin, require_control
 from .const import (
     DOMAIN,
     SERVICE_ACKNOWLEDGE,
@@ -62,15 +63,18 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     websocket.async_register(hass)
 
     async def trigger(call: ServiceCall) -> None:
+        await require_admin(hass, call.context)
         for rule in _rules(_manager(hass), call.data["rule"]):
             await rule.async_test()
 
     async def snooze(call: ServiceCall) -> None:
+        await require_admin(hass, call.context)
         minutes = call.data.get("minutes")
         for rule in _rules(_manager(hass), call.data["rule"]):
             rule.snooze(minutes * 60 if minutes else None)
 
     async def cancel(call: ServiceCall) -> None:
+        await require_admin(hass, call.context)
         for rule in _rules(_manager(hass), call.data["rule"]):
             await rule.async_cancel()
 
@@ -81,6 +85,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             await rule.async_acknowledge()
 
     async def extend(call: ServiceCall) -> None:
+        await require_control(hass, call.context, call.data["entity_id"])
         manager = _manager(hass)
         for rule in manager.rules.values():
             if hasattr(rule, "extend"):
@@ -88,15 +93,18 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                     rule.extend(entity, call.data["minutes"])
 
     async def clean_rooms(call: ServiceCall) -> dict[str, Any]:
+        await require_control(hass, call.context, [call.data["vacuum"]])
         return await _manager(hass).async_clean_rooms(
             call.data["vacuum"], call.data.get("rooms"), call.data["skip_closed"], call.data["skip_naps"]
         )
 
     async def reload(call: ServiceCall) -> dict[str, Any]:
+        await require_admin(hass, call.context)
         changed = await _manager(hass).async_reload()
         return {"reloaded": changed}
 
     async def export(call: ServiceCall) -> dict[str, Any]:
+        await require_admin(hass, call.context)
         manager = _manager(hass)
         return {"yaml": dump(manager.raw), "source": manager.source.info()["mode"]}
 
