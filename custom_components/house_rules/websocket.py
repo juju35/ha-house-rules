@@ -6,6 +6,7 @@ import io
 from typing import Any
 
 import voluptuous as vol
+from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
@@ -119,6 +120,13 @@ async def ws_action(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     connection.send_result(msg["id"])
 
 
+def _check_control(connection: websocket_api.ActiveConnection, entity_ids: list[str]) -> None:
+    """Refuse a user who may not control one of the entities a countdown turns off."""
+    for entity_id in entity_ids:
+        if not connection.user.permissions.check_entity(entity_id, POLICY_CONTROL):
+            raise Unauthorized(entity_id=entity_id, permission=POLICY_CONTROL)
+
+
 # What the Activity tab can do to a countdown (an auto-off timer, a room lit by presence).
 _COUNTDOWN = {
     vol.Required("action"): vol.In(("extend", "off")),
@@ -137,6 +145,7 @@ _COUNTDOWN = {
 async def ws_timer(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     if (manager := _manager(hass)) is None:
         return _not_loaded(connection, msg)
+    _check_control(connection, [msg["entity_id"]])
     for rule in manager.rules.values():
         if any(t["entity_id"] == msg["entity_id"] for t in rule.timers()):
             if msg["action"] == "extend":
@@ -159,9 +168,10 @@ async def ws_presence(hass: HomeAssistant, connection: websocket_api.ActiveConne
     if (manager := _manager(hass)) is None:
         return _not_loaded(connection, msg)
     rule = manager.rules.get(msg["rule"])
-    if rule is None or rule.lit_room() is None:
+    if rule is None or (lit := rule.lit_room()) is None:
         connection.send_error(msg["id"], "not_found", "No lit room for this rule")
         return
+    _check_control(connection, lit["lights"])
     if msg["action"] == "extend":
         rule.extend(msg["minutes"])  # type: ignore[attr-defined]
     else:

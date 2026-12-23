@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- The `trigger`, `cancel`, `snooze`, `reload` and `export_yaml` actions are for administrators, as in the panel; automations and scripts can still run them.
+- Turning off or extending a countdown, and `clean_rooms`, need the right to control the entities they act on.
+- The `ruamel.yaml` library is installed in the version tested with the integration.
+
 ## 2.5.0 - 2026-12-22
 
 ### Features
