@@ -84,3 +84,21 @@ test('Journal, Suggestions, YAML, Settings follow their data', () => {
   const night = scene('settings', { settings: { quiet_hours: { start: '22:30', end: '07:00:00' } }, conditions: { quiet: true } });
   assert.ok(night.includes('stroke-dasharray="510 1440"') && night.includes('rotate(225 280 32)') && night.includes('#242a5c'));
 });
+
+test('light / dark: the page is drawn again, or the header alone while a field is being used', () => {
+  const el = new defined['house-rules-panel']();
+  const hass = (dark) => ({ locale: { language: 'en' }, states: {}, themes: { darkMode: dark } });
+  const drawn = [];
+  el._hass = hass(false);
+  el._data = {};
+  el._render = () => drawn.push('page');
+  el._drawScene = () => drawn.push('scene');
+  el.classList = { toggle() {} };
+  el.hass = hass(false);
+  assert.deepEqual(drawn, []);
+  el.hass = hass(true);
+  assert.deepEqual(drawn, ['page']);
+  el.shadowRoot.activeElement = { closest: () => ({}) };
+  el.hass = hass(false);
+  assert.deepEqual(drawn, ['page', 'scene']);
+});
