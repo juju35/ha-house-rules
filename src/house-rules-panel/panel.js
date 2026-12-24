@@ -47,8 +47,10 @@ export class HouseRulesPanel extends HTMLElement {
   set hass(hass) {
     haPanelContrast(this, hass);
     const first = !this._hass;
+    const dark = this.dark;
     this._hass = hass;
     if (first) this._subscribe();
+    else if (dark !== this.dark) this._followTheme();
     else this._followRooms();
   }
 
@@ -250,6 +252,21 @@ export class HouseRulesPanel extends HTMLElement {
   _followRooms() {
     if (this._ui.tab !== 'rooms' || !this._data || !hrs()) return;
     if (hrpRoomStates(this._data.rooms, this._hass.states || {}) === this._roomStates) return;
+    this._drawScene();
+  }
+
+  /** Switched between light and dark: the page is drawn again, or its header alone while a field is being used. */
+  _followTheme() {
+    if (!this.shadowRoot.activeElement?.closest?.('input, textarea, select, .picker')) {
+      this._render();
+      return;
+    }
+    this.shadowRoot.querySelector('.page')?.setAttribute('style', this.vars());
+    this._drawScene();
+  }
+
+  /** The header's drawing alone. */
+  _drawScene() {
     const shown = this.shadowRoot.querySelector('.hr-scene');
     if (!shown) return;
     const box = document.createElement('template');

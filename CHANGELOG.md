@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.2 - 2026-12-24
+
+### Fixes
+- **Panel**: the header and the colours of the tiles follow a switch between the light and dark modes at once, without reloading the page.
+
 ## 2.5.1 - 2026-12-24
 
 ### Fixes
