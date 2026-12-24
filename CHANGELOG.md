@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.5.1 - 2026-12-24
 
 ### Fixes
 - The `trigger`, `cancel`, `snooze`, `reload` and `export_yaml` actions are for administrators, as in the panel; automations and scripts can still run them.
