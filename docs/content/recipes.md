@@ -110,7 +110,7 @@ progress: sensor.dishwasher_programme_progress
 
 > Type in the panel: **`vacuum_follow`**
 
-Needs your rooms ([step 3](#start)), named like the robot names them. The light of the room it enters turns on, the one it leaves turns off (unless it was already on), and everything goes off when it docks.
+Needs your rooms ([step 3](getting-started.md#3-describe-your-rooms-optional)), named like the robot names them. The light of the room it enters turns on, the one it leaves turns off (unless it was already on), and everything goes off when it docks.
 
 ```yaml
 id: vacuum_lights
