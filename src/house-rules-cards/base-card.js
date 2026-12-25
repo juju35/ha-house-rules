@@ -1,9 +1,12 @@
-import { hrLang } from "./core.js";
+import { hrLang, hrT } from "./core.js";
 import { hrEsc, hrSubscribe } from "./subscription.js";
 import { hrScene } from "./illustrated-header.js";
 import { HR_ANIM_CSS, HR_CSS, HR_TONES_DARK, HR_TONES_LIGHT } from "./styles.js";
 
 export class HouseRulesBase extends HTMLElement {
+  // The panel's tab opened by the header's button.
+  static PANEL_TAB = 'activity';
+
   constructor() {
     super();
     this.attachShadow({ mode: 'open' });
@@ -67,11 +70,21 @@ export class HouseRulesBase extends HTMLElement {
     return `<span class="pill" style="background:${bg};color:${fg}"><span class="dot"></span>${hrEsc(text)}</span>`;
   }
 
+  // The round button that opens the panel. Nothing without the panel: Home Assistant leaves out of `hass.panels` the
+  // ones the user cannot open (this one is for administrators).
+  openPanel() {
+    if (!this._hass?.panels?.['house-rules']) return '';
+    const label = hrEsc(hrT(this._hass, 'open_panel'));
+    return `<a class="open-panel${this.night ? ' on-night' : ''}" href="/house-rules/${this.constructor.PANEL_TAB}" title="${label}" aria-label="${label}"><ha-icon icon="mdi:open-in-new"></ha-icon></a>`;
+  }
+
   header(title, sub, status, tone, button) {
     const rules = this._data?.rules || [];
     const iconTone = tone === 'red' ? 'red' : tone === 'amber' ? 'amber' : 'indigo';
-    // The mini card's expand button sits in the header's top-right corner (24 px, as on the flight board card).
-    return `<div class="hdr${button ? ' has-zoom' : ''}">${hrScene(rules, this.night)}<div class="ground"></div>${button || ''}<div class="hdrc">${this.icon('house-rules:emblem', iconTone)}<div class="grow"><div class="ttl">${hrEsc(title)}</div><div class="sub">${hrEsc(sub)}</div></div><div class="row" style="align-items:center">${this.pill(status, tone)}</div></div></div>`;
+    const open = this.openPanel();
+    // The mini card's expand button sits in the header's top-right corner (24 px, as on the flight board card), the one
+    // that opens the panel at its left.
+    return `<div class="hdr${button ? ' has-zoom' : ''}${open ? ' has-open' : ''}">${hrScene(rules, this.night)}<div class="ground"></div>${open}${button || ''}<div class="hdrc">${this.icon('house-rules:emblem', iconTone)}<div class="grow"><div class="ttl">${hrEsc(title)}</div><div class="sub">${hrEsc(sub)}</div></div><div class="row" style="align-items:center">${this.pill(status, tone)}</div></div></div>`;
   }
 
   frame(inner) {

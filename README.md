@@ -937,6 +937,8 @@ Pick what to import: rules are added, rooms merged, and imported automations **t
 
 All cards share the illustrated header: up to four objects (plug, lamp, robot, lock, bell, appliance, drop…; the new rule types join their family: standby and shedding the plug, the simulation the lamp, the departure check the lock, the doorbell the bell, the cold guard the appliance), the most urgent first, coloured and animated by state. Night look with a dark theme, or forced with `illustration_theme`.
 
+The round button at the top right of the header opens the panel on the tab of the card: **Activity**, **Journal** for the activity card, **Load shedding** for the power margin card (administrators, like the panel).
+
 | Card | Shows | Options |
 |---|---|---|
 | `custom:house-rules-card` | Alert banners (**Acknowledge**), then a tile per rule type | `title`, `illustration_theme` (`auto`/`day`/`night`), `types` (YAML only) |

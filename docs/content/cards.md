@@ -18,6 +18,8 @@ subtitle: The House Rules cards and how to add them to a dashboard.
 | **Activity** | Understanding what the rules do |
 | **Power margin** | Seeing how much is left before the breaker trips, and what was shed |
 
+On every card, the round button at the top right opens the panel on the matching tab. Only administrators see it, like the panel.
+
 ## Overview
 
 Alerts with their **Acknowledge** button, then a tile per type of rule.
