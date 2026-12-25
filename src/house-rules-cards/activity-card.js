@@ -6,6 +6,8 @@ import { HouseRulesBase } from "./base-card.js";
 export const HR_RESULT_TONE = { ok: 'green', skipped: 'grey', active: 'red', failed: 'red' };
 
 export class HouseRulesActivityCard extends HouseRulesBase {
+  static PANEL_TAB = 'journal';
+
   static getStubConfig() {
     return { limit: 8 };
   }

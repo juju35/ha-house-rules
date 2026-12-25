@@ -751,7 +751,7 @@ def hass_data(snap):
 # mock data (the panel and the cards share one subscription).
 HASS = """(data, dark) => ({
     states: data.states, areas: data.areas, entities: data.entities, devices: {}, language: "en", locale: { language: "en", time_format: "24" }, themes: { darkMode: dark },
-    callService: async () => {},
+    panels: { "house-rules": {} }, callService: async () => {},
     connection: {
         subscribeMessage: (callback) => {
             setTimeout(() => callback(structuredClone(data.snapshot)), 0);

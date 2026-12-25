@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Cards**: a round button at the top right of the header opens the panel on the tab of the card: Activity, Journal (activity card) or Load shedding (power margin card). Only the administrators see it, like the panel.
+
 ## 2.5.2 - 2026-12-24
 
 ### Fixes

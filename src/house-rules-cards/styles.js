@@ -16,15 +16,18 @@ export const HR_CSS = `
   .hdr .hr-scene { position: absolute; right: 16px; bottom: 10px; }
   .hdr .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: var(--hr-ground); }
   .hdrc { position: absolute; left: 16px; top: 16px; right: 16px; display: flex; align-items: flex-start; gap: 12px; }
-  .hdr.has-zoom .hdrc { right: 36px; }
-  .zoom { all: unset; position: absolute; z-index: 2; top: 5px; right: 5px; cursor: pointer; width: 24px; height: 24px; border-radius: 50%; box-sizing: border-box;
+  .hdr.has-zoom .hdrc, .hdr.has-open .hdrc { right: 36px; }
+  .hdr.has-zoom.has-open .hdrc { right: 64px; }
+  .hdr.has-zoom .open-panel { right: 33px; }
+  .hdr.has-zoom.has-open .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .zoom, .open-panel { all: unset; position: absolute; z-index: 2; top: 5px; right: 5px; cursor: pointer; width: 24px; height: 24px; border-radius: 50%; box-sizing: border-box;
           display: grid; place-items: center; color: #33506b; background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.7);
           -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-  .zoom:hover { background: rgba(255,255,255,.75); }
-  .zoom.on-night { color: #ffffff; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
-  .zoom.on-night:hover { background: rgba(255,255,255,.22); }
-  .zoom:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; }
-  .zoom ha-icon { --mdc-icon-size: 16px; display: flex; }
+  .zoom:hover, .open-panel:hover { background: rgba(255,255,255,.75); }
+  .zoom.on-night, .open-panel.on-night { color: #ffffff; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+  .zoom.on-night:hover, .open-panel.on-night:hover { background: rgba(255,255,255,.22); }
+  .zoom:focus-visible, .open-panel:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; }
+  .zoom ha-icon, .open-panel ha-icon { --mdc-icon-size: 16px; display: flex; }
   .ico { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
   .ico ha-icon { --mdc-icon-size: 22px; }
   .ttl { font-weight: 700; font-size: 16px; line-height: 20px; color: var(--primary-text-color); }

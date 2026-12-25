@@ -65,6 +65,8 @@ function hrPowerScene(a, night, tone) {
 }
 
 export class HouseRulesPowerCard extends HouseRulesBase {
+  static PANEL_TAB = 'power';
+
   static getStubConfig() {
     return {};
   }
@@ -91,7 +93,8 @@ export class HouseRulesPowerCard extends HouseRulesBase {
   powerHeader(title, a, s, tone) {
     const pill = `<span class="ppill"><i style="background:${HR_POWER_TONE[s.tone]}"></i><span style="color:${HR_POWER_TONE[s.tone]}">${hrEsc(s.status)}</span></span>`;
     const ico = `<div class="pico" style="width:40px;height:40px;background:color-mix(in srgb,${HR_POWER_TONE.indigo} 16%,transparent);color:${HR_POWER_TONE.indigo}"><ha-icon icon="mdi:transmission-tower" style="--mdc-icon-size:22px"></ha-icon></div>`;
-    return `<div class="phd">${a ? hrPowerScene(a, this.night, tone) : ''}<div class="pttl">${ico}<div><div class="pt">${hrEsc(title)}</div><div class="ps">${hrEsc(s.sub)}</div></div></div><div class="ptop">${pill}</div></div>`;
+    const open = this.openPanel();
+    return `<div class="phd${open ? ' has-open' : ''}">${a ? hrPowerScene(a, this.night, tone) : ''}<div class="pttl">${ico}<div><div class="pt">${hrEsc(title)}</div><div class="ps">${hrEsc(s.sub)}</div></div></div><div class="ptop">${pill}</div>${open}</div>`;
   }
 
   // The house's power as a stacked bar against the limit: the biggest consumers, then the rest of the house.
@@ -178,6 +181,7 @@ export const HR_POWER_CSS = `
   ha-card.night .pt { color: #eef1f6; }
   ha-card.night .ps { color: #b8c1d1; }
   .ptop { position: absolute; top: 12px; right: 12px; }
+  .phd.has-open .ptop { right: 36px; }
   .ppill { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.88); font-size: 12px; font-weight: 600; }
   .ppill i { width: 8px; height: 8px; border-radius: 50%; }
   ha-card.night .ppill { background: rgba(22,28,40,.85); }

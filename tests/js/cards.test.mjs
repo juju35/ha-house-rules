@@ -173,3 +173,24 @@ test('the power card shows the margin, the biggest consumers and the loads shed 
   assert.equal(S.power(640, 'W'), '640 W');
   assert.equal(S.power(9000, 'VA'), '9 kVA');
 });
+
+test('the header button opens the panel on the tab of the card, only for a user who has the panel', () => {
+  const TABS = {
+    'house-rules-card': 'activity',
+    'house-rules-mini-card': 'activity',
+    'house-rules-timers-card': 'activity',
+    'house-rules-activity-card': 'journal',
+    'house-rules-power-card': 'power',
+  };
+  for (const [tag, tab] of Object.entries(TABS)) {
+    const card = new defined[tag]();
+    card._config = {};
+    card._hass = { language: 'en', panels: { 'house-rules': {} } };
+    const header = () => (tag === 'house-rules-power-card' ? card.powerHeader('T', null, { sub: '', status: '', tone: 'grey' }, 'grey') : card.header('T', '', '', 'grey'));
+    assert.match(header(), new RegExp(`class="open-panel" href="/house-rules/${tab}" title="Open the panel" aria-label="Open the panel"`), tag);
+    assert.match(header(), / has-open"/, tag);
+    // Not an administrator: Home Assistant leaves the panel out of hass.panels
+    card._hass = { language: 'en', panels: {} };
+    assert.doesNotMatch(header(), /open-panel|has-open/, tag);
+  }
+});
