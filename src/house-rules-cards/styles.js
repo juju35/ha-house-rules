@@ -12,13 +12,15 @@ export const HR_ANIM_CSS = `
 export const HR_CSS = `
   :host { display: block; }
   ha-card { overflow: hidden; }
-  .hdr { position: relative; height: 90px; overflow: hidden; background: var(--hr-sky); }
+  .hdr { position: relative; container-type: inline-size; height: 90px; overflow: hidden; background: var(--hr-sky); }
   .hdr .hr-scene { position: absolute; right: 16px; bottom: 10px; }
   .hdr .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: var(--hr-ground); }
   .hdrc { position: absolute; left: 16px; top: 16px; right: 16px; display: flex; align-items: flex-start; gap: 12px; }
   .hdr.has-zoom .hdrc, .hdr.has-open .hdrc { right: 36px; }
   .hdr.has-zoom.has-open .hdrc { right: 64px; }
   .hdr.has-zoom .open-panel { right: 33px; }
+  /* Both buttons on a narrow card: the text takes the icon's room. */
+  @container (max-width: 220px) { .hdr.has-zoom.has-open .hdrc > .ico { display: none; } }
   .hdr.has-zoom.has-open .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .zoom, .open-panel { all: unset; position: absolute; z-index: 2; top: 5px; right: 5px; cursor: pointer; width: 24px; height: 24px; border-radius: 50%; box-sizing: border-box;
           display: grid; place-items: center; color: #33506b; background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.7);
