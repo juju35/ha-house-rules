@@ -59,7 +59,7 @@ carries the new version, updated together in one commit:
   vendor logo(s) this integration targets
   (`images/*.png|svg`), each linking to the brand site where relevant.
 - Right under the logos: the **user manual** badge and the "New to House Rules?" tip linking to
-  https://juju35.github.io/ha-house-rules/ — keep them.
+  https://juju35.github.io/homeassistant-projects/projects/ha-house-rules/manual/ — keep them.
 - Keep image `width`/`height` bounded so it doesn't render oversized (HACS/Marketplace).
 - The README is consumed by the **homeassistant-projects** showcase site at build — keep its
   structure intact. Keep the **Marketplace** install section (badge/button, "Settings →
@@ -72,7 +72,7 @@ change** (never left for later): a new or renamed option, rule type, default, st
 button, card or card option, import source, or a changed behaviour.
 - **README.md** is the full reference (every option of every rule type, entities, actions, events). Keep its layout:
   per rule type one sentence, an example, then its options table.
-- **docs/content/*.md** is the user manual, published on GitHub Pages (https://juju35.github.io/ha-house-rules/) and
+- **docs/content/*.md** is the user manual, read on the showcase site (https://juju35.github.io/homeassistant-projects/projects/ha-house-rules/manual/) and
   linked at the top of the README: getting started, key ideas, recipes, panel and card tour, everyday use, words used,
   troubleshooting. Plain words, task first, no option tables — it links to the README for the reference.
   - Built with Astro (`cd docs && npm ci && npm run build`, into `docs/dist/`, not committed) by `pages.yml`, with the
