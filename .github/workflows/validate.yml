@@ -118,13 +118,37 @@ jobs:
   js-tests:
     name: JS tests
     runs-on: ubuntu-latest
+    # Debian 12 container (Node 22 included): apt goes to the Debian mirrors, not the runner's Ubuntu ones,
+    # which kept failing. The job runs as root, hence no sudo below.
+    container: node:22-bookworm
+    # In a container, run steps default to sh (dash, no pipefail): keep bash.
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # The workspace is owned by another user than the container's root: let git work in it.
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       # The frontend files are assembled from their ES modules in src/ (build output, not committed).
       - name: Build the frontend
         uses: ./.github/actions/build-frontend
+
+      # No package.json here: acorn again, as npm would remove it.
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock acorn@8.19.0 playwright@1.64.1
+
+      # The browser tests fail in CI without Chromium, rather than being skipped. Its download is kept apart
+      # from its system libraries so the apt work sits in one time-boxed, retried step.
+      - name: Install Chromium for the browser tests
+        run: npx playwright install chromium
+
+      - name: Install Chromium system deps
+        timeout-minutes: 12
+        run: .github/scripts/install-browser-deps.sh
 
       - name: Run the cards tests
         run: node --test tests/js/*.test.mjs
