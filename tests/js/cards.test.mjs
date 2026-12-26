@@ -194,3 +194,24 @@ test('the header button opens the panel on the tab of the card, only for a user 
     assert.doesNotMatch(header(), /open-panel|has-open/, tag);
   }
 });
+
+test('a redraw keeps the same <ha-card>, never empty in between', () => {
+  for (const tag of ['house-rules-card', 'house-rules-mini-card', 'house-rules-timers-card', 'house-rules-activity-card', 'house-rules-power-card']) {
+    const card = new defined[tag]();
+    const root = card.shadowRoot;
+    let drawn = null;
+    let writes = 0;
+    Object.defineProperty(root, 'innerHTML', {
+      set: () => {
+        writes += 1;
+        drawn = { innerHTML: '', attributes: {}, classList: { toggle() {} }, setAttribute: (name, value) => (drawn.attributes[name] = value) };
+      },
+    });
+    root.querySelector = (selector) => (selector === 'ha-card' ? drawn : null);
+    card.frame('first');
+    card.frame('second');
+    assert.equal(writes, 1, tag);
+    assert.equal(drawn.innerHTML, 'second', tag);
+    assert.match(drawn.attributes.style, /--hr-sky/, tag);
+  }
+});
