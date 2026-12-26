@@ -222,6 +222,7 @@ export class HouseRulesPanel extends HTMLElement {
     else if (d === null) content = '<div class="empty">House Rules is not loaded.</div>';
     else content = this[`tab_${this._ui.tab}`]();
     const folded = this.hasAttribute('pf-folded');
+    this._keepHeight();
     this._phone?.();
     this.shadowRoot.innerHTML = `<style>${HRP_CSS}${HRP_YAML_CSS}${HRP_POWER_CSS}${hrs().animCss}${HRP_SCENE_CSS}${HOUSE_RULES_PHONE_CSS}</style><div class="page${this._narrow ? ' narrow' : ''}" style="${this.vars()}">${this.top()}<main>${content}</main>${this.dialog()}</div>`;
     this.bind();
@@ -234,6 +235,17 @@ export class HouseRulesPanel extends HTMLElement {
         if (el.setSelectionRange && keep.start != null) el.setSelectionRange(keep.start, keep.end);
       }
     }
+  }
+
+  // The page keeps its height until the next frame: the entity pickers of the Rooms tab come in after the rest, and the
+  // page measured meanwhile, shorter, would move its scroll position.
+  _keepHeight() {
+    if (!this.style || !globalThis.requestAnimationFrame) return;
+    this.style.minHeight = `${this.offsetHeight}px`;
+    cancelAnimationFrame(this._heightFrame);
+    this._heightFrame = requestAnimationFrame(() => {
+      this.style.minHeight = '';
+    });
   }
 
   vars() {
