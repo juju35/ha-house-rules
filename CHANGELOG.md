@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.1 - 2026-12-26
+
+### Fixes
+- **Cards**: a card drawn again no longer leaves the page shorter for an instant, which could move the scroll position of the dashboard.
+
 ## 2.6.0 - 2026-12-25
 
 ### Features

@@ -87,7 +87,15 @@ export class HouseRulesBase extends HTMLElement {
     return `<div class="hdr${button ? ' has-zoom' : ''}${open ? ' has-open' : ''}">${hrScene(rules, this.night)}<div class="ground"></div>${open}${button || ''}<div class="hdrc">${this.icon('house-rules:emblem', iconTone)}<div class="grow"><div class="ttl">${hrEsc(title)}</div><div class="sub">${hrEsc(sub)}</div></div><div class="row" style="align-items:center">${this.pill(status, tone)}</div></div></div>`;
   }
 
+  // The same <ha-card> from one draw to the next: a new one stays empty until its own first render, a moment later, and
+  // another card measuring the page meanwhile would move its scroll position.
   frame(inner) {
+    const card = this.shadowRoot.querySelector?.('ha-card');
+    if (card) {
+      card.setAttribute('style', this.vars());
+      card.innerHTML = inner;
+      return;
+    }
     this.shadowRoot.innerHTML = `<style>${HR_CSS}${HR_ANIM_CSS}</style><ha-card style="${this.vars()}">${inner}</ha-card>`;
   }
 
