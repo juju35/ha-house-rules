@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.2 - 2026-12-26
+
+### Fixes
+- **Panel**: the page no longer moves when new data comes in while the bottom of the **Rooms** tab is shown.
+
 ## 2.6.1 - 2026-12-26
 
 ### Fixes
