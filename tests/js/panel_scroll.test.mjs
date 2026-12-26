@@ -1,4 +1,4 @@
-// The page does not move when the panel is drawn again (skipped without Chromium): the entity pickers of the Rooms tab
+// The page does not move when the panel is drawn again (skipped without Chromium, but not in CI): the entity pickers of the Rooms tab
 // come in after the rest.
 // Without the browser's scroll anchoring, which hides the jump in Chromium.
 import assert from 'node:assert/strict';
@@ -8,8 +8,13 @@ import { test } from 'node:test';
 let chromium;
 try {
   ({ chromium } = await import('playwright'));
-} catch {}
-const browser = await chromium?.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}).catch(() => null);
+} catch (err) {
+  if (process.env.CI) throw err;
+}
+const browser = await chromium?.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}).catch((err) => {
+  if (process.env.CI) throw err;
+  return null;
+});
 test.after(() => browser?.close());
 
 const ORIGIN = 'http://ha.test';
