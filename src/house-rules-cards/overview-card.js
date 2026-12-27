@@ -1,6 +1,7 @@
 import { HR_ICONS, HR_TONE, HR_TONE_RANK, HR_TYPE_ORDER, hrCount, hrT } from "./core.js";
 import { hrEsc } from "./subscription.js";
 import { HouseRulesBase } from "./base-card.js";
+import { rcOn } from "./in-place-redraw.js";
 
 export class HouseRulesCard extends HouseRulesBase {
   static FULL = true;
@@ -88,13 +89,13 @@ export class HouseRulesCard extends HouseRulesBase {
       body = `<div class="body"><div class="grid">${banners}${tiles}</div></div>`;
     }
     this.frame(this.header(title, s.sub, s.status, s.tone, button) + body);
-    this.shadowRoot.getElementById('toggle')?.addEventListener('click', (ev) => {
+    rcOn(this.shadowRoot.getElementById('toggle'), 'click', (ev) => {
       ev.stopPropagation();
       this._expanded = !this._expanded;
       this._render();
     });
     for (const b of this.shadowRoot.querySelectorAll('[data-ack]')) {
-      b.addEventListener('click', () => this.call({ type: 'house_rules/action', rule: b.dataset.ack, action: 'acknowledge' }));
+      rcOn(b, 'click', () => this.call({ type: 'house_rules/action', rule: b.dataset.ack, action: 'acknowledge' }));
     }
   }
 

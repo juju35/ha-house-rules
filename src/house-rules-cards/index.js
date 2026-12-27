@@ -1,5 +1,6 @@
 // Entry point of custom_components/house_rules/frontend/house-rules-cards.js: its modules in their original order.
 // scripts/build-frontend.mjs (scripts/bundle.mjs) concatenates them in this order into that single module script.
+import "./in-place-redraw.js";
 import "./card-picker.js";
 import "./i18n/strings.js";
 import "./core.js";

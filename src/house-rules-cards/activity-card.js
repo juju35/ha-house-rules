@@ -2,6 +2,7 @@ import { HR_FILTERS, HR_ICONS, hrT } from "./core.js";
 import { hrEsc } from "./subscription.js";
 import { hrTime } from "./rings.js";
 import { HouseRulesBase } from "./base-card.js";
+import { rcOn } from "./in-place-redraw.js";
 
 export const HR_RESULT_TONE = { ok: 'green', skipped: 'grey', active: 'red', failed: 'red' };
 
@@ -50,7 +51,7 @@ export class HouseRulesActivityCard extends HouseRulesBase {
         `<div class="body" style="padding-top:12px"><div class="chips" role="group">${chips}</div><ul>${rows}</ul></div>`,
     );
     for (const b of this.shadowRoot.querySelectorAll('[data-filter]'))
-      b.addEventListener('click', () => {
+      rcOn(b, 'click', () => {
         this._filter = b.dataset.filter;
         this._render();
       });
