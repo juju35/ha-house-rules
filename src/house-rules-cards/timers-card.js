@@ -2,6 +2,7 @@ import { hrCount, hrT } from "./core.js";
 import { HR_RING_C, HR_RING_R, hrEsc } from "./subscription.js";
 import { hrDuration, hrTickRings } from "./rings.js";
 import { HouseRulesBase } from "./base-card.js";
+import { rcOn } from "./in-place-redraw.js";
 
 export class HouseRulesTimersCard extends HouseRulesBase {
   static getStubConfig() {
@@ -48,8 +49,8 @@ export class HouseRulesTimersCard extends HouseRulesBase {
         `<div class="body">${body}</div>`,
     );
     for (const b of this.shadowRoot.querySelectorAll('[data-extend]'))
-      b.addEventListener('click', () => this.call({ type: 'house_rules/timer', entity_id: b.dataset.extend, action: 'extend', minutes: 15 }));
+      rcOn(b, 'click', () => this.call({ type: 'house_rules/timer', entity_id: b.dataset.extend, action: 'extend', minutes: 15 }));
     for (const b of this.shadowRoot.querySelectorAll('[data-off]'))
-      b.addEventListener('click', () => this.call({ type: 'house_rules/timer', entity_id: b.dataset.off, action: 'off' }));
+      rcOn(b, 'click', () => this.call({ type: 'house_rules/timer', entity_id: b.dataset.off, action: 'off' }));
   }
 }

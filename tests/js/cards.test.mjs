@@ -23,7 +23,7 @@ globalThis.HTMLElement = class {
 };
 const defined = {};
 globalThis.customElements = { get: (t) => defined[t], define: (t, c) => (defined[t] = c) };
-globalThis.document = { addEventListener() {}, removeEventListener() {} };
+globalThis.document = { addEventListener() {}, removeEventListener() {}, createElement: () => ({}) };
 console.info = () => {};
 
 await import('../../custom_components/house_rules/frontend/house-rules-cards.js');

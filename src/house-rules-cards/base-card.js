@@ -2,6 +2,7 @@ import { hrLang, hrT } from "./core.js";
 import { hrEsc, hrSubscribe } from "./subscription.js";
 import { hrScene } from "./illustrated-header.js";
 import { HR_ANIM_CSS, HR_CSS, HR_TONES_DARK, HR_TONES_LIGHT } from "./styles.js";
+import { rcMorph } from "./in-place-redraw.js";
 
 export class HouseRulesBase extends HTMLElement {
   // The panel's tab opened by the header's button.
@@ -93,7 +94,7 @@ export class HouseRulesBase extends HTMLElement {
     const card = this.shadowRoot.querySelector?.('ha-card');
     if (card) {
       card.setAttribute('style', this.vars());
-      card.innerHTML = inner;
+      rcMorph(card, inner);
       return;
     }
     this.shadowRoot.innerHTML = `<style>${HR_CSS}${HR_ANIM_CSS}</style><ha-card style="${this.vars()}">${inner}</ha-card>`;

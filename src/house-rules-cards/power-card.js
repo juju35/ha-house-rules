@@ -2,6 +2,7 @@ import { hrCount, hrT } from "./core.js";
 import { hrEsc } from "./subscription.js";
 import { hrTime } from "./rings.js";
 import { HouseRulesBase } from "./base-card.js";
+import { rcOn } from "./in-place-redraw.js";
 
 // The stacked bar's colours, biggest consumer first; the rest of the house in grey.
 export const HR_POWER_COLORS = ['#c27400', '#2f6fc4', '#11849a', '#7c4fc9'];
@@ -155,8 +156,8 @@ export class HouseRulesPowerCard extends HouseRulesBase {
     const buttons = `<div class="pbtns">${shed ? `<button class="pbtn" id="resume"><ha-icon icon="mdi:play" style="--mdc-icon-size:16px"></ha-icon><span>${hrT(this._hass, 'resume_all')}</span></button>` : ''}<button class="pbtn" id="priorities"><ha-icon icon="mdi:sort-variant" style="--mdc-icon-size:16px"></ha-icon><span>${hrT(this._hass, 'priorities')}</span></button></div>`;
     const body = `<div class="pmain">${big}${this.bar(a)}</div><div class="plist"><div class="sech"><span class="sec">${hrT(this._hass, 'shed_now')}</span><span class="pm2">${hrT(this._hass, 'in_priority')}</span></div>${this.shedRows(a)}</div>${buttons}`;
     this.frame(`<style>${HR_POWER_CSS}</style>${this.powerHeader(title, a, s, tone)}${body}`);
-    this.shadowRoot.getElementById('resume')?.addEventListener('click', () => this.call({ type: 'house_rules/action', rule: rule.id, action: 'cancel' }));
-    this.shadowRoot.getElementById('priorities')?.addEventListener('click', () => {
+    rcOn(this.shadowRoot.getElementById('resume'), 'click', () => this.call({ type: 'house_rules/action', rule: rule.id, action: 'cancel' }));
+    rcOn(this.shadowRoot.getElementById('priorities'), 'click', () => {
       history.pushState(null, '', '/house-rules/rules');
       window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
     });
