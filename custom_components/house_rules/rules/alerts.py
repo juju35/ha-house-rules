@@ -13,8 +13,8 @@ from homeassistant.core import CALLBACK_TYPE, Event, State, callback
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
-from ..const import LEAK_GUARD, SENSOR_CHIME, SENSOR_FLASH, ST_ALERT, ST_ARMED, ST_IDLE, ST_WAITING
-from .base import Rule, changed
+from ..const import LEAK_GUARD, SENSOR_CHIME, SENSOR_FLASH, ST_ALERT, ST_ARMED, ST_IDLE, ST_WAITING, TICK
+from .base import UNAVAILABLE, Rule, changed
 
 RATES = {"1hz": 0.5, "2hz": 0.25, "pulse": 1.0}
 COLOR_MODES = {"hs", "xy", "rgb", "rgbw", "rgbww"}
@@ -124,6 +124,18 @@ class Trigger:
         return not new or new.state != self.to
 
 
+def flash_test(rule: SensorFlash | LeakGuard) -> None:
+    """The Test of an alert rule: its lights flash for 6 s, or on if a real alert started meanwhile."""
+    rule.flasher.start()
+    rule.log("test", "flash 6 s", "ok")
+
+    async def stop(_now: datetime) -> None:
+        if not rule.alerting:
+            await rule.flasher.stop()
+
+    rule.later(6, stop)
+
+
 class SensorFlash(Rule):
     """While the trigger holds: lights flash; escalation steps (chime, notification) follow after their delay."""
 
@@ -203,14 +215,7 @@ class SensorFlash(Rule):
 
     async def async_test(self) -> None:
         """Flash for 6 s (returns at once; the flash stops by itself unless a real alert started meanwhile)."""
-        self.flasher.start()
-        self.log("test", "flash 6 s", "ok")
-
-        async def stop(_now: datetime) -> None:
-            if not self.alerting:
-                await self.flasher.stop()
-
-        self.later(6, stop)
+        flash_test(self)
 
     def current_state(self) -> str:
         if self.alerting:
@@ -372,67 +377,111 @@ class LeakGuard(Rule):
         super().__init__(*args)
         self.flasher = Flasher(self, self.cfg["lights"], [255, 0, 0], "2hz", True)
         self.wet: list[str] = []
+        self.alerting = False
+        self._uncut: list[str] = []  # Still to turn off: the call failed, or the device could not be reached.
+        self._skipped = False
+        self._lock = asyncio.Lock()  # A leak and its end, close together, are handled one after the other.
 
     async def async_start(self) -> None:
         self.track(self.cfg["sensors"], self._on_change)
-        wet = [s for s in self.cfg["sensors"] if self.value(s) == "on"]
-        if wet:
-            await self._leak(wet)
+        self.every(TICK, self._tick)
+        self._look()
 
     async def async_stop(self) -> None:
         await self.flasher.stop()
         for entity in self.cfg["cut"]:
             self.manager.unblock(entity, self.id)
-        await self.stop_alert_notification(bool(self.wet))
+        await self.stop_alert_notification(self.alerting)
         await super().async_stop()
+
+    def _wet_now(self) -> list[str]:
+        """The wet sensors. One lost while wet (drowned, its battery flat) is not dry: wet until it says otherwise."""
+        lost = (None, *UNAVAILABLE)
+        return [s for s in self.cfg["sensors"] if (value := self.value(s)) == "on" or (s in self.wet and value in lost)]
 
     @callback
     def _on_change(self, _event: Event) -> None:
-        wet = [s for s in self.cfg["sensors"] if self.value(s) == "on"]
-        if wet and not self.wet:
-            self.hass.async_create_task(self._leak(wet))
-        elif not wet and self.wet:
-            self.hass.async_create_task(self._dry())
-        self.wet = wet
+        self._look()
 
-    async def _leak(self, wet: list[str]) -> None:
-        self.wet = wet
-        where = ", ".join(self.friendly(s) for s in wet)
-        self.detail = where
-        for entity in self.cfg["cut"]:
-            self.manager.block(entity, self.id)
-            await self.manager.call("homeassistant", "turn_off", {"entity_id": entity})
-        self.flasher.start()
-        if not self.muted() and self.cfg.get("chime"):
-            await play(self, self.cfg["chime"], self.cfg.get("media"), None)
-        await self.notify(None, self.cfg.get("message") or where, self.cfg.get("critical", True), sensors=where)
-        self.log("leak", f"{where} · {len(self.cfg['cut'])} cut", "active")
+    @callback
+    def _look(self) -> None:
+        """What the sensors say now: a leak starts, spreads or ends."""
+        before, self.wet = self.wet, self._wet_now()
+        if not self.wet:
+            self._skipped = False
+            if self.alerting:
+                self.alerting = False
+                self.hass.async_create_task(self._dry())
+        elif self.alerting:
+            if self.wet != before:
+                self.detail = self._where()
+                self.manager.update()
+        elif self.active():
+            self.alerting = True
+            self.hass.async_create_task(self._leak())
+        elif not self._skipped:
+            # The rule may not act: the journal says why, once. It acts as soon as it may, while it is still wet.
+            self._skipped = True
+            self.skip(self._where())
+
+    def _where(self) -> str:
+        return ", ".join(self.friendly(s) for s in self.wet)
+
+    async def _tick(self, _now: datetime) -> None:
+        self._look()
+        if self._uncut and self.alerting:
+            async with self._lock:
+                late = [e for e in list(self._uncut) if self.alerting and await self._cut(e)]
+            if late:
+                self.log("cut", ", ".join(map(self.friendly, late)), "ok")
+
+    async def _cut(self, entity: str) -> bool:
+        """Turn an appliance off; one that is not is tried again at each tick, for as long as it is wet."""
+        ok = await self.manager.call("homeassistant", "turn_off", {"entity_id": entity})
+        # Home Assistant says nothing of a device it cannot reach: the call did nothing.
+        ok = ok and self.value(entity) not in UNAVAILABLE
+        if ok and entity in self._uncut:
+            self._uncut.remove(entity)
+        elif not ok and entity not in self._uncut:
+            self._uncut.append(entity)
+        return ok
+
+    async def _leak(self) -> None:
+        async with self._lock:
+            where = self.detail = self._where()
+            self._uncut.clear()
+            for entity in self.cfg["cut"]:
+                self.manager.block(entity, self.id)
+            done = [e for e in self.cfg["cut"] if await self._cut(e)]
+            self.flasher.start()
+            if not self.muted() and self.cfg.get("chime"):
+                await play(self, self.cfg["chime"], self.cfg.get("media"), None)
+            await self.notify(None, self.cfg.get("message") or where, self.cfg.get("critical", True), sensors=where)
+            self.log("leak", f"{where} · {len(done)} cut", "active")
+            if self._uncut:
+                self.log("cut_failed", ", ".join(map(self.friendly, self._uncut)), "failed")
 
     async def _dry(self) -> None:
-        self.wet = []
-        await self.flasher.stop()
-        for entity in self.cfg["cut"]:
-            self.manager.unblock(entity, self.id)
-        await self.clear_notification()
-        self.log("dry", self.detail, "ok")
-        self.detail = ""
+        async with self._lock:
+            if self.alerting:
+                return  # Wet again meanwhile.
+            await self.flasher.stop()
+            self._uncut.clear()
+            for entity in self.cfg["cut"]:
+                self.manager.unblock(entity, self.id)
+            await self.clear_notification()
+            self.log("dry", self.detail, "ok")
+            self.detail = ""
 
     async def async_cancel(self) -> None:
         await self.flasher.stop()
 
     async def async_test(self) -> None:
         """Flash for 6 s (returns at once; the flash stops by itself unless a real alert started meanwhile)."""
-        self.flasher.start()
-        self.log("test", "flash 6 s", "ok")
-
-        async def stop(_now: datetime) -> None:
-            if not self.wet:
-                await self.flasher.stop()
-
-        self.later(6, stop)
+        flash_test(self)
 
     def current_state(self) -> str:
-        return ST_ALERT if self.wet else ST_ARMED
+        return ST_ALERT if self.alerting else ST_ARMED
 
     def attributes(self) -> dict[str, Any]:
-        return {"sensors": self.cfg["sensors"], "wet": self.wet, "cut": self.cfg["cut"]}
+        return {"sensors": self.cfg["sensors"], "wet": self.wet, "cut": self.cfg["cut"], "not_cut": list(self._uncut)}

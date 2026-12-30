@@ -81,6 +81,7 @@
     "notify_fix": {
       "message": "Opravit"
     },
+    "intent_admin": { "message": "To může udělat jen správce." },
     "intent_unknown": {
       "message": "Neznám pravidlo s názvem {name}."
     },

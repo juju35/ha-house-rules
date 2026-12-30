@@ -81,6 +81,7 @@
     "notify_fix": {
       "message": "Corrigir"
     },
+    "intent_admin": { "message": "Só um administrador pode fazer isso." },
     "intent_unknown": {
       "message": "Não conheço nenhuma regra chamada {name}."
     },

@@ -88,9 +88,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         await require_control(hass, call.context, call.data["entity_id"])
         manager = _manager(hass)
         for rule in manager.rules.values():
-            if hasattr(rule, "extend"):
-                for entity in call.data["entity_id"]:
-                    rule.extend(entity, call.data["minutes"])
+            running = {timer["entity_id"] for timer in rule.timers()}
+            for entity in call.data["entity_id"]:
+                if entity in running:
+                    rule.extend(entity, call.data["minutes"])  # type: ignore[attr-defined]
 
     async def clean_rooms(call: ServiceCall) -> dict[str, Any]:
         await require_control(hass, call.context, [call.data["vacuum"]])

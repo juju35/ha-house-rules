@@ -16,6 +16,8 @@ from homeassistant.util import dt as dt_util
 from ..const import AUTO_OFF, DOMAIN, KEEP_ON, ST_ACTIVE, ST_ARMED, ST_FAILED, ST_IDLE, TICK
 from .base import UNAVAILABLE, Rule, changed
 
+# Seconds between two tries at turning off what does not go off (then the last one, again and again).
+RETRY = (60, 120, 300, 600)
 RECOVER_AFTER = 60  # seconds an entity given up on stays on before it leaves the failures
 
 
@@ -170,6 +172,8 @@ class AutoOff(Rule):
         self._checked: set[str] = set()
         # Entities whose timer ran out while the rule could not act: the journal says why, once.
         self._held: set[str] = set()
+        # Entity asked to go off and still on -> tries, when to try again, whether the last call worked.
+        self._tries: dict[str, tuple[int, float, bool]] = {}
 
     async def async_start(self) -> None:
         self.track(self.targets(), self._on_change)
@@ -220,6 +224,8 @@ class AutoOff(Rule):
         if new is None:
             return
         timers = self._timers()
+        if new.state not in UNAVAILABLE and (old is None or old.state != new.state):
+            self._tries.pop(new.entity_id, None)
         if new.state == "on" and (old is None or old.state != "on"):
             timers[new.entity_id] = dt_util.utcnow().timestamp()
             self.saving_end(new.entity_id)
@@ -249,6 +255,12 @@ class AutoOff(Rule):
                     self.skip(self.friendly(entity))
                 continue
             self._held.discard(entity)
+            _, again, worked = self._tries.get(entity, (0, 0.0, False))
+            if dt_util.utcnow().timestamp() < again:
+                if worked:
+                    # Asked and still on: going off now is our own action reported late, not someone's hand.
+                    self.manager.acted[entity] = dt_util.utcnow().timestamp()
+                continue
             power = self.cfg.get("power_entity")
             if power and self.cfg.get("power_above") is not None:
                 watts = self.number(power)
@@ -259,15 +271,22 @@ class AutoOff(Rule):
     async def async_turn_off(self, entity: str, why: str = "manual") -> None:
         domain = entity.split(".", 1)[0]
         # What it drew when cut counts as saved until it is back on (an estimate, needs power_entity).
-        watts = self.number(self.cfg.get("power_entity")) if why == "timer" else None
+        tries, _, worked = self._tries.get(entity, (0, 0.0, None))
+        watts = self.number(self.cfg.get("power_entity")) if why == "timer" and not worked else None
         ok = await self.manager.call(
             domain if domain in ("switch", "light", "fan") else "homeassistant", "turn_off", {"entity_id": entity}
         )
-        self._timers().pop(entity, None)
+        self._tries[entity] = (tries + 1, dt_util.utcnow().timestamp() + RETRY[min(tries, len(RETRY) - 1)], ok)
+        if ok:
+            self._timers().pop(entity, None)
         if ok and watts is not None:
             self._share_power(watts)
             self.saving_start(entity, watts)
-        self.log("turned_off", f"{self.friendly(entity)} · {why}", "ok" if ok else "failed")
+        # Tried again by itself: in the journal when the outcome changes, not at each try.
+        if why != "timer" or ok != worked:
+            self.log("turned_off", f"{self.friendly(entity)} · {why}", "ok" if ok else "failed")
+        else:
+            self.manager.update()
 
     def _share_power(self, watts: float) -> None:
         """One power_entity for every target: it reads `watts`, the draw of the targets still on, as one more is cut.
@@ -282,6 +301,7 @@ class AutoOff(Rule):
         timers = self._timers()
         if entity in timers:
             timers[entity] += minutes * 60
+            self._tries.pop(entity, None)
             self.manager.save()
             self.manager.update()
 

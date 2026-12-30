@@ -166,7 +166,7 @@ open: {sunrise: 10, not_before: "07:00", not_before_weekend: "09:00"}
 
 > Type in the panel: **`leak_guard`**
 
-On a leak, the dishwasher plug is cut (and kept off), the night light flashes and a critical notification goes out.
+On a leak, the dishwasher plug is cut (and kept off), the night light flashes and a critical notification goes out. A plug that cannot be reached is tried again until it is off. Don't leave this rule paused: it then does nothing.
 
 ```yaml
 id: kitchen_leak

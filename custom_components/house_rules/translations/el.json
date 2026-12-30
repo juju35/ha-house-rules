@@ -81,6 +81,7 @@
     "notify_fix": {
       "message": "Διόρθωση"
     },
+    "intent_admin": { "message": "Μόνο ένας διαχειριστής μπορεί να το κάνει αυτό." },
     "intent_unknown": {
       "message": "Δεν ξέρω κανόνα με όνομα {name}."
     },

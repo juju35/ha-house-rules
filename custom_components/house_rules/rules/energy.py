@@ -206,6 +206,7 @@ class LoadShedding(Rule):
         self.surplus_low_since: float | None = None
         # Load -> the power sensor of its device, for the margin's breakdown.
         self._powers: dict[str, str | None] = {}
+        self._told: tuple[float, float | None] = (0.0, None)  # The power last shown, and when.
 
     async def async_start(self) -> None:
         for entity in self._shed():
@@ -498,6 +499,10 @@ class LoadShedding(Rule):
         now = dt_util.utcnow().timestamp()
         if (sampled := self.power()) is not None:
             self._sample(now, sampled)
+        if sampled != self._told[1] and now - self._told[0] >= TICK:
+            # The margin (its sensor, the card, the panel) follows the meter, at most every TICK.
+            self._told = (now, sampled)
+            self.manager.update()
         if not self._shed():
             self.data.pop("episode", None)
         if self.cfg["surplus_loads"]:

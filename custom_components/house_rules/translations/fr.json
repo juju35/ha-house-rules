@@ -49,6 +49,7 @@
     "notify_ack": { "message": "Acquitter" },
     "notify_snooze": { "message": "Reporter 15 min" },
     "notify_fix": { "message": "Corriger" },
+    "intent_admin": { "message": "Seul un administrateur peut faire cela." },
     "intent_unknown": { "message": "Je ne connais pas de règle nommée {name}." },
     "intent_cycle_left": { "message": "{rule} : environ {minutes} min restantes, fin vers {time}." },
     "intent_cycle_running": { "message": "{rule} est en cours." },

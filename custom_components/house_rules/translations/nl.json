@@ -81,6 +81,7 @@
     "notify_fix": {
       "message": "Oplossen"
     },
+    "intent_admin": { "message": "Alleen een beheerder kan dat doen." },
     "intent_unknown": {
       "message": "Ik ken geen regel met de naam {name}."
     },

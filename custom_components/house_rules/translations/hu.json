@@ -81,6 +81,7 @@
     "notify_fix": {
       "message": "Javítás"
     },
+    "intent_admin": { "message": "Ezt csak rendszergazda teheti meg." },
     "intent_unknown": {
       "message": "Nem ismerek {name} nevű szabályt."
     },

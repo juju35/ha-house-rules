@@ -81,6 +81,7 @@
     "notify_fix": {
       "message": "Popravi"
     },
+    "intent_admin": { "message": "To lahko stori samo skrbnik." },
     "intent_unknown": {
       "message": "Ne poznam pravila z imenom {name}."
     },
