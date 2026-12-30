@@ -62,6 +62,11 @@ COMMON = {
 
 # Material Design Icons paths used by the panel and the cards (from @mdi/js 7.4.47).
 ICONS = {
+    "heat-pump": "M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3M12.75 7.08C13.57 7.2 14.32 7.5 14.95 8L12.75 10.19V7.08M11.25 7.08V10.19L9.05 8C9.68 7.5 10.43 7.2 11.25 7.08M8 9.05L10.19 11.25H7.08C7.2 10.43 7.5 9.68 8 9.05M7.08 12.75H10.19L8 14.95C7.5 14.32 7.2 13.57 7.08 12.75M11.25 16.92C10.43 16.8 9.68 16.5 9.05 16L11.25 13.81V16.92M12 13C11.45 13 11 12.55 11 12S11.45 11 12 11 13 11.45 13 12 12.55 13 12 13M12.75 16.92V13.81L14.95 16C14.32 16.5 13.57 16.8 12.75 16.92M16 14.95L13.81 12.75H16.92C16.8 13.57 16.5 14.32 16 14.95M13.81 11.25L16 9.05C16.5 9.69 16.8 10.44 16.92 11.25H13.81Z",
+    "home-battery": "M12 20L5 20V12H2L12 3L14.78 5.5H14V7.17C12.84 7.58 12 8.7 12 10V20M15 9H16V7.5H20V9H21C21.55 9 22 9.45 22 10V21C22 21.55 21.55 22 21 22H15C14.45 22 14 21.55 14 21V10C14 9.45 14.45 9 15 9M16 11V14H20V11H16Z",
+    "shield-check-outline": "M21,11C21,16.55 17.16,21.74 12,23C6.84,21.74 3,16.55 3,11V5L12,1L21,5V11M12,21C15.75,20 19,15.54 19,11.22V6.3L12,3.18L5,6.3V11.22C5,15.54 8.25,20 12,21M10,17L6,13L7.41,11.59L10,14.17L16.59,7.58L18,9",
+    "history": "M13.5,8H12V13L16.28,15.54L17,14.33L13.5,12.25V8M13,3A9,9 0 0,0 4,12H1L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3",
+    "transmission-tower-export": "M5.18 5.45L3.4 4.55L4.66 2H13.13L14.4 4.55L12.62 5.44L11.9 4H5.9L5.18 5.45M15.5 8H11L10.2 5H7.6L6.81 8H2.28L1 10.55L2.79 11.44L3.5 10H14.28L15 11.45L16.79 10.56L15.5 8M14.67 22H12.6L12.36 21.1L8.9 15.9L5.43 21.1L5.2 22H3.13L6 11H8.09L7.73 12.35L8.9 14.1L10.06 12.35L9.71 11H11.78L14.67 22M8.3 15L7.4 13.65L6.22 18.13L8.3 15M11.58 18.12L10.4 13.64L9.5 15L11.58 18.12M23 16L19 12V15H15V17H19V20L23 16Z",
     "gesture-tap-button": "M13 5C15.21 5 17 6.79 17 9C17 10.5 16.2 11.77 15 12.46V11.24C15.61 10.69 16 9.89 16 9C16 7.34 14.66 6 13 6S10 7.34 10 9C10 9.89 10.39 10.69 11 11.24V12.46C9.8 11.77 9 10.5 9 9C9 6.79 10.79 5 13 5M20 20.5C19.97 21.32 19.32 21.97 18.5 22H13C12.62 22 12.26 21.85 12 21.57L8 17.37L8.74 16.6C8.93 16.39 9.2 16.28 9.5 16.28H9.7L12 18V9C12 8.45 12.45 8 13 8S14 8.45 14 9V13.47L15.21 13.6L19.15 15.79C19.68 16.03 20 16.56 20 17.14V20.5M20 2H4C2.9 2 2 2.9 2 4V12C2 13.11 2.9 14 4 14H8V12L4 12L4 4H20L20 12H18V14H20V13.96L20.04 14C21.13 14 22 13.09 22 12V4C22 2.9 21.11 2 20 2Z",
     "code-tags": "M14.6,16.6L19.2,12L14.6,7.4L16,6L22,12L16,18L14.6,16.6M9.4,16.6L4.8,12L9.4,7.4L8,6L2,12L8,18L9.4,16.6Z",
     "eye-outline": "M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9M12,4.5C17,4.5 21.27,7.61 23,12C21.27,16.39 17,19.5 12,19.5C7,19.5 2.73,16.39 1,12C2.73,7.61 7,4.5 12,4.5M3.18,12C4.83,15.36 8.24,17.5 12,17.5C15.76,17.5 19.17,15.36 20.82,12C19.17,8.64 15.76,6.5 12,6.5C8.24,6.5 4.83,8.64 3.18,12Z",
@@ -326,6 +331,57 @@ def timer(entity_id, name, total_minutes, left_minutes):
         "total": total,
     }
 
+
+# A signal of the grid operator on three of four groups (the Load shedding tab, with a grid_dimming rule).
+def dimmed(name, slug, state, power, limit, since=None, again_at=None):
+    return {
+        "name": name,
+        "signal": since is not None,
+        "since": since,
+        "state": state,
+        "power": power,
+        "limit": limit,
+        "command": f"switch.{slug}_dimming",
+        "power_entity": f"sensor.{slug}_power",
+        "ends": None,
+        "again_at": again_at,
+    }
+
+
+def signal(name, start, lasted, before, limit, under_after, status="complied"):
+    return {
+        "name": name,
+        "start": start,
+        "end": None if lasted is None else start + lasted * 60,
+        "before": before,
+        "limit": limit,
+        "under_after": under_after,
+        "status": status,
+    }
+
+
+DIMMING = rule(
+    "grid_dimming",
+    "grid_dimming",
+    "Grid dimming",
+    "active",
+    groups=[
+        dimmed("Heat pump", "heat_pump", "dimmed", 3600, 4800, ago(34)),
+        dimmed("Wallbox", "wallbox", "dimmed", 4100, 4200, ago(34)),
+        dimmed("Battery", "battery", "above", 5200, 4200, ago(0.5), NOW_TS + 20),
+        dimmed("Air conditioning", "air_conditioning", "idle", 900, 4200),
+    ],
+    signals_from=ago(90 * 1440),
+    proof={"signals": 23, "complied": 19, "late": 1, "unknown": 0, "years": [2026]},
+    signals=[
+        signal("Battery", ago(0.5), None, 6800, 4200, None, "running"),
+        signal("Wallbox", ago(34), None, 11000, 4200, 20, "running"),
+        signal("Heat pump", ago(34), None, 5900, 4800, 15, "running"),
+        signal("Wallbox", ago(3 * 1440 - 215), 108, 11000, 4200, 15),
+        signal("Heat pump", ago(3 * 1440 - 215), 108, 2100, 4800, 0),
+        signal("Battery", ago(7 * 1440 - 190), 52, 7400, 4200, 250, "late"),
+    ],
+)
 
 # The rooms lit by presence (the Activity tab's tiles): the room empty, its lights go off in 75 s.
 PRESENCE = [
@@ -913,6 +969,7 @@ SHOTS = [
     },
     {"file": "panel-rooms", "tab": "rooms", "clicks": ['[data-pick-room="4"]']},
     {"file": "panel-power", "tab": "power"},
+    {"file": "panel-dimming", "tab": "power", "dimming": True},
     {"file": "panel-journal", "tab": "journal"},
     {"file": "panel-suggestions", "tab": "suggestions"},
     {"file": "panel-yaml", "tab": "yaml"},
@@ -1024,6 +1081,8 @@ def render_panel(browser, shot, theme):
     )
     page.add_script_tag(url=f"{STATIC}/house-rules-panel.js?v=1", type="module")
     snap = evening_snapshot() if shot.get("evening") else snapshot()
+    if shot.get("dimming"):
+        snap = snapshot([DIMMING if r is SHEDDING else r for r in RULES])
     if shot.get("phone"):
         page.set_viewport_size({"width": 390, "height": 520})
         snap["settings"] = {**snap["settings"], "phone_header": shot["phone"]}

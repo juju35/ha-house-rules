@@ -3,7 +3,7 @@
 ## Purpose
 Home Assistant custom integration replacing reflex automations (plugs kept on / timed off, light alerts, lights
 following the vacuum, appliance resume, chimes, end of cycle, leak guard, presence lights, lock guard, physical buttons,
-standby cut, load shedding, doorbell, cold guard, presence simulation, departure check) with rules
+standby cut, load shedding, grid dimming, doorbell, cold guard, presence simulation, departure check) with rules
 that keep their state, share global conditions, arbitrate the lights and log what they do.
 
 ## Architecture
@@ -27,11 +27,13 @@ custom_components/house_rules/
 │   ├── covers.py    #   cover_schedule (sun/time/darkness, wake-up, holds, per-cover switches, Smart Comfort)
 │   ├── buttons.py   #   button_press (event entity / action sensor / bus event -> shortcuts, HA actions, ack/pause/nap)
 │   ├── energy.py    #   standby_cut (power under a threshold), load_shedding (cut / restore in order, `during`)
+│   ├── dimming.py   #   grid_dimming (§ 14a EnWG: groups told while above their limit, given back with the signal)
 │   ├── guards.py    #   cold_guard (temperature / door, escalation), doorbell (pause, flash, chime, camera)
 │   ├── house.py     #   departure_check (left on when everyone left, fix), presence_sim (recorder history replay)
 │   └── evening.py   #   what presence_sim really did: a record per period, the last seven evenings
+├── proof.py         # the signals of grid_dimming and the power of each minute, two years, own Store (never removed), CSV / zip
 ├── importer.py      # proposals from labels and automations.yaml (heuristics)
-├── websocket.py     # house_rules/subscribe (any user; config for admins), action, timer, simulation/retry, rule/save|delete|yaml,
+├── websocket.py     # house_rules/subscribe (any user; config for admins), action, timer, simulation/retry, proof/export, rule/save|delete|yaml,
 │                    #   section/save, yaml/enable, reload, import/analyze|apply, vacation
 ├── panel.py         # static path, panel "house-rules" (admin), icon set + badge modules, cards as resources
 ├── entity.py / switch.py / sensor.py / button.py  # per-rule entities added/removed with the rules (SIGNAL_RULES)

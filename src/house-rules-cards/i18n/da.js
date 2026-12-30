@@ -69,6 +69,7 @@ export default {
   "type.button_press": "Knap",
   "type.standby_cut": "Standby-afbrydelse",
   "type.load_shedding": "Belastningsaflastning",
+  "type.grid_dimming": "Netdæmpning",
   "type.doorbell": "Dørklokke",
   "type.cold_guard": "Kølevagt",
   "type.presence_sim": "Tilstedeværelsessimulering",

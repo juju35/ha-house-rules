@@ -66,6 +66,9 @@ export const HRP_WIZARD_CSS = `
   .wzf input[type=color] { width: 64px; padding: 4px; }
   .wzf input[type=text] { width: 100%; }
   .wzf .chip { min-height: 36px; }
+  .wzgroup { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--divider-color); border-radius: 10px; }
+  .wzgroup .row { align-items: flex-end; flex-wrap: nowrap; }
+  .wzgroup .row > .wzf { flex: 1; }
   .wzmore { border-top: 1px solid var(--divider-color); }
   .wzmore > summary { line-height: 44px; font-weight: 600; cursor: pointer; }
   .wzmore > div { display: flex; flex-direction: column; gap: 18px; padding: 8px 0 4px; }
@@ -243,8 +246,8 @@ const HRP_WIZARD_METHODS = {
     const field = this.wzField(f);
     const value = hrwGet(rule, f) ?? field?.def;
     if (value === undefined || value === null || !field) return '';
-    if (['entity', 'entities', 'plugs', 'room'].includes(field.k)) {
-      const names = hrwList(value).map((v) => this.friendly(v?.entity_id || v)).filter(Boolean);
+    if (['entity', 'entities', 'plugs', 'groups', 'room'].includes(field.k)) {
+      const names = hrwList(value).map((v) => (field.k === 'groups' ? v.name : this.friendly(v?.entity_id || v))).filter(Boolean);
       return `${names.slice(0, 2).join(', ')}${names.length > 2 ? ` +${names.length - 2}` : ''}`;
     }
     if (!hrwFits(field, value)) return '…';
@@ -316,10 +319,19 @@ const HRP_WIZARD_METHODS = {
         return wrap(`${hrwList(value).map((x, i) => `<div class="row">${['start', 'end'].map((k) => `<input type="time" class="cell" data-wz-window="${field.f}|${i}|${k}" aria-label="${hrpEsc(this.t(k === 'start' ? 'rm_nap_from' : 'rm_nap_to'))}" value="${hrpEsc(hrwTime(x[k]))}">`).join('<span aria-hidden="true">–</span>')}${this.wzRemove(`${field.f}|${i}`)}</div>`).join('')}<div>${chip(false, `data-wz-add="${field.f}"`, `+ ${this.t('wz_add')}`)}</div>`);
       case 'plugs':
         return wrap(`${hrwList(value).map((_, i) => `<div class="row">${this.wzPicker(`${field.f}.${i}.entity_id`, { domain: ['switch', 'light'] })}${this.wzPicker(`${field.f}.${i}.power`, { domain: ['sensor'], cls: ['power'] })}${this.wzRemove(`${field.f}|${i}`)}</div>`).join('')}<div>${chip(false, `data-wz-add="${field.f}"`, `+ ${this.t('wz_add')}`)}</div>`);
+      case 'groups':
+        return wrap(`${hrwList(value).map((group, i) => this.wzGroup(field.f, group, i)).join('')}<div>${chip(false, `data-wz-add="${field.f}"`, `+ ${this.t('wz_add')}`)}</div>`);
       case 'presses':
         return wrap(this.wzPresses(value || {}));
     }
     return '';
+  },
+
+  /** A group of grid_dimming: its name, its signal, its power, what dims it and its limit. */
+  wzGroup(path, group, i) {
+    const text = (key, label, attrs) => `<label class="wzf"><span class="lab">${hrpEsc(this.t(label))}</span><input class="cell" data-wz-in="${path}.${i}.${key}" ${attrs} value="${hrpEsc(group[key] ?? '')}"></label>`;
+    const pick = (key, label, filter) => `<div class="wzf"><span class="lab">${hrpEsc(this.t(label))}</span>${this.wzPicker(`${path}.${i}.${key}`, filter)}</div>`;
+    return `<div class="wzgroup"><div class="row">${text('name', 'rm_name', 'type="text"')}${this.wzRemove(`${path}|${i}`)}</div>${pick('signal', 'wf_gd_signal', { domain: ['binary_sensor', 'input_boolean', 'switch', 'sensor'] })}${pick('power', 'wf_power', { domain: ['sensor'], cls: ['power'] })}${pick('command', 'wf_gd_command', { domain: ['switch', 'number', 'input_boolean', 'input_number'] })}${text('limit', 'wf_limit', 'type="number" min="1" step="100" placeholder="4200"')}</div>`;
   },
 
   wzRemove(what) {
@@ -430,7 +442,7 @@ const HRP_WIZARD_METHODS = {
       w.rule.plugs[plug[1]] = { ...w.rule.plugs[plug[1]], entity_id: value || '', ...(power ? { power } : {}) };
       return this.wzPut('plugs', w.rule.plugs);
     }
-    if (/^plugs\./.test(path)) value ||= undefined;
+    if (/^(plugs|groups)\./.test(path)) value ||= undefined;
     if (path === 'button' && value !== w.rule.button) delete w.rule.presses;
     return path.startsWith('presses.') && value === undefined ? this.wzDraw() : this.wzPut(path, value);
   },
@@ -512,9 +524,9 @@ const HRP_WIZARD_METHODS = {
   wzEntities() {
     const { rule } = this._ui.wizard;
     const ids = hrwFields(rule.type)
-      .filter((field) => ['entity', 'entities', 'plugs'].includes(field.k))
+      .filter((field) => ['entity', 'entities', 'plugs', 'groups'].includes(field.k))
       .flatMap((field) => hrwList(hrwGet(rule, field.f)))
-      .flatMap((v) => (typeof v === 'string' ? [v] : [v?.entity_id, v?.power]))
+      .flatMap((v) => (typeof v === 'string' ? [v] : [v?.entity_id, v?.signal, v?.power, v?.command]))
       .filter(Boolean);
     return [...new Set(ids)];
   },
@@ -754,6 +766,7 @@ const HRP_WIZARD_METHODS = {
       this.wzSoon();
     });
     on('[data-wz]', 'change', (el) => this.wzChanged(el));
+    on('[data-wz-in]', 'change', (el) => this.wzPut(el.dataset.wzIn, el.type === 'number' ? (el.value === '' ? undefined : Number(el.value)) : el.value.trim()));
     on('[data-wz-unit]', 'change', (el) => {
       const field = this.wzField(el.dataset.wzUnit);
       const seconds = hrwSeconds(hrwGet(ui().rule, field.f) ?? field.def ?? '');
@@ -778,7 +791,7 @@ const HRP_WIZARD_METHODS = {
     });
     on('[data-wz-add]', 'click', (el) => {
       const path = el.dataset.wzAdd;
-      this.wzPut(path, [...list(path), path === 'plugs' ? { entity_id: '', power: '' } : { start: '18:00', end: '23:00' }]);
+      this.wzPut(path, [...list(path), path === 'plugs' ? { entity_id: '', power: '' } : path === 'groups' ? { name: '' } : { start: '18:00', end: '23:00' }]);
     });
     on('[data-wz-remove]', 'click', (el) => {
       const [path, i] = el.dataset.wzRemove.split('|');

@@ -69,6 +69,7 @@ export default {
   "type.button_press": "Бутон",
   "type.standby_cut": "Изключване на режим на готовност",
   "type.load_shedding": "Разтоварване",
+  "type.grid_dimming": "Ограничаване от мрежата",
   "type.doorbell": "Звънец",
   "type.cold_guard": "Контрол на студа",
   "type.presence_sim": "Симулация на присъствие",

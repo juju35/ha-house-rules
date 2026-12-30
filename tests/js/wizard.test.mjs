@@ -352,3 +352,20 @@ test('the page moves only to show what is asked for', { skip }, async () => {
   assert.ok(await inSight('new'));
   await page.close();
 });
+
+test('grid_dimming: what a group lacks, its id, its YAML', () => {
+  const pump = { name: 'Heat pump', power: 'sensor.pump_power', command: 'switch.pump_dimming', limit: 4800 };
+  assert.deepEqual(hrwMissing({ type: 'grid_dimming', groups: [pump] }), ['wf_gd_groups']);
+  assert.deepEqual(hrwMissing({ type: 'grid_dimming', signal: 'binary_sensor.signal', groups: [pump] }), []);
+  assert.deepEqual(hrwMissing({ type: 'grid_dimming', groups: [{ ...pump, signal: 'binary_sensor.signal' }] }), []);
+  assert.equal(hrwId({ type: 'grid_dimming', groups: [pump] }, []), 'grid_dimming_heat_pump');
+  assert.ok(hrwYaml({ id: 'a', type: 'grid_dimming', groups: [pump] }).includes('  - {name: Heat pump, power: sensor.pump_power, command: switch.pump_dimming, limit: 4800}'));
+});
+
+test('grid_dimming: a group left without anything is still one to fill in', () => {
+  const rule = { type: 'grid_dimming', signal: 'binary_sensor.signal', groups: [{ name: '' }] };
+  hrwSet(rule, 'groups.0.name', 'A');
+  hrwSet(rule, 'groups.0.name', '');
+  assert.deepEqual(rule.groups, [{}]);
+  assert.deepEqual(hrwMissing(rule), ['wf_gd_groups']);
+});

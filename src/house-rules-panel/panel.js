@@ -5,6 +5,7 @@ import { hrLive } from "../shared/live.js";
 import { HOUSE_RULES_PHONE_CSS } from "./phone.js";
 import { HRP_CSS } from "./styles.js";
 import { HRP_YAML_CSS } from "./yaml-tab.js";
+import { HRP_DIM_CSS, hrpDimRules } from "./dimming.js";
 import { HRP_POWER_CSS, hrpShedRules } from "./power-tab.js";
 import { HRP_WIZARD_CSS } from "./wizard.js";
 import { hrpTickClock } from "./scene-kit.js";
@@ -241,7 +242,7 @@ export class HouseRulesPanel extends HTMLElement {
     // In place: what shows the same keeps its focus and its scroll. Another tab is another <main>, drawn whole.
     hrpDraw(
       this.shadowRoot,
-      `<style>${HRP_CSS}${HRP_YAML_CSS}${HRP_POWER_CSS}${HRP_WIZARD_CSS}${hrs().animCss}${hrs().sim.css}${HRP_SCENE_CSS}${HOUSE_RULES_PHONE_CSS}</style><div class="page${this._narrow ? ' narrow' : ''}" style="${this.vars()}">${this.top()}<main data-shown="${this._ui.tab}">${content}</main>${this.dialog()}</div>`,
+      `<style>${HRP_CSS}${HRP_YAML_CSS}${HRP_POWER_CSS}${HRP_DIM_CSS}${HRP_WIZARD_CSS}${hrs().animCss}${hrs().sim.css}${HRP_SCENE_CSS}${HOUSE_RULES_PHONE_CSS}</style><div class="page${this._narrow ? ' narrow' : ''}" style="${this.vars()}">${this.top()}<main data-shown="${this._ui.tab}">${content}</main>${this.dialog()}</div>`,
     );
     this.bind();
     const bar = this.shadowRoot.querySelector?.('.hdr');
@@ -377,9 +378,9 @@ export class HouseRulesPanel extends HTMLElement {
     // The lights the presence simulation could not turn on
     const failing = (d.rules || []).reduce((n, r) => n + (r.type === 'presence_sim' ? r.attributes?.failing?.length || 0 : 0), 0);
     const status = alerts ? this.pill(this.count('alerts', alerts), 'red') : failing ? this.pill(this.count('sim_check', failing), 'amber') : this.pill(this.t('all_good'), 'green');
-    // The Load shedding tab only once a load_shedding rule watches a limit.
+    // The Load shedding tab only once a rule watches a limit.
     const tabs = Object.entries(this.t('tabs'))
-      .filter(([k]) => k !== 'power' || hrpShedRules(d).length || this._ui.tab === 'power')
+      .filter(([k]) => k !== 'power' || hrpShedRules(d).length || hrpDimRules(d).length || this._ui.tab === 'power')
       .map(
         ([k, label]) =>
           `<button class="tab ${k === this._ui.tab ? 'on' : ''}" data-tab="${k}" role="tab" aria-selected="${k === this._ui.tab}">${hrpEsc(label)}</button>`,
@@ -904,7 +905,7 @@ export class HouseRulesPanel extends HTMLElement {
     const filters = {
       all: null,
       alerts: ['sensor_flash', 'leak_guard', 'vacuum_guard', 'cold_guard', 'departure_check'],
-      plugs: ['keep_on', 'auto_off', 'standby_cut', 'load_shedding'],
+      plugs: ['keep_on', 'auto_off', 'standby_cut', 'load_shedding', 'grid_dimming'],
       lights: ['presence_light', 'presence_sim', 'vacuum_follow'],
       appliances: ['appliance_resume', 'cycle_done', 'cold_guard'],
       skipped: 'skipped',
@@ -1024,6 +1025,7 @@ export class HouseRulesPanel extends HTMLElement {
     const on = (sel, ev, fn) => {
       for (const el of root.querySelectorAll(sel)) if (hrpUnbound(el, `${ev} ${sel}`)) el.addEventListener(ev, (e) => fn(el, e));
     };
+    on('[data-proof]', 'click', (el) => this.dimExport(el.dataset.proof));
     on('[data-tab]', 'click', (el) => this.go(el.dataset.tab));
     on('[data-filter]', 'click', (el) => {
       this._ui.filter = el.dataset.filter || null;

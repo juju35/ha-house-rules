@@ -44,6 +44,7 @@ Each reflex is a **rule**. Rules survive restarts (timers included), share the s
 | [`button_press`](#button_press--physical-buttons) | What each press of a physical button does: single, double, long… |
 | [`standby_cut`](#standby_cut--plugs-left-in-standby) | Turns off a plug left in standby, back on in the morning or when you come home |
 | [`load_shedding`](#load_shedding--too-much-power-at-once) | Cuts loads one by one when the house draws too much (or on a red Tempo day), then restores them |
+| [`grid_dimming`](#grid_dimming--when-the-grid-operator-asks-for-less) | Holds the heat pump, the wallbox or the battery under a power while the grid operator asks for it (§ 14a EnWG in Germany), and keeps the proof two years |
 | [`doorbell`](#doorbell--someone-at-the-door) | On a ring: pauses the players, flashes the lights where someone is, notifies with the camera picture |
 | [`cold_guard`](#cold_guard--fridge-and-freezer) | Fridge or freezer too warm, or its door left open: light, sound, notification, escalation |
 | [`presence_sim`](#presence_sim--as-if-someone-were-home) | On vacation, the lights replay what they did a week before |
@@ -101,6 +102,10 @@ And around the rules:
 | Load shedding tab: today's power against the limit, what was shed and given back, the day's figures | Dark mode |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-power.png" alt="Load shedding tab: today's power against the limit, what was shed and given back" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-power-dark.png" alt="Load shedding tab: today's power against the limit, what was shed and given back, dark mode" width="700"> |
+
+| Load shedding tab with a grid operator's signal: each group against its limit, the proof kept two years, the signals | Dark mode |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-dimming.png" alt="Load shedding tab with a grid operator's signal: each group against its limit, the proof kept two years, the signals" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-dimming-dark.png" alt="Load shedding tab with a grid operator's signal: each group against its limit, the proof kept two years, the signals, dark mode" width="700"> |
 
 | Journal tab: what the rules did, by day | Dark mode |
 |---|---|
@@ -222,7 +227,7 @@ The file is picked up within a few seconds, no restart needed. The cards are add
 | Tab | What you do there |
 |---|---|
 | Activity | Follow alerts (acknowledge, snooze), tonight's presence simulation (room by room: done, planned, not done and why, with **Retry**, then what last night missed and the **History** of the last seven evenings; the header shows the house and its lit windows), the appliances' cycles (estimated end, energy, cost, maintenance), running timers (restored after a restart) and lit rooms (**+15 min**, turn off), every rule's state (**Resume** a paused one) and the latest runs |
-| Load shedding | Shown once a `load_shedding` rule has a `max_power`: today's power against the limit (and the margin now), the journal of the loads shed and given back (still off, or back after how long), the loads shed today, the trips avoided (a shedding that brought the house back under the limit) and the peak |
+| Load shedding | Shown once a `load_shedding` rule has a `max_power`: today's power against the limit (and the margin now), the journal of the loads shed and given back (still off, or back after how long), the loads shed today, the trips avoided (a shedding that brought the house back under the limit) and the peak. Also shown with a `grid_dimming` rule: each group against its limit now, the proof (signals, complied, late) with its **export as CSV**, and the last 40 signals |
 | Rules | Browse rules by type, enable them, **Test** them, **Pause** them (30 min to 24 h) or **Resume** them. **+** opens the wizard: the need, the devices, the settings, a check (`dry_run` on unless you turn it off), with a preview of a `presence_sim` evening and of what an `auto_off` delay would have cut. **Edit** opens the rule's sheet; what it does not show is kept as written. **Write in YAML** opens the text editor from both. Going to another tab, or clicking **Rules** again, leaves them without saving |
 | Rooms | Describe each room (lights, openings, presence, light level, covers, naps); **Discover** fills them from your Home Assistant areas |
 | Journal | Search what the rules did, day by day — and what they did not do, and why (**Not done**, **Pauses**) |
@@ -315,7 +320,7 @@ rooms:
 | `enabled` | `true` | `false` pauses the rule (the rule's switch writes it) |
 | `respect` | `[]` | [Global conditions](#global-conditions) to respect: `quiet_hours`, `away`, `alarm`, `vacation`, `nap`, `calendar` |
 | `conditions` | none | Home Assistant conditions, as in an automation: the rule acts only while they all hold |
-| `dry_run` | `false` | The rule does nothing: it logs what it would do in the journal (result `dry`), and its statistics don't count it. **Test** and the Activity tab's buttons run in dry run too. What it would have done (a load shed, a plug cut) stays on paper and is forgotten when the dry run ends; switched into dry run, it first gives back what it holds (`load_shedding` turns its cut loads back on) |
+| `dry_run` | `false` | The rule does nothing: it logs what it would do in the journal (result `dry`), and its statistics don't count it. **Test** and the Activity tab's buttons run in dry run too. What it would have done (a load shed, a plug cut) stays on paper and is forgotten when the dry run ends; switched into dry run, it first gives back what it holds (`load_shedding` turns its cut loads back on, `grid_dimming` gives its groups back) |
 | `notify_actions` | `true` | `false`: no buttons on this rule's notifications |
 | `notify` / `quiet_notify` | from `settings` | Notification targets of this rule |
 | `message` | per type | Notification text; may be a template (`{{ rule }}`, `{{ detail }}` and the type's variables) |
@@ -324,7 +329,7 @@ rooms:
 | `manual_backoff` | none | Step back when an entity the rule drives is switched by hand: the rule does nothing for this long (state `backoff`, **Resume** ends it). For `keep_on`, `auto_off`, `standby_cut`, `presence_light` and `presence_sim`; the wizard and the rule's sheet have it under *More options*. A change within 15 s of House Rules' own action on the entity is never taken for one by hand (a device reporting late). `keep_on` only steps back when an entity is turned **off** by hand |
 | `manual_from` | `any` (`keep_on`: `user`) | What counts as by hand: `any` change not made by House Rules nor an automation or script (the device, the app, a dashboard), only the device itself (`physical`), or only a person through Home Assistant (`user`: the app, a dashboard). `keep_on` takes `user` by default: a plug that cuts out by itself looks just like one switched off at the plug, and must be turned back on |
 
-Template variables: `sensor_flash` → `entity`, `level`; `leak_guard` → `sensors`; `vacuum_guard` → `room`, `openings`; `appliance_resume` → `entity`, `progress`, `attempt`; `cold_guard` → `reason` (`temperature` / `door`), `temperature`, `level`; `departure_check` → `left`, `fixed` (with `auto_fix`); `load_shedding` → `power`; `cycle_done` → `duration` (minutes), `energy` (kWh), `cost` at the end, `minutes` before it (`before_message`), `cycles` (`maintenance_message`).
+Template variables: `sensor_flash` → `entity`, `level`; `leak_guard` → `sensors`; `vacuum_guard` → `room`, `openings`; `appliance_resume` → `entity`, `progress`, `attempt`; `cold_guard` → `reason` (`temperature` / `door`), `temperature`, `level`; `departure_check` → `left`, `fixed` (with `auto_fix`); `load_shedding` → `power`; `grid_dimming` → `group`, `power`, `limit`; `cycle_done` → `duration` (minutes), `energy` (kWh), `cost` at the end, `minutes` before it (`before_message`), `cycles` (`maintenance_message`).
 
 ### Rule types
 
@@ -735,6 +740,51 @@ Attributes: `power`, `max_power`, `restore_below`, `unit`, `margin`, `consumers`
 
 Attributes: `surplus` (W now), `surplus_on` (the loads it turned on), `surplus_kwh` (energy they used, an estimate from their `power`).
 
+#### `grid_dimming` — when the grid operator asks for less
+
+In Germany (§ 14a EnWG), the grid operator may ask heat pumps, wallboxes, batteries and air conditioners to draw less for a while, through a signal at the meter. While the signal of a group is on, the rule watches the group's power: as soon as it is above `limit`, the group is told to draw less, and told again (after 20 s, 40 s, 100 s, then every 5 minutes) until it does. A group already under its limit is left alone. When the signal ends, the group is given back, never before: a signal that cannot be read any more changes nothing. An appliance that is unavailable, or takes more than 30 seconds to answer, is tried again (at once when it is back) and never holds the other groups.
+
+```yaml
+- id: grid_dimming
+  type: grid_dimming
+  groups:
+    - name: Heat pump
+      signal: binary_sensor.heat_pump_signal
+      power: sensor.heat_pump_power
+      command: switch.heat_pump_dimming   # turned on to dim
+      limit: 4800
+    - name: Wallbox
+      signal: binary_sensor.wallbox_signal
+      power: sensor.wallbox_power
+      command: number.wallbox_power_limit   # set to the limit, then back
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `groups` | required | The groups held under a limit, each with the options below |
+| `signal` | — | The signal shared by the groups that have none of their own |
+| `signal_state` | `on` | The state of the signal while the grid operator asks for less |
+| `comply_within` | `00:01:00` | Above its limit for this long, a group is late: it is notified, and its signal is marked **Late** in the proof |
+| `max_duration` | none | Give the group back after this long even if the signal lasts. Only for a preventive control, the one limited to 2 hours a day: any other lasts as long as the operator needs |
+| `notify_signals` | `false` | Also notify when a signal starts and ends |
+| `message` | the power and the limit | Notification text of a group above its limit |
+
+| Option of a group | Default | Description |
+|---|---|---|
+| `name` | required | Its name, different for each group (the proof is kept under it) |
+| `power` | required | The power of the group (W, or kW converted) |
+| `command` | required | What dims it: a `switch` or an `input_boolean`, turned on while dimmed; or a `number` or an `input_number`, set to the limit, then back to the value it had, or to its highest one when it did not tell it (left alone if someone changed it meanwhile, by more than one step) |
+| `signal` | the rule's `signal` | The grid operator's signal for this group |
+| `limit` | `4200` | The most it may draw, in W. 4.2 kW is the least the German rules leave to a device; a heat pump over 11 kW gets 40 % of its rated power, and several devices behind one energy manager follow a formula: ask your installer |
+| `invert` | `false` | The switch is turned **off** to dim (an appliance cut altogether); `keep_on` doesn't turn it back on |
+| `value` | the limit in the unit of the number (W or kW) | What the number is set to instead (`6` for a wallbox set in amperes) |
+
+**Cancel** gives every group back now, until the next signal. Switched off, deleted or renamed, the rule gives back the groups it holds. The [global conditions](#global-conditions), a pause or the master switch keep it from telling anything: better leave `respect` empty on this rule.
+
+**The proof.** The operator may ask to see that its signals were followed, two years back. Each signal is kept for two years with the highest power of the group in each minute, from 5 minutes before to 5 minutes after, a minute without a measure left empty. The panel's **Load shedding** tab exports it as CSV, one line per minute, for a year, or for all of them as a zip with a file for each (administrators only). It is a file of its own, `.storage/house_rules_dimming`: it stays when the rule is deleted, and even when House Rules is removed; it is part of Home Assistant's backups. The rule records what Home Assistant saw; whether it is enough for your grid operator is theirs to say. A signal is **Complied** when the group went under its limit in time and stayed there, **Late** when it was above for `comply_within`, **Given back** when the rule was cancelled, stopped or reached `max_duration` before the end, **Above the limit** when the signal was over before the group obeyed, and **Not measured** when more than a tenth of its minutes (and more than two) have no measure, or nobody saw it end. A rule in `dry_run` keeps no proof.
+
+Attributes: `groups` (`name`, `signal`, `since`, `state`, `power`, `limit`, `command`, `power_entity`, `ends`, `again_at`), `signals_from`, `signals` (the last 40: `name`, `start`, `end`, `before`, `limit`, `under_after`, `status`), `proof` (`signals`, `complied`, `late`, `released`, `above`, `unknown`, `years`). The state of a group: `idle`, `under`, `above`, `late`, `dimmed`, `released`, `unmeasured`, `unknown`. The [Load Shedding Card](https://github.com/juju35/ha-load-shedding-card) shows the rule on a dashboard.
+
 #### `doorbell` — someone at the door
 
 When the doorbell rings: the players that are playing are paused (and resumed after `resume_after`, if still paused), the lights flash for `flash_for` — the rule's `lights` and the lights of its `rooms` where someone is —, a chime plays and a notification goes out with the camera's picture. Quiet hours (when respected) keep the light and the sound off; `cooldown` ignores a second ring right after the first.
@@ -869,7 +919,7 @@ The rule's state shows why it is paused.
 
 ### Notification buttons
 
-Alert notifications carry buttons on the Companion app: **Acknowledge** and **Snooze 15 min** (acknowledge, then pause the rule) on `sensor_flash` and `cold_guard`; **Acknowledge** on `leak_guard` (stops the flashing; the appliances stay cut while it is wet) and `cycle_done` (no more reminders); **Fix it** and **Acknowledge** on `departure_check` (the check runs when the house becomes empty, not when someone already away moves between zones); **Fix it** (restore every load) on `load_shedding`. Their titles follow Home Assistant's language. A button works only while its alert is still on (a late tap does nothing, and **Fix it** of `departure_check` does nothing once someone is home); **Acknowledge** is anyone's, while **Snooze** and **Fix it** need the phone's Companion app to be signed in with an administrator, as on the panel — a refused tap is journaled as `skipped`. `settings.notify_actions: false` removes them everywhere, a rule's `notify_actions: false` from that rule.
+Alert notifications carry buttons on the Companion app: **Acknowledge** and **Snooze 15 min** (acknowledge, then pause the rule) on `sensor_flash` and `cold_guard`; **Acknowledge** on `leak_guard` (stops the flashing; the appliances stay cut while it is wet), `cycle_done` (no more reminders) and `grid_dimming` (the group goes on being told); **Fix it** and **Acknowledge** on `departure_check` (the check runs when the house becomes empty, not when someone already away moves between zones); **Fix it** (restore every load) on `load_shedding`. Their titles follow Home Assistant's language. A button works only while its alert is still on (a late tap does nothing, and **Fix it** of `departure_check` does nothing once someone is home); **Acknowledge** is anyone's, while **Snooze** and **Fix it** need the phone's Companion app to be signed in with an administrator, as on the panel — a refused tap is journaled as `skipped`. `settings.notify_actions: false` removes them everywhere, a rule's `notify_actions: false` from that rule.
 
 The buttons send `house_rules:<ack|snooze|fix>:<rule id>` as the `mobile_app_notification_action` event's `action`: an automation can react to them too.
 

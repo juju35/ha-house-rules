@@ -69,6 +69,7 @@ export default {
   "type.button_press": "Poga",
   "type.standby_cut": "Gaidstāves atslēgšana",
   "type.load_shedding": "Slodzes samazināšana",
+  "type.grid_dimming": "Tīkla ierobežojums",
   "type.doorbell": "Durvju zvans",
   "type.cold_guard": "Aukstuma uzraudzība",
   "type.presence_sim": "Klātbūtnes simulācija",

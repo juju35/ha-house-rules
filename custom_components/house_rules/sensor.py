@@ -26,7 +26,20 @@ class RuleSensor(HouseRulesEntity, SensorEntity):
     _attr_translation_key = "rule"
     # Long, or moving with the meter: on the state for the cards and the templates, not in the recorder's database.
     _unrecorded_attributes = frozenset(
-        {"today", "consumers", "shed_info", "power", "margin", "surplus", "surplus_kwh", "illuminance", "energy_kwh"}
+        {
+            "today",
+            "consumers",
+            "shed_info",
+            "power",
+            "margin",
+            "surplus",
+            "surplus_kwh",
+            "illuminance",
+            "energy_kwh",
+            "groups",
+            "signals",
+            "proof",
+        }
     )
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options: ClassVar[list[str]] = list(STATES)

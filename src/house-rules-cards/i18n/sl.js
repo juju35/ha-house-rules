@@ -69,6 +69,7 @@ export default {
   "type.button_press": "Gumb",
   "type.standby_cut": "Izklop pripravljenosti",
   "type.load_shedding": "Razbremenitev",
+  "type.grid_dimming": "Omejitev omrežja",
   "type.doorbell": "Zvonec",
   "type.cold_guard": "Nadzor hlajenja",
   "type.presence_sim": "Simulacija prisotnosti",

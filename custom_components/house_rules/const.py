@@ -35,6 +35,7 @@ COVER_SCHEDULE: Final = "cover_schedule"
 BUTTON_PRESS: Final = "button_press"
 STANDBY_CUT: Final = "standby_cut"
 LOAD_SHEDDING: Final = "load_shedding"
+GRID_DIMMING: Final = "grid_dimming"
 DOORBELL: Final = "doorbell"
 COLD_GUARD: Final = "cold_guard"
 PRESENCE_SIM: Final = "presence_sim"
@@ -45,6 +46,7 @@ RULE_TYPES: Final = (
     AUTO_OFF,
     STANDBY_CUT,
     LOAD_SHEDDING,
+    GRID_DIMMING,
     SENSOR_FLASH,
     SENSOR_CHIME,
     DOORBELL,

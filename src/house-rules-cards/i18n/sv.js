@@ -69,6 +69,7 @@ export default {
   "type.button_press": "Knapp",
   "type.standby_cut": "Standby-brytning",
   "type.load_shedding": "Lastbortkoppling",
+  "type.grid_dimming": "Nätdimning",
   "type.doorbell": "Dörrklocka",
   "type.cold_guard": "Kylvakt",
   "type.presence_sim": "Närvarosimulering",

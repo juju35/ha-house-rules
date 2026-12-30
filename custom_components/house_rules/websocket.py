@@ -65,6 +65,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_yaml_check,
         ws_yaml_get,
         ws_yaml_save,
+        ws_proof_export,
     ):
         websocket_api.async_register_command(hass, handler)
 
@@ -580,3 +581,22 @@ async def ws_yaml_save(hass: HomeAssistant, connection: websocket_api.ActiveConn
         return {"current": text, "hash": digest}
 
     await _guard(connection, msg, lambda: manager.async_change(write), manager, current)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/proof/export",
+        vol.Optional("year"): vol.All(int, vol.Range(min=2000, max=9999)),
+    }
+)
+@websocket_api.async_response
+async def ws_proof_export(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The signals of the grid operator, minute by minute, as CSV; without `year`, a zip with a file for each one."""
+    if (manager := _manager(hass)) is None:
+        return _not_loaded(connection, msg)
+    if year := msg.get("year"):
+        answer = {"csv": await hass.async_add_executor_job(manager.proof.export, year)}
+    else:
+        answer = {"zip": await hass.async_add_executor_job(manager.proof.archive)}
+    connection.send_result(msg["id"], answer)

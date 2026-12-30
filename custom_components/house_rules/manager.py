@@ -34,6 +34,7 @@ from .const import (
     DOMAIN,
     EVENT_FIRED,
     EVENT_VACUUM_ROOM,
+    GRID_DIMMING,
     JOURNAL_DAYS,
     JOURNAL_SIZE,
     NOTIFY_ACTION_PREFIX,
@@ -47,6 +48,7 @@ from .const import (
     WATCH_INTERVAL,
     WEEKDAYS,
 )
+from .proof import Proof
 from .schema import validate_config, validate_rule
 from .source import ConfigSource
 
@@ -156,6 +158,7 @@ class HouseRules:
         self.rules: dict[str, Rule] = {}
         self.errors: dict[str, str] = {}
         self.arbiter = LightArbiter(self)
+        self.proof = Proof(hass)
         self.journal: deque[dict[str, Any]] = deque(maxlen=JOURNAL_SIZE)
         self.state: dict[str, Any] = {}
         self.vacation = False
@@ -189,6 +192,7 @@ class HouseRules:
     # ---------- lifecycle ----------
     async def async_start(self) -> None:
         stored = await self.store.async_load() or {}
+        await self.proof.async_load()
         self.state = stored.get("state", {})
         self.vacation = bool(stored.get("vacation", False))
         self.master = bool(stored.get("master", True))
@@ -200,6 +204,8 @@ class HouseRules:
         await self.source.async_load()
         self.starting = True
         await self._apply(self.source.raw, initial=True)
+        dimming = [rid for rid, r in self.rules.items() if r.type == GRID_DIMMING and not r.dry_run]
+        self.proof.close_lost(dimming)
         self.starting = False
         self._unsubs.append(async_track_time_interval(self.hass, self._async_watch, timedelta(seconds=WATCH_INTERVAL)))
         self._unsubs.append(self.hass.bus.async_listen("mobile_app_notification_action", self._on_notify_action))
@@ -214,6 +220,7 @@ class HouseRules:
         for rule in list(self.rules.values()):
             await rule.async_stop()
         await self.async_save_now()
+        await self.proof.async_flush()
         if self._update_handle is not None:
             self._update_handle.cancel()
             self._update_handle = None
