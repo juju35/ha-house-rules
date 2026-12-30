@@ -11,7 +11,7 @@ from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
 from ..const import DEPARTURE_CHECK, PRESENCE_SIM, ST_ACTIVE, ST_ALERT, ST_ARMED, ST_IDLE, ST_WAITING
-from .base import UNAVAILABLE, Rule
+from .base import UNAVAILABLE, Rule, changed
 from .evening import NO_ANSWER, RETRY, UNREACHABLE, Evenings, lit
 from .simplan import SimPlan
 
@@ -197,7 +197,8 @@ class PresenceSim(SimPlan, Rule):
 
     @property
     def lit(self) -> list[str]:
-        """The lights the simulation turned on (persisted: after a restart it still turns them off)."""
+        """The lights the simulation turned on, and still its own (persisted: after a restart it still turns them off).
+        One already on, or turned on by someone else since, is not in it: it is never turned off."""
         return self.data.setdefault("lit", [])
 
     @property
@@ -211,14 +212,40 @@ class PresenceSim(SimPlan, Rule):
             if self.value(light) == "off":
                 self.lit.remove(light)
                 self.evenings.close(day, seconds, light)
+            elif (record := self.evenings.open(day, light)) and record.get("refused"):
+                # Never turned on by the rule: someone did.
+                self.lit.remove(light)
             else:
                 # Still on from before the restart (or not back yet): the rule's again, turned off when its period ends.
                 self.manager.arbiter.adopt(self.id, light)
+        self.track(self.cfg["lights"], self._on_light)
         self.every(60, self._tick)
 
     async def async_stop(self) -> None:
         await self._release_all()
         await super().async_stop()
+
+    @callback
+    def _on_light(self, event: Event) -> None:
+        """A light the simulation turned on, turned on again by someone else: theirs from now on, and left on."""
+        old, new = changed(event)
+        if old is None or new is None or old.state != "off" or new.state != "on" or new.entity_id not in self.lit:
+            return
+        light, ctx = new.entity_id, new.context
+        if self.manager.ours(ctx):
+            return
+        record = self.evenings.open(_clock(dt_util.now())[0], light)
+        if ctx.user_id is None and ctx.parent_id is None:
+            # Nobody behind the change: the light's own report of what it was asked, which may come late.
+            waiting = record is not None and record["tries"] and not record["spans"] and not record.get("refused")
+            if waiting or self.manager.acted_recently(light):
+                return
+        self.lit.remove(light)
+        self.manager.arbiter.drop(self.id, light)
+        if record is not None:
+            record["hand"] = True
+        self.manager.save()
+        self.manager.update()
 
     def controlled(self) -> list[str]:
         return list(self.cfg["lights"])
@@ -270,11 +297,13 @@ class PresenceSim(SimPlan, Rule):
 
     async def _light(self, record: dict[str, Any], seconds: int, now: bool) -> None:
         """A light within one of its periods: turned on, then checked each minute. One that does not light is asked
-        again at a slower and slower pace (`now`: at once); one turned off by hand is left alone."""
+        again at a slower and slower pace (`now`: at once); one turned off, or on again, by hand is left alone."""
         light = record["light"]
+        state = self.value(light)
+        if record["hand"] and lit(record) and state == "off":
+            record["spans"][-1][1] = seconds
         if self._seen_on(record, seconds) or record["hand"]:
             return
-        state = self.value(light)
         if state in (None, *UNAVAILABLE):
             # Asked as soon as it is back.
             if not lit(record):
@@ -284,6 +313,10 @@ class PresenceSim(SimPlan, Rule):
         if lit(record):
             record["spans"][-1][1] = seconds
             record["hand"] = True
+            return
+        if state == "on" and not self.manager.arbiter.lit_by_rule(light):
+            # Already on, not from a rule: it plays its part, and stays on afterwards.
+            record["spans"].append([seconds, None])
             return
         if record["tries"] and not now:
             self._failing(record, NO_ANSWER)
@@ -295,7 +328,8 @@ class PresenceSim(SimPlan, Rule):
             self.lit.append(light)
             # At once: after a crash, the light is still the rule's to turn off.
             self.manager.save()
-        await self.manager.arbiter.claim(self.id, light)
+        # Refused (the service failed): the light is not the rule's if it comes on later.
+        record["refused"] = not await self.manager.arbiter.claim(self.id, light) and self.value(light) != "on"
         self._seen_on(record, seconds)
 
     def _seen_on(self, record: dict[str, Any], seconds: int) -> bool:
@@ -306,7 +340,9 @@ class PresenceSim(SimPlan, Rule):
         if lit(record):
             return True
         if light not in self.lit:
-            return False
+            if record["hand"]:
+                record["spans"].append([seconds, None])
+            return record["hand"]
         record["spans"].append([seconds, None])
         record["hand"] = False
         self.log("sim_on", self.friendly(light), "ok")

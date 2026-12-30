@@ -47,10 +47,14 @@ class Evenings:
             "tries": 0,
             "next": 0,  # Not asked again before.
             "reason": None,  # Why it did not light (kept once it does: it was late).
-            "hand": False,  # Turned off by hand within the period: left alone.
+            "hand": False,  # Turned off or on again by someone within the period: left alone.
         }
         page.append(record)
         return record
+
+    def open(self, day: str, light: str) -> dict[str, Any] | None:
+        """The record of the period `light` is in."""
+        return next((r for r in self.pages.get(day, []) if r["light"] == light and "closed" not in r), None)
 
     def close(self, day: str, seconds: float, light: str | None = None, but: dict[str, Any] | None = None) -> None:
         """The periods of `light` (all lights without it) are over, `but` this one."""
@@ -63,7 +67,7 @@ class Evenings:
         return sorted({r["light"] for r in self.pages.get(day, []) if "closed" not in r and _failed(r)})
 
     def today(self, day: str) -> list[dict[str, Any]]:
-        return [{k: v for k, v in r.items() if k != "next"} for r in self.pages.get(day, [])]
+        return [{k: v for k, v in r.items() if k not in ("next", "refused")} for r in self.pages.get(day, [])]
 
     def past(self, today: str) -> list[dict[str, Any]]:
         """The evenings before, the latest first: how many periods were lit, and those that were not."""

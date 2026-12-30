@@ -98,8 +98,7 @@ class LightArbiter:
             self.was_on[light] = bool(state and state.state == "on")
         if state and state.state == "on":
             return False
-        await self.manager.call("light", "turn_on", {"entity_id": light, **params})
-        return True
+        return await self.manager.call("light", "turn_on", {"entity_id": light, **params})
 
     async def release(self, owner: str, light: str, **params: Any) -> bool:
         """`owner` no longer wants `light`. True when the light was turned off."""
@@ -128,6 +127,18 @@ class LightArbiter:
         if not holders:
             self.was_on[light] = False
         holders.add(owner)
+
+    def drop(self, owner: str, light: str) -> None:
+        """`owner` gives `light` up as it is: nothing is turned off (another rule wanting it still decides)."""
+        if (holders := self.claims.get(light)) and owner in holders:
+            holders.discard(owner)
+            if not holders:
+                self.claims.pop(light, None)
+                self.was_on.pop(light, None)
+
+    def lit_by_rule(self, light: str) -> bool:
+        """A rule wants `light` on, and turned it on: it will go off with the last rule wanting it."""
+        return self.wanted(light) and not self.was_on.get(light)
 
     def holders(self, light: str) -> set[str]:
         return set(self.claims.get(light, ()))
