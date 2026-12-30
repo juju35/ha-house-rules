@@ -29,8 +29,8 @@ console.info = () => {};
 await import('../../custom_components/house_rules/frontend/house-rules-cards.js');
 const S = window.__houseRulesShared;
 
-test('the five cards are defined and listed', () => {
-  for (const tag of ['house-rules-card', 'house-rules-mini-card', 'house-rules-timers-card', 'house-rules-activity-card', 'house-rules-power-card']) {
+test('the six cards are defined and listed', () => {
+  for (const tag of ['house-rules-card', 'house-rules-mini-card', 'house-rules-timers-card', 'house-rules-activity-card', 'house-rules-power-card', 'house-rules-simulation-card']) {
     assert.ok(defined[tag], tag);
     assert.ok(window.customCards.some((c) => c.type === tag), tag);
   }
@@ -196,7 +196,7 @@ test('the header button opens the panel on the tab of the card, only for a user 
 });
 
 test('a redraw keeps the same <ha-card>, never empty in between', () => {
-  for (const tag of ['house-rules-card', 'house-rules-mini-card', 'house-rules-timers-card', 'house-rules-activity-card', 'house-rules-power-card']) {
+  for (const tag of ['house-rules-card', 'house-rules-mini-card', 'house-rules-timers-card', 'house-rules-activity-card', 'house-rules-power-card', 'house-rules-simulation-card']) {
     const card = new defined[tag]();
     const root = card.shadowRoot;
     let drawn = null;

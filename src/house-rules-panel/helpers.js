@@ -107,12 +107,6 @@ export function hrpSeconds(text) {
   return h * 3600 + m * 60 + s;
 }
 
-/** Seconds since midnight → "HH:MM". */
-export function hrpHm(seconds) {
-  const s = ((Math.round(seconds) % 86400) + 86400) % 86400;
-  return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`;
-}
-
 /** A top-level key of a rule's YAML (`key: value`, quotes dropped), or ''. */
 export function hrpGetKey(text, key) {
   const m = String(text || '').match(new RegExp(`^${key}:\\s*(.*?)\\s*$`, 'm'));

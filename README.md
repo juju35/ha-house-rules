@@ -76,6 +76,7 @@ And around the rules:
 | Activity tab: alerts in progress, timers, presence lights and every rule at a glance | Dark mode |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-activity.png" alt="Activity tab: alerts in progress, timers and every rule at a glance" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-activity-dark.png" alt="Activity tab: alerts in progress, timers and every rule at a glance, dark mode" width="700"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-simulation.png" alt="Activity tab, a presence simulation running" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-simulation-dark.png" alt="Activity tab, a presence simulation running" width="700"> |
 
 | Rules tab: rules by type, test, snooze, enable | Dark mode |
 |---|---|
@@ -126,6 +127,7 @@ On a phone, with the normal header, then the tall one (**Header on phones** in S
 | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/card-timers.png" alt="house-rules-timers-card" width="368"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/card-timers-dark.png" alt="house-rules-timers-card, dark mode" width="368"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/card-activity.png" alt="house-rules-activity-card" width="368"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/card-activity-dark.png" alt="house-rules-activity-card, dark mode" width="368"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/card-power.png" alt="house-rules-power-card" width="368"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/card-power-dark.png" alt="house-rules-power-card, dark mode" width="368"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/card-simulation.png" alt="house-rules-simulation-card" width="368"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/card-simulation-dark.png" alt="house-rules-simulation-card, dark mode" width="368"> |
 
 ### Illustrated header
 
@@ -211,7 +213,7 @@ The file is picked up within a few seconds, no restart needed. The cards are add
 
 | Tab | What you do there |
 |---|---|
-| Activity | Follow alerts (acknowledge, snooze), tonight's presence simulation (a timeline per light), the appliances' cycles (estimated end, energy, cost, maintenance), running timers (restored after a restart) and lit rooms (**+15 min**, turn off), every rule's state (**Resume** a paused one) and the latest runs |
+| Activity | Follow alerts (acknowledge, snooze), tonight's presence simulation (room by room: done, planned, not done and why, with **Retry**, then what last night missed and the **History** of the last seven evenings; the header shows the house and its lit windows), the appliances' cycles (estimated end, energy, cost, maintenance), running timers (restored after a restart) and lit rooms (**+15 min**, turn off), every rule's state (**Resume** a paused one) and the latest runs |
 | Load shedding | Shown once a `load_shedding` rule has a `max_power`: today's power against the limit (and the margin now), the journal of the loads shed and given back (still off, or back after how long), the loads shed today, the trips avoided (a shedding that brought the house back under the limit) and the peak |
 | Rules | Browse rules by type, enable them, **Test** them, **Pause** them (30 min to 24 h) or **Resume** them, edit one as YAML |
 | Rooms | Describe each room (lights, openings, presence, light level, covers, naps); **Discover** fills them from your Home Assistant areas |
@@ -803,7 +805,9 @@ While the vacation mode is on (or nobody is home, `when: away`), within the `win
 | `weeks` | `4` | `learned`: how many past same weekdays are read (1–8) |
 | `duration_jitter` | `25` | `learned`: each period longer or shorter by up to this % |
 
-**Test** writes today's plan to the journal; the `plan` attribute lists it per light (`periods`: in seconds since midnight), and the Activity tab draws it as a timeline while the simulation runs.
+**Test** writes today's plan to the journal; the `plan` attribute lists it per light (`periods`: in seconds since midnight), and `failing` the lights that should be on now and did not light.
+
+**What really happens.** Each light is checked every minute within its periods. One that does not answer is asked again after 1, 2, 5, then every 10 minutes; one that is unreachable is lit as soon as it is back. The journal says it once (`sim_failed`), and **Retry** asks at once (a user needs the control of the light). A light turned off by hand is left alone until its next period. The Activity tab and the [presence simulation card](#cards) show the evening room by room and what last night missed; the last seven evenings are kept. The room is the one of House Rules the light belongs to, else its Home Assistant area.
 
 #### `departure_check` — leaving home
 
@@ -935,7 +939,7 @@ Pick what to import: rules are added, rooms merged, and imported automations **t
 
 ### Cards
 
-All cards share the illustrated header: up to four objects (plug, lamp, robot, lock, bell, appliance, drop…; the new rule types join their family: standby and shedding the plug, the simulation the lamp, the departure check the lock, the doorbell the bell, the cold guard the appliance), the most urgent first, coloured and animated by state. Night look with a dark theme, or forced with `illustration_theme`.
+The presence simulation card has the house as its header; the others share an illustrated header: up to four objects (plug, lamp, robot, lock, bell, appliance, drop…; the new rule types join their family: standby and shedding the plug, the simulation the lamp, the departure check the lock, the doorbell the bell, the cold guard the appliance), the most urgent first, coloured and animated by state. Night look with a dark theme, or forced with `illustration_theme`.
 
 The round button at the top right of the header opens the panel on the tab of the card: **Activity**, **Journal** for the activity card, **Load shedding** for the power margin card (administrators, like the panel).
 
@@ -946,6 +950,7 @@ The round button at the top right of the header opens the panel on the tab of th
 | `custom:house-rules-timers-card` | A ring per running timer, with **+15** and turn off | `title` |
 | `custom:house-rules-activity-card` | Latest runs, with filters | `title`, `limit` (`8`) |
 | `custom:house-rules-power-card` | The margin before `max_power` of a `load_shedding` rule, a stacked bar of the biggest consumers, the loads shed now in priority order, **Resume everything** (Cancel, administrators) and **Priorities** (the Rules tab) | `title`, `rule` (a rule id; the first `load_shedding` rule with `max_power`) |
+| `custom:house-rules-simulation-card` | A `presence_sim` rule: the house at dusk or by night, its windows lit as the lights really are (up to four rooms: those to check, then the lit ones, first), each room's evening on a time line, **Retry** on a light that did not light, last night and its **History** | `title`, `rule` (a rule id; the one running, else the first `presence_sim` rule), `illustration_theme` (`auto`/`day`/`night`) |
 
 ```yaml
 type: custom:house-rules-mini-card
@@ -955,6 +960,9 @@ limit: 6
 ---
 type: custom:house-rules-power-card
 rule: load_shedding
+---
+type: custom:house-rules-simulation-card
+rule: away_lights
 ```
 
 ### Entities
@@ -992,7 +1000,7 @@ One device per rule, plus the House Rules device:
 
 `house_rules_vacuum_room` when the robot comes into or leaves a room ([`vacuum_follow`](#vacuum_follow--lights-follow-the-vacuum)), or a room is left out of `house_rules.clean_rooms` (`skipped`, `reason`: `door closed`, `nap`, `no area`, `unknown`).
 
-`house_rules_fired` on every run, with `rule`, `type`, `name`, `action` (`turned_on`, `turned_off`, `alert`, `escalation`, `cleared`, `chime`, `resumed`, `recovered`, `done`, `light_on`, `light_off`, `returned`, `locked`, `leak`, `pressed`, `standby_off`, `shed`, `restored`, `rang`, `left_on`, `fixed`, `sim_on`, `sim_off`, `would_call`, `notify_ack`, `skipped` (the reason in `detail`), `snoozed`, `pause_end`, `backoff`, `master_off`, `master_on`, `room_entered`, `room_left`, `before_end`, `progress`, `maintenance`, `surplus_on`, `surplus_off`…), `detail` and `result` (`ok`, `skipped`, `active`, `failed`, `dry`).
+`house_rules_fired` on every run, with `rule`, `type`, `name`, `action` (`turned_on`, `turned_off`, `alert`, `escalation`, `cleared`, `chime`, `resumed`, `recovered`, `done`, `light_on`, `light_off`, `returned`, `locked`, `leak`, `pressed`, `standby_off`, `shed`, `restored`, `rang`, `left_on`, `fixed`, `sim_on`, `sim_off`, `sim_failed`, `would_call`, `notify_ack`, `skipped` (the reason in `detail`), `snoozed`, `pause_end`, `backoff`, `master_off`, `master_on`, `room_entered`, `room_left`, `before_end`, `progress`, `maintenance`, `surplus_on`, `surplus_off`…), `detail` and `result` (`ok`, `skipped`, `active`, `failed`, `dry`).
 
 ### Diagnostics
 

@@ -76,6 +76,10 @@ The buttons are a Companion app feature: other notification services ignore them
 
 It replays the recorder's history of `days_back` days before; when Home Assistant has no history for that day (the recorder keeps 10 days by default, or the lights were excluded from it), it picks a random period in each window instead. **Test** writes today's plan and where it comes from (`history` or `random`) in the Journal.
 
+## A light of the presence simulation did not come on
+
+The Activity tab and the card say why. **Unreachable**: Home Assistant has lost the device (a plug switched off, a flat battery, a bulb cut at the wall); the rule lights it as soon as it is back. **No answer**: the device was asked and stayed off; it is asked again after 1, 2, 5, then every 10 minutes until its period ends, or at once with **Retry**. A light someone turned off by hand is left alone until its next period.
+
 ## Load shedding cut a load that was already off
 
 It doesn't: a load already off is skipped, and never turned on when the power comes back. One turned back on by hand while shed is no longer the rule's (the Journal says *taken back*). On a red day, **Fix it** or **Cancel** turns everything back on until the day ends: the rule doesn't cut it again. A device that doesn't answer is tried again a minute later, and the next load is cut meanwhile. Switching the rule off, or deleting it, turns its cut loads back on.

@@ -1,12 +1,12 @@
 import { HRP_BACKOFF_TYPES, HRP_BACKOFFS, HRP_PAUSE_ACTIONS, HRP_PAUSES, HRP_ROOM_COVER_CLASSES, HRP_ROOM_FILTERS, HRP_ROOM_LABELS, HRP_ROOM_LISTS, HRP_ROOM_SECTIONS, HRP_WEEKDAYS } from "./constants.js";
-import { HRP_RESULT_TONE, HRP_TEMPLATES, HRP_TYPES, hrpAddPress, hrpCopyText, hrpEsc, hrpGetKey, hrpHasPress, hrpHm, hrpSeconds, hrpSetButton, hrpSetKey, hrs } from "./helpers.js";
+import { HRP_RESULT_TONE, HRP_TEMPLATES, HRP_TYPES, hrpAddPress, hrpCopyText, hrpEsc, hrpGetKey, hrpHasPress, hrpSeconds, hrpSetButton, hrpSetKey, hrs } from "./helpers.js";
 import { houseRulesPanelFold } from "./fold.js";
 import { HOUSE_RULES_PHONE_CSS } from "./phone.js";
 import { HRP_CSS } from "./styles.js";
 import { HRP_YAML_CSS } from "./yaml-tab.js";
 import { HRP_POWER_CSS, hrpShedRules } from "./power-tab.js";
 import { hrpTickClock } from "./scene-kit.js";
-import { HRP_SCENE_CSS, hrpRoomStates, hrpScene } from "./scenes.js";
+import { HRP_SCENE_CSS, hrpLastNight, hrpRoomStates, hrpScene, hrpSims } from "./scenes.js";
 import { HRP_STRINGS } from "./i18n/strings.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
@@ -42,6 +42,7 @@ export class HouseRulesPanel extends HTMLElement {
     this.attachShadow({ mode: 'open' });
     this._data = undefined;
     this._ui = { tab: 'activity', filter: null, editing: null, search: '', jfilter: 'all', pausing: null, rooms: null, settings: null, open: new Set(), secs: new Set() };
+    this._roomStates = '';
   }
 
   set hass(hass) {
@@ -227,7 +228,7 @@ export class HouseRulesPanel extends HTMLElement {
     // In place: what shows the same keeps its focus and its scroll. Another tab is another <main>, drawn whole.
     hrpDraw(
       this.shadowRoot,
-      `<style>${HRP_CSS}${HRP_YAML_CSS}${HRP_POWER_CSS}${hrs().animCss}${HRP_SCENE_CSS}${HOUSE_RULES_PHONE_CSS}</style><div class="page${this._narrow ? ' narrow' : ''}" style="${this.vars()}">${this.top()}<main data-shown="${this._ui.tab}">${content}</main>${this.dialog()}</div>`,
+      `<style>${HRP_CSS}${HRP_YAML_CSS}${HRP_POWER_CSS}${hrs().animCss}${hrs().sim.css}${HRP_SCENE_CSS}${HOUSE_RULES_PHONE_CSS}</style><div class="page${this._narrow ? ' narrow' : ''}" style="${this.vars()}">${this.top()}<main data-shown="${this._ui.tab}">${content}</main>${this.dialog()}</div>`,
     );
     this.bind();
     const bar = this.shadowRoot.querySelector?.('.hdr');
@@ -256,20 +257,27 @@ export class HouseRulesPanel extends HTMLElement {
 
   vars() {
     const n = this.dark;
-    return `--hr-sky:${n ? '#1E2533' : '#EEF2F8'};--hr-ground:${n ? '#4B5563' : '#C9CED6'};--hr-tile:${n ? 'color-mix(in srgb, #fff 5%, var(--primary-background-color, #111))' : '#F7F8FA'};--hr-red:${this.tone('red')[0]};--hr-red-bg:${this.tone('red')[1]};`;
+    return `--hr-sky:${n ? '#1E2533' : '#EEF2F8'};--hr-ground:${n ? '#4B5563' : '#C9CED6'};--hr-tile:${n ? 'color-mix(in srgb, #fff 5%, var(--primary-background-color, #111))' : '#F7F8FA'};--hr-red:${this.tone('red')[0]};--hr-red-bg:${this.tone('red')[1]};--hr-amber:${this.tone('amber')[0]};--hr-amber-bg:${this.tone('amber')[1]};--hr-green:${this.tone('green')[0]};--hr-green-bg:${this.tone('green')[1]};`;
   }
 
   /** The header's drawing for the tab shown (scenes.js). */
   scene() {
     const states = this._hass?.states || {};
-    this._roomStates = hrpRoomStates(this._data?.rooms, states);
-    return hrpScene(this._ui.tab, { d: this._data, n: this.dark, states, yaml: this._ui.yaml, name: (e) => this.friendly(e) });
+    this._roomStates = this._followed();
+    const sims = this._ui.tab === 'activity' ? hrpSims(this._data).map((r) => hrs().sim.read(this._hass, r)) : [];
+    return hrpScene(this._ui.tab, { d: this._data, n: this.dark, states, sims, yaml: this._ui.yaml, name: (e) => this.friendly(e) });
   }
 
-  /** Rooms tab: the house of the header follows the lights, the presence and the shutters, without a new page. */
+  /** What the tab shown draws from Home Assistant's states: the house of the header (Rooms, the presence simulation). */
+  _followed() {
+    const states = this._hass?.states || {};
+    if (this._ui.tab === 'rooms') return hrpRoomStates(this._data?.rooms, states);
+    return this._ui.tab === 'activity' ? hrs().sim.states(hrpSims(this._data), states) : '';
+  }
+
+  /** The house follows the lights, the presence and the shutters, without a new page. */
   _followRooms() {
-    if (this._ui.tab !== 'rooms' || !this._data || !hrs()) return;
-    if (hrpRoomStates(this._data.rooms, this._hass.states || {}) === this._roomStates) return;
+    if (!this._data || !hrs() || this._followed() === this._roomStates) return;
     this._drawScene();
   }
 
@@ -297,7 +305,9 @@ export class HouseRulesPanel extends HTMLElement {
       alerts: this.count('alerts', alerts, 'no_alert'),
       timers: this.count('timers', timers, 'no_timer'),
     });
-    const status = alerts ? this.pill(this.count('alerts', alerts), 'red') : this.pill(this.t('all_good'), 'green');
+    // The lights the presence simulation could not turn on
+    const failing = (d.rules || []).reduce((n, r) => n + (r.type === 'presence_sim' ? r.attributes?.failing?.length || 0 : 0), 0);
+    const status = alerts ? this.pill(this.count('alerts', alerts), 'red') : failing ? this.pill(this.count('sim_check', failing), 'amber') : this.pill(this.t('all_good'), 'green');
     // The Load shedding tab only once a load_shedding rule watches a limit.
     const tabs = Object.entries(this.t('tabs'))
       .filter(([k]) => k !== 'power' || hrpShedRules(d).length || this._ui.tab === 'power')
@@ -346,29 +356,14 @@ export class HouseRulesPanel extends HTMLElement {
     return `<div class="pausemenu" role="group" aria-label="${hrpEsc(this.t('pause_for', { name: r.name }))}"><span class="sub small">${hrpEsc(this.t('pause_for', { name: r.name }))}</span><div class="chips">${chips}</div><button class="rbtn plain" data-pause="" aria-label="${this.t('close')}"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
   }
 
-  // presence_sim tonight: per light, the periods it is lit, on a common time line.
-  simTimeline(r) {
-    const periods = r.attributes.periods;
-    const all = Object.values(periods).flat();
-    if (!all.length) return '';
-    const hour = 3600;
-    const from = Math.floor(Math.min(...all.map((p) => p[0])) / hour) * hour;
-    const to = Math.ceil(Math.max(...all.map((p) => p[1])) / hour) * hour;
-    const span = Math.max(hour, to - from);
-    const now = new Date();
-    const secs = now.getHours() * 3600 + now.getMinutes() * 60;
-    const pos = (t) => `${(((t - from) / span) * 100).toFixed(2)}%`;
-    const name = (id) => this._hass?.states?.[id]?.attributes?.friendly_name || id;
-    const rows = Object.entries(periods)
-      .map(
-        ([light, list]) =>
-          `<div class="simrow"><span class="simname">${hrpEsc(name(light))}</span><div class="simtrack">${list.map(([a, b]) => `<span class="simbar" style="left:${pos(a)};width:${(((b - a) / span) * 100).toFixed(2)}%" title="${hrpEsc(`${hrpHm(a)}–${hrpHm(b)}`)}"></span>`).join('')}${secs >= from && secs <= to ? `<span class="simnow" style="left:${pos(secs)}"></span>` : ''}</div></div>`,
-      )
-      .join('');
-    const ticks = [];
-    for (let t = from; t <= to; t += hour * Math.max(1, Math.round(span / hour / 8))) ticks.push(`<span style="left:${pos(t)}">${Math.round(t / hour) % 24} h</span>`);
+  // presence_sim: the evening of each light, then what last night missed.
+  simSection(r) {
+    const shared = hrs().sim;
+    const sim = shared.read(this._hass, r);
     const source = r.attributes.source ? ` · ${this.t(`sim_${r.attributes.source}`)}` : '';
-    return `<section><h2>${hrpEsc(r.name)}${hrpEsc(source)}</h2><div class="card pad sim">${rows}<div class="simrow"><span class="simname"></span><div class="simticks">${ticks.join('')}</div></div></div></section>`;
+    const past = hrpLastNight(r) ? shared.past(this._hass, sim, this._ui.simHistory) : null;
+    const tonight = sim.running || sim.started ? `<section><h2>${hrpEsc(r.name)}${hrpEsc(source)}</h2>${shared.rows(this._hass, sim)}</section>` : '';
+    return `${tonight}${past ? `<section><h2>${hrpEsc(past.title)}</h2>${past.body}</section>` : ''}`;
   }
 
   // An appliance's cycle: its ring (estimated end), or its icon.
@@ -451,10 +446,7 @@ export class HouseRulesPanel extends HTMLElement {
       )
       .join('');
     const cycles = (d.cycles || []).map((c) => this.cycleTile(c)).join('');
-    const sims = (d.rules || [])
-      .filter((r) => r.type === 'presence_sim' && r.attributes?.running && Object.keys(r.attributes.periods || {}).length)
-      .map((r) => this.simTimeline(r))
-      .join('');
+    const sims = hrpSims(d).map((r) => this.simSection(r)).join('');
     const restored = d.restored && Date.now() / 1000 - d.restored.ts < 3600 ? ` ${this.pill(this.t('restored', { time: this.time(d.restored.ts) }), 'blue')}` : '';
     const off = d.master === false ? `<div class="note red"><ha-icon icon="mdi:pause-circle-outline"></ha-icon><b>${hrpEsc(this.t('master_off'))}</b></div>` : '';
     const latest = [...(d.journal || [])]
@@ -953,6 +945,11 @@ export class HouseRulesPanel extends HTMLElement {
       this._render();
     });
     on('[data-ack]', 'click', (el) => this.ws({ type: 'house_rules/action', rule: el.dataset.ack, action: 'acknowledge' }));
+    on('[data-sim-retry]', 'click', (el) => this.ws({ type: 'house_rules/simulation/retry', rule: el.dataset.simRule, entity_id: el.dataset.simRetry }));
+    on('[data-sim-history]', 'click', () => {
+      this._ui.simHistory = !this._ui.simHistory;
+      this._render();
+    });
     on('[data-snooze]', 'click', (el) => this.ws({ type: 'house_rules/action', rule: el.dataset.snooze, action: 'snooze', minutes: 15 }));
     on('[data-unsnooze]', 'click', (el) => this.ws({ type: 'house_rules/action', rule: el.dataset.unsnooze, action: 'snooze', minutes: 0 }));
     on('[data-pause]', 'click', (el) => {

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Presence simulation card** (`custom:house-rules-simulation-card`): the house as it looks from outside, its windows lit as the lights really are, the evening of each room on a time line (done, planned, not done and why) and what last night missed (#87)
+- **Panel, Activity tab**: the same evening, room by room, in place of the timeline of the plan alone; the header shows the house while the simulation runs, and says how many lights are to check
+- `presence_sim`: a light that does not answer is asked again (after 1, 2, 5, then every 10 minutes, or at once with **Retry**), one that is unreachable is lit as soon as it is back; the journal says it once (`sim_failed`), and the `failing` attribute lists them
+- `presence_sim`: the last seven evenings are kept (**History**)
+
+### Fixes
+- `presence_sim`: a light still unavailable right after a restart is no longer forgotten: it goes off at the end of its period
+- `presence_sim`: the journal says a light was turned on once it really is
+
 ## 2.6.5 - 2026-12-30
 
 ### Fixes

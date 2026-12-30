@@ -9,6 +9,9 @@ import { HouseRulesCard, HouseRulesMiniCard } from "./overview-card.js";
 import { HouseRulesTimersCard } from "./timers-card.js";
 import { HouseRulesActivityCard } from "./activity-card.js";
 import { HouseRulesPowerCard, hrPower } from "./power-card.js";
+import { HouseRulesSimulationCard } from "./simulation-card.js";
+import { HR_ROOM_KINDS, hrHouse } from "./house-scene.js";
+import { HR_SIM_CSS, hrSim, hrSimHouse, hrSimPast, hrSimRows, hrSimStates } from "./simulation.js";
 import { HR_STRINGS } from "./i18n/strings.js";
 
 window.__houseRulesShared = {
@@ -26,6 +29,9 @@ window.__houseRulesShared = {
   strings: HR_STRINGS,
   animCss: HR_ANIM_CSS,
   power: hrPower,
+  roomKinds: HR_ROOM_KINDS,
+  house: hrHouse,
+  sim: { read: hrSim, house: hrSimHouse, rows: hrSimRows, past: hrSimPast, states: hrSimStates, css: HR_SIM_CSS },
 };
 
 export const HR_CARDS = [
@@ -34,6 +40,7 @@ export const HR_CARDS = [
   ['house-rules-timers-card', HouseRulesTimersCard, 'House Rules timers', 'Running auto-off timers: +15 min, turn off.'],
   ['house-rules-activity-card', HouseRulesActivityCard, 'House Rules activity', 'What the house rules did, filterable.'],
   ['house-rules-power-card', HouseRulesPowerCard, 'House Rules power margin', 'The margin before the subscribed power and the loads shed.'],
+  ['house-rules-simulation-card', HouseRulesSimulationCard, 'House Rules presence simulation', 'The house as it looks from outside, each light\'s evening, and last night.'],
 ];
 window.customCards = window.customCards || [];
 for (const [tag, cls, name, description] of HR_CARDS) {
