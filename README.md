@@ -543,6 +543,8 @@ Locks the door `lock_after` it closes, and `lock_on_arm_after` the alarm is arme
 
 On a leak, cuts the `cut` entities (kept off until every sensor is dry), flashes the lights, rings and sends a critical notification. Once dry, the lights are restored; cut appliances stay off.
 
+An appliance that could not be cut (its plug unreachable) is in the journal and is tried again every 15 s. A sensor lost while wet counts as wet until it is back and dry. Like any rule, it does nothing while it is switched off, paused or held by a condition it respects; still wet when it may act again, it acts.
+
 ```yaml
 - id: kitchen_leak
   type: leak_guard
@@ -1000,7 +1002,7 @@ One device per rule, plus the House Rules device:
 
 `house_rules_vacuum_room` when the robot comes into or leaves a room ([`vacuum_follow`](#vacuum_follow--lights-follow-the-vacuum)), or a room is left out of `house_rules.clean_rooms` (`skipped`, `reason`: `door closed`, `nap`, `no area`, `unknown`).
 
-`house_rules_fired` on every run, with `rule`, `type`, `name`, `action` (`turned_on`, `turned_off`, `alert`, `escalation`, `cleared`, `chime`, `resumed`, `recovered`, `done`, `light_on`, `light_off`, `returned`, `locked`, `leak`, `pressed`, `standby_off`, `shed`, `restored`, `rang`, `left_on`, `fixed`, `sim_on`, `sim_off`, `sim_failed`, `would_call`, `notify_ack`, `skipped` (the reason in `detail`), `snoozed`, `pause_end`, `backoff`, `master_off`, `master_on`, `room_entered`, `room_left`, `before_end`, `progress`, `maintenance`, `surplus_on`, `surplus_off`…), `detail` and `result` (`ok`, `skipped`, `active`, `failed`, `dry`).
+`house_rules_fired` on every run, with `rule`, `type`, `name`, `action` (`turned_on`, `turned_off`, `alert`, `escalation`, `cleared`, `chime`, `resumed`, `recovered`, `done`, `light_on`, `light_off`, `returned`, `locked`, `leak`, `cut`, `cut_failed`, `pressed`, `standby_off`, `shed`, `restored`, `rang`, `left_on`, `fixed`, `sim_on`, `sim_off`, `sim_failed`, `would_call`, `notify_ack`, `skipped` (the reason in `detail`), `snoozed`, `pause_end`, `backoff`, `master_off`, `master_on`, `room_entered`, `room_left`, `before_end`, `progress`, `maintenance`, `surplus_on`, `surplus_off`…), `detail` and `result` (`ok`, `skipped`, `active`, `failed`, `dry`).
 
 ### Diagnostics
 

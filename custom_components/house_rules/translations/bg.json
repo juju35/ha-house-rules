@@ -81,6 +81,7 @@
     "notify_fix": {
       "message": "Поправи"
     },
+    "intent_admin": { "message": "Само администратор може да направи това." },
     "intent_unknown": {
       "message": "Не познавам правило с име {name}."
     },

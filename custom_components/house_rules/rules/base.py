@@ -76,6 +76,7 @@ NOT_COUNTED = (
     "backoff_end",
     "restored",
     "sim_failed",
+    "cut_failed",
     "room_entered",
     "room_left",
     "before_end",

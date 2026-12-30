@@ -81,6 +81,7 @@
     "notify_fix": {
       "message": "Rezolvă"
     },
+    "intent_admin": { "message": "Doar un administrator poate face asta." },
     "intent_unknown": {
       "message": "Nu cunosc nicio regulă numită {name}."
     },

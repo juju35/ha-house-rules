@@ -49,6 +49,7 @@
     "notify_ack": { "message": "Acknowledge" },
     "notify_snooze": { "message": "Snooze 15 min" },
     "notify_fix": { "message": "Fix it" },
+    "intent_admin": { "message": "Only an administrator can do that." },
     "intent_unknown": { "message": "I don't know a rule called {name}." },
     "intent_cycle_left": { "message": "{rule}: about {minutes} min left, done around {time}." },
     "intent_cycle_running": { "message": "{rule} is running." },

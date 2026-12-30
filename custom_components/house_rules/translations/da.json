@@ -81,6 +81,7 @@
     "notify_fix": {
       "message": "Ret det"
     },
+    "intent_admin": { "message": "Det kan kun en administrator gøre." },
     "intent_unknown": {
       "message": "Jeg kender ingen regel ved navn {name}."
     },

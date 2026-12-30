@@ -17,6 +17,15 @@
 - A name with `$&` in it shows as written
 - `presence_sim`: a light still unavailable right after a restart is no longer forgotten: it goes off at the end of its period
 - `presence_sim`: the journal says a light was turned on once it really is
+- `leak_guard`: a sensor that becomes unavailable while wet no longer ends the alert; an appliance that could not be cut is journaled (`cut_failed`) and tried again every 15 s; a rule switched off or paused does nothing, and acts once it may again if it is still wet
+- `auto_off`: a device that does not go off is asked again at a slower and slower pace (1, 2, 5, then every 10 minutes), without filling the journal
+- `load_shedding`: the margin follows the meter even when no other rule changes
+- `house_rules.extend_timer` works again with a `presence_light` rule
+- **Assist**: pausing and resuming a rule follow the rights of the user
+
+### Performance
+- The panel and the cards only receive an update when something changed, and a single one for changes made together
+- The day's curve and the readings that move with the meter are no longer kept in the recorder's database by the sensors of the rules
 
 ## 2.6.5 - 2026-12-30
 

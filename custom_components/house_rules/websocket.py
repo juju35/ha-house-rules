@@ -8,6 +8,7 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.components import websocket_api
+from homeassistant.components.websocket_api.messages import message_to_json_bytes
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import Unauthorized
@@ -79,13 +80,19 @@ def _not_loaded(connection: websocket_api.ActiveConnection, msg: dict[str, Any])
 def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """The snapshot now and at every change (any user; the configuration for administrators only)."""
     admin = connection.user.is_admin
+    sent: bytes | None = None
 
     @callback
     def send() -> None:
+        nonlocal sent
         manager = _manager(hass)
-        connection.send_message(
+        message = message_to_json_bytes(
             websocket_api.event_message(msg["id"], _public(manager.snapshot(), admin) if manager else None)
         )
+        # The rules' periodic checks mostly change nothing: what the browser has already is not sent again.
+        if message != sent:
+            sent = message
+            connection.send_message(message)
 
     connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_UPDATE, send)
     connection.send_result(msg["id"])

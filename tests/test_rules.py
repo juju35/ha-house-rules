@@ -349,6 +349,7 @@ rules:
     await hass.async_block_till_done()
     assert calls["homeassistant.turn_off"][-1].data["entity_id"] == "switch.dishwasher"
     assert manager.rules["leak"].status()["state"] == "alert"
+    await hass.async_block_till_done()  # The entities are told once the changes are made.
     assert hass.states.get("sensor.house_rules_active_alerts").state == "1"
     hass.states.async_set("sensor.progress", "unavailable")
     await hass.async_block_till_done()

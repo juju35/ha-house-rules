@@ -12,10 +12,12 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 import voluptuous as vol
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import intent, translation
 from homeassistant.util import dt as dt_util
 
+from .access import require_admin
 from .const import BLOCK_BACKOFF, BLOCK_MASTER, BLOCK_SNOOZED, CYCLE_DONE, DOMAIN
 
 if TYPE_CHECKING:
@@ -32,6 +34,7 @@ INTENT_WHY = "HouseRulesWhy"
 
 # English answers when the translations cannot be read.
 FALLBACK = {
+    "intent_admin": "Only an administrator can do that.",
     "intent_unknown": "I don't know a rule called {name}.",
     "intent_cycle_left": "{rule}: about {minutes} min left, done around {time}.",
     "intent_cycle_running": "{rule} is running.",
@@ -96,12 +99,20 @@ async def _state_name(hass: HomeAssistant, state: str) -> str:
 class _Handler(intent.IntentHandler):
     slot_schema: ClassVar[dict[Any, Any]] = {vol.Optional("name"): cv.string}
     kind: str | None = None
+    # Acts on the rules: for administrators, as on the panel (a voice satellite has no user, and may).
+    admin = False
 
     async def async_handle(self, intent_obj: intent.Intent) -> intent.IntentResponse:
         hass = intent_obj.hass
         slots = self.async_validate_slots(intent_obj.slots)
         name = self.clean(slots.get("name", {}).get("value"), slots)
         response = intent_obj.create_response()
+        if self.admin:
+            try:
+                await require_admin(hass, intent_obj.context)
+            except Unauthorized:
+                response.async_set_speech(await _text(hass, "intent_admin"))
+                return response
         manager = _manager(hass)
         rule = find_rule(manager, name, self.kind) if manager else None
         if manager is None or rule is None:
@@ -140,6 +151,7 @@ class CycleStatus(_Handler):
 
 class Pause(_Handler):
     intent_type = INTENT_PAUSE
+    admin = True
     description = "Pause a House Rules rule for some minutes (60 by default)"
     slot_schema: ClassVar[dict[Any, Any]] = {vol.Optional("name"): cv.string, vol.Optional("minutes"): vol.Coerce(int)}
 
@@ -158,6 +170,7 @@ class Pause(_Handler):
 
 class Resume(_Handler):
     intent_type = INTENT_RESUME
+    admin = True
     description = "Resume a paused House Rules rule"
 
     async def answer(self, hass: HomeAssistant, rule: Rule, slots: dict[str, Any]) -> str:

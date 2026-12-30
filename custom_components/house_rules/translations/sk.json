@@ -81,6 +81,7 @@
     "notify_fix": {
       "message": "Opraviť"
     },
+    "intent_admin": { "message": "To môže urobiť iba správca." },
     "intent_unknown": {
       "message": "Nepoznám pravidlo s názvom {name}."
     },

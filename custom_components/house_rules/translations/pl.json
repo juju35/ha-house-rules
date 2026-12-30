@@ -81,6 +81,7 @@
     "notify_fix": {
       "message": "Napraw"
     },
+    "intent_admin": { "message": "Może to zrobić tylko administrator." },
     "intent_unknown": {
       "message": "Nie znam reguły o nazwie {name}."
     },

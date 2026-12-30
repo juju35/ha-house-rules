@@ -120,6 +120,7 @@ class CoverSchedule(Rule):
         values = values | {cover} if paused else values - {cover}
         self._store("paused", values)
         self.log("cover_paused" if paused else "cover_resumed", self.friendly(cover), "ok")
+        self.manager.update_now()
 
     def auto_on(self, item: dict[str, Any]) -> bool:
         return not item.get("auto") or self.value(item["auto"]) == "on"

@@ -167,6 +167,7 @@ class HouseRules:
         self.totals: dict[str, float] = {"kwh": 0.0}
         self._unsubs: list[Any] = []
         self._started = False
+        self._update_handle: asyncio.Handle | None = None
 
     # ---------- lifecycle ----------
     async def async_start(self) -> None:
@@ -196,6 +197,9 @@ class HouseRules:
         for rule in list(self.rules.values()):
             await rule.async_stop()
         await self.async_save_now()
+        if self._update_handle is not None:
+            self._update_handle.cancel()
+            self._update_handle = None
         self._started = False
 
     def _data(self) -> dict[str, Any]:
@@ -281,7 +285,7 @@ class HouseRules:
         self._sync_issues()
         if not initial:
             async_dispatcher_send(self.hass, SIGNAL_RULES)
-        self.update()
+        self.update_now()
         return changed
 
     @property
@@ -513,7 +517,7 @@ class HouseRules:
                     _LOGGER.warning("%s: could not end its alert: %s", rule.id, err)
         self.log(None, "master_on" if value else "master_off", "", "ok")
         await self.async_save_now()
-        self.update()
+        self.update_now()
 
     async def _nightly(self, _now: datetime) -> None:
         await self.async_suggest()
@@ -550,7 +554,7 @@ class HouseRules:
     async def async_set_vacation(self, value: bool) -> None:
         self.vacation = value
         self.save()
-        self.update()
+        self.update_now()
 
     # ---------- actions ----------
     def context(self) -> Context:
@@ -764,6 +768,16 @@ class HouseRules:
     # ---------- status ----------
     @callback
     def update(self) -> None:
+        """Tell the entities, the panel and the cards: once for all the changes made in one go."""
+        if self._update_handle is None:
+            self._update_handle = self.hass.loop.call_soon(self.update_now)
+
+    @callback
+    def update_now(self) -> None:
+        """Without waiting: a switch turned by an action shows its state before the action ends."""
+        if self._update_handle is not None:
+            self._update_handle.cancel()
+            self._update_handle = None
         async_dispatcher_send(self.hass, SIGNAL_UPDATE)
 
     def alerts(self) -> list[dict[str, Any]]:

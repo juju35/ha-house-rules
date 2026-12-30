@@ -81,6 +81,7 @@
     "notify_fix": {
       "message": "Åtgärda"
     },
+    "intent_admin": { "message": "Bara en administratör kan göra det." },
     "intent_unknown": {
       "message": "Jag känner inte till någon regel som heter {name}."
     },

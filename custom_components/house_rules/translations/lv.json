@@ -81,6 +81,7 @@
     "notify_fix": {
       "message": "Labot"
     },
+    "intent_admin": { "message": "To var darīt tikai administrators." },
     "intent_unknown": {
       "message": "Es nezinu noteikumu ar nosaukumu {name}."
     },
