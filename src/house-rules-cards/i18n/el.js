@@ -83,6 +83,7 @@ export default {
   "sim_check_other": "{n} για έλεγχο",
   "sim_on": "Αναμμένο",
   "sim_until": "έως {time}",
+  "sim_stays": "θα μείνει αναμμένο",
   "sim_unavailable": "Μη προσβάσιμο",
   "sim_no_answer": "Καμία απάντηση",
   "sim_tries_one": "1 προσπάθεια",

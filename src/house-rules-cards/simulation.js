@@ -35,7 +35,7 @@ function hrSimNames(hass, rooms) {
   };
 }
 
-function hrSimRow(hass, sim, light, now, failing) {
+function hrSimRow(hass, sim, light, now, failing, ours) {
   const t = (key, vars) => hrT(hass, key, vars);
   const clock = (s) => hrClock(hass, s);
   const mine = sim.today.filter((r) => r.light === light);
@@ -46,10 +46,12 @@ function hrSimRow(hass, sim, light, now, failing) {
     if (r.reason) segments.push(['fail', r.start, r.spans[0]?.[0] ?? Math.min(r.closed ?? now, r.end)]);
     for (const [a, b] of r.spans) segments.push(['done', a, b ?? Math.max(a, Math.min(now, r.end))]);
   }
-  const ahead = (sim.plan[light] || []).filter(([, b]) => b > now && !(current?.hand && b <= current.end));
+  const on = Boolean(current?.spans.length) && current.spans.at(-1)[1] === null;
+  // On, but not by the rule (already on, or turned on again by someone): it will not turn it off.
+  const stays = on && (current.hand || (ours !== undefined && !ours.includes(light)));
+  const ahead = (sim.plan[light] || []).filter(([, b]) => b > now && !((current?.hand || stays) && b <= current.end));
   for (const [a, b] of ahead) segments.push(['plan', current ? Math.max(a, now) : a, b]);
   const state = hass?.states?.[light]?.state;
-  const on = Boolean(current?.spans.length) && current.spans.at(-1)[1] === null;
   // Within a period while the simulation does not run: nothing happened, the period is what was planned.
   const next = ahead.find(([a]) => a > now || !current);
   const spans = mine.flatMap((r) => r.spans).filter(([, b]) => b !== null);
@@ -59,7 +61,7 @@ function hrSimRow(hass, sim, light, now, failing) {
   if (failing.includes(light) || (on && state === 'unavailable')) {
     const reason = on ? 'unavailable' : current?.reason;
     row = ['bad', t(`sim_${reason || 'no_answer'}`), !on && current?.tries > 1 ? hrCount(hass, 'sim_tries', current.tries) : ''];
-  } else if (on) row = ['on', t('sim_on'), t('sim_until', { time: clock(current.end) })];
+  } else if (on) row = ['on', t('sim_on'), stays ? t('sim_stays') : t('sim_until', { time: clock(current.end) })];
   else if (current?.hand) row = ['off', t('sim_by_hand'), was];
   else if (current) row = ['off', t('sim_at', { time: clock(current.start) }), ''];
   else if (next) row = ['off', t('sim_at', { time: clock(next[0]) }), was];
@@ -73,7 +75,7 @@ export function hrSim(hass, rule, now = Date.now()) {
   const at = Math.max(0, Math.min(86400, now / 1000 - sim.midnight));
   const name = hrSimNames(hass, sim.rooms);
   const failing = rule.attributes?.failing || [];
-  const rows = Object.keys(sim.rooms).map((light) => ({ ...hrSimRow(hass, sim, light, at, failing), name: name(light) }));
+  const rows = Object.keys(sim.rooms).map((light) => ({ ...hrSimRow(hass, sim, light, at, failing, rule.attributes?.lit), name: name(light) }));
   const times = rows.flatMap((r) => r.segments.flatMap(([, a, b]) => [a, b]));
   const from = times.length ? Math.floor(Math.min(...times) / HR_HOUR) : 18;
   const to = Math.max(from + 1, times.length ? Math.ceil(Math.max(...times) / HR_HOUR) : 24);

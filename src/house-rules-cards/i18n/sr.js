@@ -83,6 +83,7 @@ export default {
   "sim_check_other": "{n} за проверу",
   "sim_on": "Укључено",
   "sim_until": "до {time}",
+  "sim_stays": "остаје укључено",
   "sim_unavailable": "Недоступно",
   "sim_no_answer": "Нема одговора",
   "sim_tries_one": "1 покушај",

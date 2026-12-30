@@ -83,6 +83,7 @@ export default {
   "sim_check_other": "{n} за проверка",
   "sim_on": "Включена",
   "sim_until": "до {time}",
+  "sim_stays": "остава включена",
   "sim_unavailable": "Недостъпна",
   "sim_no_answer": "Няма отговор",
   "sim_tries_one": "1 опит",

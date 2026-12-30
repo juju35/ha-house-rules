@@ -83,6 +83,7 @@ export default {
   "sim_check_other": "{n} jāpārbauda",
   "sim_on": "Ieslēgts",
   "sim_until": "līdz {time}",
+  "sim_stays": "paliks ieslēgta",
   "sim_unavailable": "Nav sasniedzams",
   "sim_no_answer": "Nav atbildes",
   "sim_tries_one": "1 mēģinājums",

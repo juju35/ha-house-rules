@@ -83,6 +83,7 @@ export default {
   "sim_check_other": "{n} zu prüfen",
   "sim_on": "An",
   "sim_until": "bis {time}",
+  "sim_stays": "bleibt an",
   "sim_unavailable": "Nicht erreichbar",
   "sim_no_answer": "Keine Antwort",
   "sim_tries_one": "1 Versuch",

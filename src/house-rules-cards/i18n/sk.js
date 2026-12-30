@@ -83,6 +83,7 @@ export default {
   "sim_check_other": "{n} na kontrolu",
   "sim_on": "Zapnuté",
   "sim_until": "do {time}",
+  "sim_stays": "zostane zapnuté",
   "sim_unavailable": "Nedostupné",
   "sim_no_answer": "Bez odpovede",
   "sim_tries_one": "1 pokus",
