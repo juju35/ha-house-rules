@@ -235,10 +235,10 @@ class PresenceSim(SimPlan, Rule):
         if self.manager.ours(ctx):
             return
         record = self.evenings.open(_clock(dt_util.now())[0], light)
-        if ctx.user_id is None and ctx.parent_id is None:
-            # Nobody behind the change: the light's own report of what it was asked, which may come late.
-            if self.manager.acted_recently(light) or (record is not None and _answers(record, new)):
-                return
+        # Nobody behind the change: the light's own report of what it was asked, which may come late.
+        alone = ctx.user_id is None and ctx.parent_id is None
+        if alone and (self.manager.acted_recently(light) or (record is not None and _answers(record, new))):
+            return
         self.lit.remove(light)
         self.manager.arbiter.drop(self.id, light)
         if record is not None:
