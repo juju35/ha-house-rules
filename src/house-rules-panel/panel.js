@@ -58,6 +58,11 @@ export class HouseRulesPanel extends HTMLElement {
     else this._followRooms();
   }
 
+  /** Drawn in English until its language file is in (scripts/i18n-split.mjs), then again in that language. */
+  languageLoaded() {
+    this._render();
+  }
+
   set route(route) {
     const tab = (route?.path || '').replace(/^\//, '').split('/')[0];
     if (tab && this.t('tabs')[tab] && tab !== this._ui.tab) {

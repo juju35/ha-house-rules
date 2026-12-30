@@ -152,3 +152,7 @@ jobs:
 
       - name: Run the cards tests
         run: node --test tests/js/*.test.mjs
+
+      # The split the release makes before the zip, on a copy: every table is rebuilt from its files and compared.
+      - name: Check the translation split
+        run: node scripts/split-frontend.mjs --check

@@ -7,6 +7,7 @@
 
 ### Performance
 - The JavaScript files of the release are minified: they are about a quarter smaller, so dashboards download and read them faster. Nothing else changes.
+- **Lighter panel and cards**: they load only the language shown, instead of carrying all 22: about half less to download. On a slow connection, the first opening of the panel may show English for an instant.
 
 ## 2.8.0 - 2026-12-30
 
