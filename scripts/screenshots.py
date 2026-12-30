@@ -459,18 +459,6 @@ RULES = [
 for _r in RULES:
     if _r["id"] == "garage_chime":
         _r.update(state="snoozed", snoozed_until=NOW_TS + 90 * 60)
-    if _r["id"] == "away_lights":
-        # Tonight's simulation, learned from the weekday's habits (Activity tab timeline).
-        _r.update(state="armed")
-        _r["attributes"].update(
-            running=True,
-            source="habits",
-            periods={
-                "light.living_room": [[18 * 3600 + 40 * 60, 22 * 3600 + 50 * 60]],
-                "light.kitchen": [[19 * 3600 + 5 * 60, 20 * 3600 + 10 * 60], [22 * 3600, 22 * 3600 + 15 * 60]],
-                "light.bedroom": [[22 * 3600 + 30 * 60, 23 * 3600 + 20 * 60]],
-            },
-        )
     if _r["id"] == "tv_standby":
         _r.update(state="backoff", backoff_until=NOW_TS + 25 * 60, backoff_entity="switch.tv")
 
@@ -713,11 +701,97 @@ def snapshot(rules=None):
     }
 
 
+# An evening on vacation, at 20:42 (the presence simulation runs, the office lamp does not answer).
+EVENING = "2026-11-20T20:42:00Z"
+EVENING_TS = datetime.fromisoformat(EVENING).timestamp()
+MIDNIGHT = datetime.fromisoformat("2026-11-20T00:00:00Z").timestamp()
+
+
+def hm(hour, minute=0):
+    return hour * 3600 + minute * 60
+
+
+def lit(light, start, end, spans, reason=None, tries=1, **more):
+    return {
+        "light": f"light.{light}",
+        "start": start,
+        "end": end,
+        "spans": spans,
+        "reason": reason,
+        "tries": tries,
+    }, more
+
+
+def night(day, done, start, end, failed=()):
+    missed = [{"light": f"light.{x}", "start": a, "end": b, "reason": reason} for x, a, b, reason in failed]
+    return {"day": day, "total": done + len(missed), "done": done, "from": start, "to": end, "failed": missed}
+
+
+SIMULATION = {
+    **rule("away_lights", "presence_sim", "Away lights", "active", "", EVENING_TS - 97 * 60, {"count": 31}),
+    "attributes": {"running": True, "source": "habits", "mode": "learned", "failing": ["light.office"]},
+    "simulation": {
+        "day": "2026-11-20",
+        "midnight": MIDNIGHT,
+        "when": "vacation",
+        "away": True,
+        "rooms": {
+            "light.living_room": "Living room",
+            "light.kitchen": "Kitchen",
+            "light.office": "Office",
+            "light.bedroom": "Bedroom",
+        },
+        "plan": {
+            "light.living_room": [[hm(18, 45), hm(22, 50)]],
+            "light.kitchen": [[hm(19, 10), hm(20, 5)], [hm(22), hm(22, 20)]],
+            "light.office": [[hm(20, 28), hm(21, 30)]],
+            "light.bedroom": [[hm(22, 30), hm(23, 20)]],
+        },
+        "today": [
+            {**r, **more}
+            for r, more in (
+                lit("living_room", hm(18, 45), hm(22, 50), [[hm(18, 45), None]]),
+                lit("kitchen", hm(19, 10), hm(20, 5), [[hm(19, 10), hm(20, 5)]], closed=hm(20, 5)),
+                lit("office", hm(20, 28), hm(21, 30), [], "no_answer", 3),
+            )
+        ],
+        "past": [
+            night("2026-11-19", 5, hm(18, 41), hm(23, 25), [("office", hm(21, 10), hm(21, 25), "unavailable")]),
+            night("2026-11-18", 6, hm(18, 41), hm(23, 25)),
+            night("2026-11-17", 4, hm(18, 52), hm(23, 10)),
+        ],
+    },
+}
+EVENING_JOURNAL = [
+    (118, "tv_standby", "TV standby", "standby_cut", "standby_off", "TV plug · 6 W", "ok"),
+    (117, "away_lights", "Away lights", "presence_sim", "sim_on", "Living room lamp", "ok"),
+    (92, "away_lights", "Away lights", "presence_sim", "sim_on", "Kitchen ceiling", "ok"),
+    (37, "away_lights", "Away lights", "presence_sim", "sim_off", "Kitchen ceiling", "ok"),
+    (13, "away_lights", "Away lights", "presence_sim", "sim_failed", "Office desk lamp · no answer", "failed"),
+]
+
+
+def evening_snapshot():
+    calm = {"leak_guard": "armed", "presence_sim": None, "auto_off": "armed", "presence_light": "armed"}
+    rules = [{**r, "state": calm.get(r["type"], r["state"])} for r in RULES if calm.get(r["type"], "") is not None]
+    keep = ("fridge_plugs", "timed_plugs", "tv_standby", "front_lock", "bedroom_covers", "kitchen_leak")
+    rules = [{**r, "state": "armed", "detail": ""} for r in rules if r["id"] in keep]
+    keys = ("rule", "name", "type", "action", "detail", "result")
+    journal = [{"ts": EVENING_TS - m * 60, **dict(zip(keys, line, strict=True))} for m, *line in EVENING_JOURNAL]
+    return {
+        **snapshot([*rules, SIMULATION]),
+        "cycles": [],
+        "restored": None,
+        "journal": journal,
+        "lamps": {"light.living_room": "on", "light.kitchen": "off"},
+    }
+
+
 def hass_data(snap):
     states = {
         entity_id: {
             "entity_id": entity_id,
-            "state": state,
+            "state": snap.get("lamps", {}).get(entity_id, state),
             "attributes": {
                 "friendly_name": name,
                 **({"unit_of_measurement": UNITS[entity_id]} if entity_id in UNITS else {}),
@@ -798,6 +872,7 @@ CLICK = """async (selector) => {
 # Each panel state of the README: the tab and the clicks after loading.
 SHOTS = [
     {"file": "panel-activity", "tab": "activity"},
+    {"file": "panel-simulation", "tab": "activity", "evening": True},
     {"file": "panel-rules", "tab": "rules"},
     {"file": "panel-rule-edit", "tab": "rules", "clicks": ['[data-edit="kitchen_leak"]']},
     {"file": "panel-rooms", "tab": "rooms", "clicks": ['[data-toggle-room="4"]']},
@@ -833,6 +908,7 @@ CARD_SHOTS = [
     {"file": "card-mini-full", "tag": "house-rules-mini-card", "width": 492, "config": {}, "toggle": True},
     {"file": "card-timers", "tag": "house-rules-timers-card", "width": 492, "config": {}},
     {"file": "card-activity", "tag": "house-rules-activity-card", "width": 492, "config": {"limit": 8}},
+    {"file": "card-simulation", "tag": "house-rules-simulation-card", "width": 492, "config": {}, "evening": True},
     {"file": "card-power", "tag": "house-rules-power-card", "width": 412, "config": {}},
 ]
 
@@ -870,7 +946,7 @@ body {{ padding: {padding}px; }}
 </style></head><body><div id="root"></div></body></html>"""
 
 
-def open_page(browser, name, theme, width, scale, padding):
+def open_page(browser, name, theme, width, scale, padding, now=NOW):
     """A page that mimics Home Assistant, with the frontend modules served from the repository."""
     context = browser.new_context(
         viewport={"width": width, "height": 200},
@@ -881,7 +957,7 @@ def open_page(browser, name, theme, width, scale, padding):
     )
     page = context.new_page()
     page.on("pageerror", lambda err: print(f"{name}: page error: {err}"))
-    page.clock.set_fixed_time(NOW)
+    page.clock.set_fixed_time(now)
     html = page_html(theme, padding)
 
     def serve(route):
@@ -902,10 +978,16 @@ def open_page(browser, name, theme, width, scale, padding):
 def render_panel(browser, shot, theme):
     name = shot["file"] + ("-dark" if theme == "dark" else "")
     context, page = open_page(
-        browser, name, theme, 390 if shot.get("phone") else PANEL_WIDTH, 2 if shot.get("phone") else 1, 0
+        browser,
+        name,
+        theme,
+        390 if shot.get("phone") else PANEL_WIDTH,
+        2 if shot.get("phone") else 1,
+        0,
+        EVENING if shot.get("evening") else NOW,
     )
     page.add_script_tag(url=f"{STATIC}/house-rules-panel.js?v=1", type="module")
-    snap = snapshot()
+    snap = evening_snapshot() if shot.get("evening") else snapshot()
     if shot.get("phone"):
         page.set_viewport_size({"width": 390, "height": 520})
         snap["settings"] = {**snap["settings"], "phone_header": shot["phone"]}
@@ -917,8 +999,8 @@ def render_panel(browser, shot, theme):
     context.close()
 
 
-def open_card(browser, name, theme, width, snap, tag, config, toggle=False, scale=2):
-    context, page = open_page(browser, name, theme, width, scale, 16)
+def open_card(browser, name, theme, width, snap, tag, config, toggle=False, scale=2, now=NOW):
+    context, page = open_page(browser, name, theme, width, scale, 16, now)
     page.add_script_tag(url=f"{STATIC}/house-rules-cards.js?v=1", type="module")
     page.evaluate(CARD_MOUNT, [hass_data(snap), tag, config, toggle, theme == "dark"])
     page.wait_for_timeout(200)
@@ -928,7 +1010,15 @@ def open_card(browser, name, theme, width, snap, tag, config, toggle=False, scal
 def render_card(browser, shot, theme):
     name = shot["file"] + ("-dark" if theme == "dark" else "")
     context, page = open_card(
-        browser, name, theme, shot["width"], snapshot(), shot["tag"], shot["config"], shot.get("toggle", False)
+        browser,
+        name,
+        theme,
+        shot["width"],
+        evening_snapshot() if shot.get("evening") else snapshot(),
+        shot["tag"],
+        shot["config"],
+        shot.get("toggle", False),
+        now=EVENING if shot.get("evening") else NOW,
     )
     save(name, page.locator("#root").screenshot(animations="disabled"))
     context.close()

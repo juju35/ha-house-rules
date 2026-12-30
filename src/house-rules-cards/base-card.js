@@ -23,10 +23,15 @@ export class HouseRulesBase extends HTMLElement {
     const first = !this._hass;
     this._hass = hass;
     // Home Assistant sets hass at every state change anywhere: redraw only when what the card shows depends on it.
-    const key = `${hrLang(hass)}|${Boolean(hass?.themes?.darkMode)}`;
+    const key = `${hrLang(hass)}|${Boolean(hass?.themes?.darkMode)}|${this.watched(hass)}`;
     if (first || !this._unsub) this._unsub = hrSubscribe(hass, (data) => this._update(data));
     else if (key !== this._hassKey) this._render();
     this._hassKey = key;
+  }
+
+  /** What the card reads in Home Assistant's states, as one text (a subclass that does says it). */
+  watched() {
+    return '';
   }
 
   connectedCallback() {
@@ -58,7 +63,7 @@ export class HouseRulesBase extends HTMLElement {
   vars() {
     const n = this.night;
     const t = this.tones();
-    return `--hr-sky:${n ? '#1E2533' : '#EEF2F8'};--hr-ground:${n ? '#4B5563' : '#C9CED6'};--hr-tile:${n ? 'rgba(255,255,255,.05)' : '#F7F8FA'};--hr-red:${t.red[0]};--hr-red-bg:${t.red[1]};`;
+    return `--hr-sky:${n ? '#1E2533' : '#EEF2F8'};--hr-ground:${n ? '#4B5563' : '#C9CED6'};--hr-tile:${n ? 'rgba(255,255,255,.05)' : '#F7F8FA'};--hr-red:${t.red[0]};--hr-red-bg:${t.red[1]};--hr-amber:${t.amber[0]};--hr-amber-bg:${t.amber[1]};--hr-green:${t.green[0]};--hr-green-bg:${t.green[1]};`;
   }
 
   icon(icon, tone, size = 40) {

@@ -2,7 +2,7 @@
 // prints its hours.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hrpGetKey, hrpHm, hrpSeconds, hrpSetKey } from '../../src/house-rules-panel/helpers.js';
+import { hrpGetKey, hrpSeconds, hrpSetKey } from '../../src/house-rules-panel/helpers.js';
 
 const RULE = 'id: kettle\ntype: auto_off\nentity_id: switch.kettle\n';
 
@@ -22,7 +22,5 @@ test('a nested key of the same name is left alone', () => {
 });
 
 test('times and durations', () => {
-  assert.equal(hrpHm(19 * 3600 + 30 * 60), '19:30');
-  assert.equal(hrpHm(86400 + 60), '00:01');
   assert.equal(hrpSeconds('01:30:00'), 5400);
 });

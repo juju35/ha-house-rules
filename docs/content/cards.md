@@ -6,7 +6,7 @@ subtitle: The House Rules cards and how to add them to a dashboard.
 ---
 
 > [!SUMMARY]
-> Five cards come with House Rules, nothing to install: add them like any card (edit a dashboard → **Add card** → search for *House Rules*).
+> Six cards come with House Rules, nothing to install: add them like any card (edit a dashboard → **Add card** → search for *House Rules*).
 
 ## Which card?
 
@@ -17,6 +17,7 @@ subtitle: The House Rules cards and how to add them to a dashboard.
 | **Timers** | The kitchen tablet: the running timers, with +15 and turn off |
 | **Activity** | Understanding what the rules do |
 | **Power margin** | Seeing how much is left before the breaker trips, and what was shed |
+| **Presence simulation** | On holiday: checking from afar that the house looks lived in |
 
 On every card, the round button at the top right opens the panel on the matching tab. Only administrators see it, like the panel.
 
@@ -77,3 +78,18 @@ type: custom:house-rules-power-card
 > On the hallway tablet: the oven is on, the margin turns amber at 1.6 kVA left; the water heater was shed at 18:42 and comes back once the house is under 7 kVA.
 
 With several load shedding rules, pick one with `rule: <its id>`.
+
+## Presence simulation
+
+The house as a passer-by sees it: each window is lit when the room's light really is, and an orange mark shows a room whose light did not come on. Below, the evening of each room — what was done, what is planned, and what was not done, with the reason. **Retry** asks a silent light again. In the morning, *Last night* lists what was missed; **History** opens the evenings before.
+
+![Presence simulation card](shot:card-simulation|368)
+
+```yaml
+type: custom:house-rules-simulation-card
+```
+
+> [!EXAMPLE]
+> On holiday, you open the dashboard at 20:42: the living room is lit until 22:50, the kitchen was on from 19:10 to 20:05, and the office lamp does not answer. A neighbour can check its plug.
+
+With several simulations, the card follows the one running; pick one with `rule: <its id>`.

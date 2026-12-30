@@ -14,9 +14,18 @@ The picture at the top changes with the tab, and it is not only decoration: it s
 
 ## Activity
 
-What is happening now: alerts (acknowledge, snooze), tonight's presence simulation while it runs (when each light goes on and off), the appliances running a cycle (their estimated end, energy, cost and next maintenance), running timers and plugs in standby counting down (+15 min, turn off — after a restart, a badge says they were restored), rooms lit by presence, and the state of every rule (**Resume** one that is paused or stepped back).
+What is happening now: alerts (acknowledge, snooze), tonight's presence simulation, the appliances running a cycle (their estimated end, energy, cost and next maintenance), running timers and plugs in standby counting down (+15 min, turn off — after a restart, a badge says they were restored), rooms lit by presence, and the state of every rule (**Resume** one that is paused or stepped back).
 
 ![Activity tab](shot:panel-activity|700)
+
+### While the presence simulation runs
+
+The picture at the top becomes the house, its windows lit as your lights really are. Each room has its line: done, planned, or not done and why. A light that does not answer is asked again by itself; **Retry** asks at once. Until noon, *Last night* says what was missed, and **History** opens the last seven evenings.
+
+![Activity tab, a presence simulation running](shot:panel-simulation|700)
+
+> [!EXAMPLE]
+> *1 to check* at the top: the office lamp gives no answer. Its plug was switched off at the wall; once it is back on, the rule lights it by itself.
 
 ## Load shedding
 

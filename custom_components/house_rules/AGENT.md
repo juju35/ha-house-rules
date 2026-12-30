@@ -28,13 +28,14 @@ custom_components/house_rules/
 │   ├── buttons.py   #   button_press (event entity / action sensor / bus event -> shortcuts, HA actions, ack/pause/nap)
 │   ├── energy.py    #   standby_cut (power under a threshold), load_shedding (cut / restore in order, `during`)
 │   ├── guards.py    #   cold_guard (temperature / door, escalation), doorbell (pause, flash, chime, camera)
-│   └── house.py     #   departure_check (left on when everyone left, fix), presence_sim (recorder history replay)
+│   ├── house.py     #   departure_check (left on when everyone left, fix), presence_sim (recorder history replay)
+│   └── evening.py   #   what presence_sim really did: a record per period, the last seven evenings
 ├── importer.py      # proposals from labels and automations.yaml (heuristics)
-├── websocket.py     # house_rules/subscribe (any user; config for admins), action, timer, rule/save|delete|yaml,
+├── websocket.py     # house_rules/subscribe (any user; config for admins), action, timer, simulation/retry, rule/save|delete|yaml,
 │                    #   section/save, yaml/enable, reload, import/analyze|apply, vacation
 ├── panel.py         # static path, panel "house-rules" (admin), icon set + badge modules, cards as resources
 ├── entity.py / switch.py / sensor.py / button.py  # per-rule entities added/removed with the rules (SIGNAL_RULES)
-├── frontend/house-rules-cards.js   # 4 cards + shared helpers (window.__houseRulesShared) the panel reuses
+├── frontend/house-rules-cards.js   # 6 cards + shared helpers (window.__houseRulesShared) the panel reuses
 ├── frontend/house-rules-panel.js   # panel: loads the cards module first, then draws its own content
 ├── frontend/house-rules-icons.js   # icon set house-rules:emblem
 └── frontend/house-rules-badge.js   # sidebar badge: alerts (red) else timers (accent)

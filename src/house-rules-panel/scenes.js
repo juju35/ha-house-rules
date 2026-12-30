@@ -37,6 +37,11 @@ const HS_BACK = {
     const hedge = `M0 ${HS_FLOOR}${Array.from({ length: Math.ceil(HS_W / 22) }, (_, i) => `a11 ${7 + ((i * 5) % 4)} 0 0 1 22 0`).join('')}Z`;
     return `${hsWall(n ? '#1d1b3c' : '#d9d3f5', n ? '#46395f' : '#fbe9e4')}${n ? hsStars() : hsClouds()}${hsPath(hedge, n ? '#2b3f4d' : '#b7d5a5')}${hsFloor(n ? '#34513f' : '#86bf62', n ? '#48694f' : '#a2d57c')}`;
   },
+  // Tonight's simulation: the dusk or the night over the garden
+  presence: (n) => {
+    const hill = (y, step, rise) => `M0 ${HS_FLOOR - y}${`q${step / 4} ${-rise} ${step / 2} ${-rise / 3}t${step / 2} ${rise / 3}`.repeat(Math.ceil(HS_W / step))}V${HS_FLOOR}H0Z`;
+    return `${hsWall(n ? '#101a36' : '#cfdcf2', n ? '#3c4777' : '#fbc9a2')}${n ? hsStars() : hsClouds()}${hsPath(hill(9, 230, 9), n ? '#1d2b4d' : '#c9b7c6', 'opacity=".75"')}${hsPath(hill(4, 290, 7), n ? '#17233f' : '#a9b79b')}${hsFloor(n ? '#2c4438' : '#7fae6c', n ? '#3d5c4a' : '#9cc784')}`;
+  },
   journal: (n) => {
     const dot = (x) => hsDot(x, x, 1.3, n ? '#fff' : '#5b8a5b', `opacity="${n ? 0.05 : 0.16}"`);
     return hsWall(n ? '#22302b' : '#dfeadd', n ? '#1a2622' : '#c8dac6', [24, 24, dot(6) + dot(18)], n ? '#33443d' : '#f4f8f2') + hsFloor(n ? '#4b382c' : '#b48457', n ? '#5f4838' : '#9b6e45', true);
@@ -199,23 +204,15 @@ function hsRules({ d, n }) {
 // Six rooms, given to the configured ones by their name (the others take what is left, those with something on first):
 // lit while one of their lights is on, someone while their presence sensor sees one, the shutter as their cover, z's
 // during a nap.
-const HS_CELLS = [
-  ['bed', /bed|chambre|nurser|schlaf|kinder|dormi|camera|slaap|sypial|sov|спал|hál|spáln|spaln/i],
-  ['bath', /bath|shower|toilet|salle.?de.?b|douche|wc|bad|ba[ñn]o|bagno|łazien|ванн|fürd|koupel|kopal/i],
-  ['office', /office|desk|study|bureau|büro|oficina|ufficio|kantoor|biur|kontor|кабин|iroda|pracov/i],
-  ['kitchen', /kitchen|cuisine|küche|cocina|cucina|keuken|kuchn|kök|køkken|кухн|konyh|kuchy|kuhin/i],
-  ['hall', /hall|entr|couloir|corridor|flur|diele|pasillo|ingresso|gang|przedpok|коридор|előszob|chodb|hodnik|stair|escalier/i],
-  ['living', /living|lounge|salon|s[ée]jour|wohn|sal[oó]n|soggiorno|woon|stue|vardag|гостин|nappali|ob[ýy]v|dnevn/i],
-];
 /** The configured room shown in each of the six cells: { bed: name | undefined, … }. */
 export function hrpRoomCells(rooms, busy = () => false) {
   const left = Object.keys(rooms || {}).sort((a, b) => Number(busy(b)) - Number(busy(a)));
   const cells = {};
-  for (const [cell, re] of HS_CELLS) {
+  for (const [cell, re] of hrs().roomKinds) {
     const i = left.findIndex((name) => re.test(`${name} ${rooms[name]?.area || ''}`));
     if (i >= 0) cells[cell] = left.splice(i, 1)[0];
   }
-  for (const [cell] of HS_CELLS) if (!cells[cell] && left.length) cells[cell] = left.shift();
+  for (const [cell] of hrs().roomKinds) if (!cells[cell] && left.length) cells[cell] = left.shift();
   return cells;
 }
 /** What the scene reads in Home Assistant's states, as one text: the header is drawn again when it changes. */
@@ -231,7 +228,7 @@ function hsRooms({ d, n, states }) {
   const present = (name) => list(rooms[name], 'presence').some(isOn) || (d.presence || []).some((p) => p.room === name && p.present);
   const lights = (name) => list(rooms[name], 'light', 'lights').some(isOn) || (d.presence || []).some((p) => p.room === name);
   const cells = hrpRoomCells(rooms, (name) => lights(name) || present(name));
-  const lit = Object.fromEntries(HS_CELLS.map(([c]) => [c, Boolean(cells[c]) && lights(cells[c])]));
+  const lit = Object.fromEntries(hrs().roomKinds.map(([c]) => [c, Boolean(cells[c]) && lights(cells[c])]));
   const seen = (c) => Boolean(cells[c]) && present(cells[c]);
   const nap = (c) => (d.conditions?.napping || []).includes(cells[c]);
   const covers = (c) => list(rooms[cells[c]], 'cover', 'covers');
@@ -383,15 +380,26 @@ function hsSettings({ d, n, now }) {
   return s + hsShadow(160, 140) + hsRect(16, 70, 288, 5, wood, 1) + hsRect(16, 74, 288, 1.5, edge) + hsRect(26, 75.5, 7, 10.5, edge) + hsRect(287, 75.5, 7, 10.5, edge) + hsRect(110, 75.5, 60, 9, wood, 1) + hsRect(134, 79, 12, 2, '#e2c08a', 1) + hsRect(247, 62, 34, 8, '#d9423f', 1.5) + hsRect(245, 60, 38, 3.5, '#b5302e', 1) + hsRect(261, 64, 6, 3, '#ffd36b', 0.6) + cog(165, 63.4, 0.72, metal, 8) + cog(176, 66, 0.46, '#d9a441', 6);
 }
 
-const HS_SCENES = { activity: hsActivity, power: hsPower, rules: hsRules, rooms: hsRooms, journal: hsJournal, suggestions: hsSuggestions, yaml: hsYaml, settings: hsSettings };
+// ---------- Activity while the presence simulation runs: the house from outside ----------
+/** The simulations whose evening the Activity tab shows: running, or already started today. */
+export const hrpSims = (d) => (d?.rules || []).filter((r) => r.type === 'presence_sim' && r.simulation && (r.attributes?.running || r.simulation.today.length || hrpLastNight(r)));
+/** Last night's evening is still shown until noon (and while the simulation runs). */
+export const hrpLastNight = (r, now = Date.now()) => {
+  const last = r.simulation.past[0];
+  const yesterday = new Date(Date.parse(r.simulation.day) - 86400000).toISOString().slice(0, 10);
+  return last?.day === yesterday && (r.attributes?.running || now / 1000 - r.simulation.midnight < 43200);
+};
+const hsPresence = ({ n, sims }) => `<g transform="translate(-78 5)">${hrs().house(sims.filter((sim) => sim.running).flatMap((sim) => hrs().sim.house(sim)), n)}</g>`;
+
+const HS_SCENES = { presence: hsPresence, activity: hsActivity, power: hsPower, rules: hsRules, rooms: hsRooms, journal: hsJournal, suggestions: hsSuggestions, yaml: hsYaml, settings: hsSettings };
 
 /**
  * The header's drawing for a tab. `state`: `d` (the panel's data), `n` (dark theme), `states` (hass.states), `yaml`
  * (the YAML tab's editor), `name` (entity id → its name), `now`.
  */
 export function hrpScene(tab, state) {
-  const key = HS_SCENES[tab] ? tab : 'activity';
-  const s = { states: {}, name: (e) => e, now: new Date(), ...state, d: state.d || {} };
+  const key = tab === 'activity' && state.sims?.some((sim) => sim.running) ? 'presence' : HS_SCENES[tab] ? tab : 'activity';
+  const s = { states: {}, sims: [], name: (e) => e, now: new Date(), ...state, d: state.d || {} };
   hsReset();
   return `<svg class="hs-back" aria-hidden="true" width="${HS_W}" height="${HS_H}" viewBox="0 0 ${HS_W} ${HS_H}">${HS_BACK[key](s.n)}</svg><svg class="hr-scene" aria-hidden="true" data-scene="${key}" viewBox="0 0 320 ${HS_GROUND + 2}">${HS_SCENES[key](s)}</svg>`;
 }

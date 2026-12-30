@@ -14,7 +14,7 @@ from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from ruamel.yaml import YAML
 
-from .const import DOMAIN, SIGNAL_UPDATE
+from .const import DOMAIN, PRESENCE_SIM, SIGNAL_UPDATE
 from .importer import analyze
 from .manager import HouseRules
 from .yamlsource import ConflictError, YamlError
@@ -41,6 +41,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_action,
         ws_timer,
         ws_presence,
+        ws_simulation_retry,
         ws_rule_save,
         ws_rule_delete,
         ws_rule_yaml,
@@ -176,6 +177,29 @@ async def ws_presence(hass: HomeAssistant, connection: websocket_api.ActiveConne
         rule.extend(msg["minutes"])  # type: ignore[attr-defined]
     else:
         await rule.async_turn_off()  # type: ignore[attr-defined]
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/simulation/retry",
+        vol.Required("rule"): str,
+        vol.Required("entity_id"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_simulation_retry(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Presence simulation: ask a light that did not light again, now."""
+    if (manager := _manager(hass)) is None:
+        return _not_loaded(connection, msg)
+    rule = manager.rules.get(msg["rule"])
+    if rule is None or rule.type != PRESENCE_SIM or msg["entity_id"] not in rule.controlled():
+        connection.send_error(msg["id"], "not_found", "Not a light of this simulation")
+        return
+    _check_control(connection, [msg["entity_id"]])
+    await rule.async_retry(msg["entity_id"])  # type: ignore[attr-defined]
     connection.send_result(msg["id"])
 
 

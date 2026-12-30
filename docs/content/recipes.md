@@ -356,7 +356,7 @@ escalation:
 
 > Type in the panel: **`presence_sim`**
 
-While **Vacation mode** is on, between 18:00 and 23:30, the lights do what they did a week before, give or take 15 minutes. **Test** writes today's plan in the Journal.
+While **Vacation mode** is on, between 18:00 and 23:30, the lights do what they did a week before, give or take 15 minutes. **Test** writes today's plan in the Journal, and the **Presence simulation** card shows from afar what really happened.
 
 ```yaml
 id: away_lights
