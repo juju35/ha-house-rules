@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
+import base64
+import copy
 import csv
 import io
+import zipfile
 from unittest.mock import patch
 
 import pytest
@@ -12,7 +16,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_mock_service
 
-from custom_components.house_rules.proof import KEEP, STORE_KEY, Proof
+from custom_components.house_rules.proof import KEEP, STORE_KEY, Proof, status
+from custom_components.house_rules.rules.dimming import ANSWER
 from custom_components.house_rules.schema import validate_rule
 
 from .test_new_rules import _freeze, calls, entities, start, tick  # noqa: F401 - the fixtures
@@ -51,6 +56,9 @@ async def state(hass, entity, value, **attributes):
 
 
 async def running(hass, calls, text=RULE, power="6000"):  # noqa: F811
+    for switch, value in (("switch.pump_dimming", "off"), ("switch.battery_charge", "on")):
+        if hass.states.get(switch) is None:
+            await state(hass, switch, value)
     await state(hass, "binary_sensor.signal", "off")
     await state(hass, "sensor.pump", power, unit_of_measurement="W")
     return await start(hass, text, calls)
@@ -80,7 +88,11 @@ async def test_a_group_is_told_at_once_and_given_back_with_the_signal(hass: Home
     assert rule.current_state() == "armed"
     assert not calls["notify.phone"]
     shown = rule.attributes()
-    assert shown["proof"] == {"signals": 1, "complied": 1, "late": 0, "unknown": 0, "years": [dt_util.now().year]}
+    assert shown["proof"] == {
+        "signals": 1,
+        **{"complied": 1, "late": 0, "released": 0, "above": 0, "unknown": 0},
+        "years": [dt_util.now().year],
+    }
     assert shown["signals"][0]["before"] == 6000
     assert shown["signals"][0]["status"] == "complied"
     assert shown["signals"][0]["end"] - shown["signals"][0]["start"] >= 3 * 3600
@@ -332,11 +344,12 @@ async def test_the_proof_keeps_the_highest_power_of_each_minute(hass: HomeAssist
     await state(hass, "binary_sensor.signal", "off")
     await tick(hass, 8 * 60)
     event = manager.proof.events[0]
-    during = [w for m, w in event["samples"] if event["start"] <= m < event["end"]]
+    samples = [(event["first"] + i * 60, w) for i, w in enumerate(event["watts"])]
+    during = [w for m, w in samples if event["start"] <= m < event["end"]]
     assert during[:3] == [6000, 3600, 4700]
     assert None in during
-    assert len([m for m, _ in event["samples"] if m + 60 <= event["start"]]) == 5
-    assert 5 <= len([m for m, _ in event["samples"] if m >= event["end"]]) <= 6
+    assert len([m for m, _ in samples if m + 60 <= event["start"]]) == 5
+    assert 5 <= len([m for m, _ in samples if m >= event["end"]]) <= 6
 
     lines = list(csv.DictReader(io.StringIO(manager.proof.export(2026))))
     line = lines[0]
@@ -349,7 +362,9 @@ async def test_the_proof_keeps_the_highest_power_of_each_minute(hass: HomeAssist
     assert line["under_limit_after_s"] == "10"
     assert [m["phase"] for m in lines][:6] == ["before"] * 5 + ["during"]
     assert {m["within_limit"] for m in lines} == {"yes", "no", ""}
-    assert manager.proof.export(None) == manager.proof.export(2026)
+    with zipfile.ZipFile(io.BytesIO(base64.b64decode(manager.proof.archive()))) as archive:
+        assert archive.namelist() == ["grid_dimming_2026.csv"]
+        assert archive.read("grid_dimming_2026.csv").decode("utf-8-sig") == manager.proof.export(2026)
     assert manager.proof.export(2025).count("\n") == 1
 
 
@@ -365,8 +380,8 @@ async def test_the_proof_is_kept_two_years(hass: HomeAssistant):
 
 async def test_a_name_is_never_a_formula(hass: HomeAssistant):
     proof = Proof(hass)
-    proof.open("grid", "=HYPERLINK(1)", 1_800_000_000, 4200, None)
-    assert next(csv.DictReader(io.StringIO(proof.export(None))))["group"] == "'=HYPERLINK(1)"
+    proof.open("grid", "=HYPERLINK(1)", 1_770_000_000, 4200, None)
+    assert next(csv.DictReader(io.StringIO(proof.export(2026))))["group"] == "'=HYPERLINK(1)"
 
 
 async def test_the_export_is_for_administrators(hass, hass_ws_client, hass_read_only_access_token, calls):  # noqa: F811
@@ -378,6 +393,248 @@ async def test_the_export_is_for_administrators(hass, hass_ws_client, hass_read_
     client = await hass_ws_client(hass, hass_read_only_access_token)
     await client.send_json_auto_id({"type": "house_rules/proof/export"})
     assert (await client.receive_json())["error"]["code"] == "unauthorized"
+
+
+# ---------- giving back, whatever the appliance does ----------
+WALLBOX = """
+settings: {notify: notify.phone}
+rules:
+  - id: grid
+    type: grid_dimming
+    signal: binary_sensor.signal
+    groups:
+      - {name: Wallbox, power: sensor.wallbox, command: number.wallbox_limit}
+"""
+
+
+async def wallbox(hass, calls, value="11", **attributes):  # noqa: F811
+    sets = async_mock_service(hass, "number", "set_value")
+    await state(hass, "sensor.wallbox", "11", unit_of_measurement="kW")
+    await state(hass, "number.wallbox_limit", value, unit_of_measurement="kW", step=0.5, **attributes)
+    return sets, await running(hass, calls, WALLBOX)
+
+
+async def obey(hass, value):
+    await state(hass, "number.wallbox_limit", value, unit_of_measurement="kW", step=0.5)
+    await state(hass, "sensor.wallbox", value, unit_of_measurement="kW")
+
+
+async def test_a_number_the_appliance_rounds_is_not_changed_by_hand(hass: HomeAssistant, calls):  # noqa: F811
+    sets, _ = await wallbox(hass, calls)
+    await state(hass, "binary_sensor.signal", "on")
+    await obey(hass, "4.0")
+    await state(hass, "binary_sensor.signal", "off")
+    assert [c.data["value"] for c in sets] == [4.2, 11]
+
+
+async def test_a_number_unavailable_at_first_is_read_before_it_is_set(hass: HomeAssistant, calls):  # noqa: F811
+    sets, manager = await wallbox(hass, calls, "unavailable")
+    await state(hass, "binary_sensor.signal", "on")
+    await tick(hass, 60)
+    assert not sets
+    assert [e["result"] for e in manager.journal if e["action"] == "dimmed"] == ["failed"]
+    # Told as soon as it answers.
+    await state(hass, "number.wallbox_limit", "11", unit_of_measurement="kW", step=0.5)
+    assert [c.data["value"] for c in sets] == [4.2]
+    await obey(hass, "4.2")
+    await state(hass, "binary_sensor.signal", "off")
+    assert sets[-1].data["value"] == 11
+
+
+async def test_a_number_that_does_not_tell_its_value_goes_back_to_its_highest(hass: HomeAssistant, calls):  # noqa: F811
+    sets, _ = await wallbox(hass, calls, "unknown", max=16)
+    await state(hass, "binary_sensor.signal", "on")
+    await state(hass, "binary_sensor.signal", "off")
+    assert [c.data["value"] for c in sets] == [4.2, 16]
+
+
+async def test_unavailable_at_the_end_a_group_is_given_back_once_it_answers(hass: HomeAssistant, calls):  # noqa: F811
+    manager = await running(hass, calls)
+    await state(hass, "binary_sensor.signal", "on")
+    await state(hass, "switch.pump_dimming", "unavailable")
+    await state(hass, "binary_sensor.signal", "off")
+    with patch.object(manager, "save") as save, patch.object(manager, "async_save_now") as save_now:
+        await tick(hass, 600)
+    assert not save.called
+    assert not save_now.called
+    assert not calls["switch.turn_off"]
+    assert [e["result"] for e in manager.journal if e["action"] == "given_back"] == ["failed"]
+    await state(hass, "switch.pump_dimming", "on")
+    assert entities(calls["switch.turn_off"]) == ["switch.pump_dimming"]
+    assert manager.rules["grid"].held == {}
+
+
+async def test_cancelled_while_unavailable_it_is_given_back_later(hass: HomeAssistant, calls):  # noqa: F811
+    manager = await running(hass, calls)
+    await state(hass, "binary_sensor.signal", "on")
+    await state(hass, "switch.pump_dimming", "unavailable")
+    await manager.rules["grid"].async_cancel()
+    await tick(hass, 30)
+    await state(hass, "switch.pump_dimming", "on")
+    assert len(calls["switch.turn_off"]) == 1
+    assert group(manager)["state"] == "released"
+
+
+@pytest.mark.parametrize("answers", [True, False])
+async def test_an_appliance_that_does_not_answer_holds_no_other(hass: HomeAssistant, calls, freezer, answers):  # noqa: F811
+    await state(hass, "sensor.wallbox", "11", unit_of_measurement="kW")
+    await state(hass, "sensor.battery", "5000", unit_of_measurement="W")
+    await state(hass, "number.wallbox_limit", "11", unit_of_measurement="kW")
+    answer = asyncio.Event()
+
+    async def slow(_call):
+        await answer.wait()
+
+    hass.services.async_register("number", "set_value", slow)
+    manager = await running(hass, calls, NUMBER)
+    hass.states.async_set("binary_sensor.signal", "on")
+    for _ in range(60):
+        await asyncio.sleep(0)
+    assert entities(calls["switch.turn_off"]) == ["switch.battery_charge"]
+    if answers:
+        answer.set()
+    else:
+        freezer.tick(ANSWER + 1)
+    await hass.async_block_till_done()
+    results = [e["result"] for e in manager.journal if e["action"] == "dimmed" and "Wallbox" in e["detail"]]
+    assert results == ["ok" if answers else "failed"]
+
+
+# ---------- a proof that says what happened ----------
+async def ended(hass, manager):
+    await state(hass, "binary_sensor.signal", "off")
+    return manager.rules["grid"].attributes()["signals"][0]["status"]
+
+
+async def test_given_back_before_the_end_is_not_complied(hass: HomeAssistant, calls):  # noqa: F811
+    manager = await running(hass, calls)
+    await state(hass, "binary_sensor.signal", "on")
+    await state(hass, "sensor.pump", "3000", unit_of_measurement="W")
+    await manager.rules["grid"].async_cancel()
+    await tick(hass, 600)
+    assert await ended(hass, manager) == "released"
+    assert manager.rules["grid"].attributes()["proof"]["complied"] == 0
+
+
+async def test_without_a_measure_it_is_not_complied(hass: HomeAssistant, calls):  # noqa: F811
+    manager = await running(hass, calls, power="3000")
+    await state(hass, "binary_sensor.signal", "on")
+    await tick(hass, 60)
+    await state(hass, "sensor.pump", "unavailable")
+    await tick(hass, 600)
+    assert await ended(hass, manager) == "unknown"
+    # A minute or two missed (a restart) change nothing.
+    await state(hass, "sensor.pump", "3000", unit_of_measurement="W")
+    await state(hass, "binary_sensor.signal", "on")
+    await tick(hass, 600)
+    await state(hass, "sensor.pump", "unavailable")
+    await tick(hass, 60)
+    await state(hass, "sensor.pump", "3000", unit_of_measurement="W")
+    await tick(hass, 60)
+    assert await ended(hass, manager) == "complied"
+
+
+async def test_a_signal_too_short_to_obey(hass: HomeAssistant, calls):  # noqa: F811
+    manager = await running(hass, calls)
+    await state(hass, "binary_sensor.signal", "on")
+    await tick(hass, 40)
+    assert await ended(hass, manager) == "above"
+
+
+async def test_a_limit_edited_during_a_signal(hass: HomeAssistant, calls):  # noqa: F811
+    manager = await running(hass, calls, power="4500")
+    await state(hass, "binary_sensor.signal", "on")
+    await tick(hass, 120)
+    raw = copy.deepcopy(manager.raw)
+    raw["rules"][0]["groups"][0]["limit"] = 4200
+    await manager._apply(raw)
+    await tick(hass, 180)
+    assert len(calls["switch.turn_on"]) >= 1
+    await state(hass, "binary_sensor.signal", "off")
+    lines = csv.DictReader(io.StringIO(manager.proof.export(dt_util.now().year)))
+    seen = [(m["limit_w"], m["within_limit"]) for m in lines if m["phase"] == "during" and m["within_limit"]]
+    assert seen[0] == ("4800.0", "yes")
+    assert seen[-1] == ("4200.0", "no")
+
+
+async def test_a_signal_left_open_by_a_sudden_stop(hass: HomeAssistant, calls, hass_storage):  # noqa: F811
+    now = dt_util.utcnow().timestamp()
+    past = Proof(hass)
+    lost = [past.open(rule, "Heat pump", now - 600, 4800, 6000.0) for rule in ("grid", "deleted")]
+    for event in lost:
+        event["asked"] = now - 600
+        past.sample(event, int((now - 600) // 60) * 60, 6000, now)
+    hass_storage[STORE_KEY] = {"version": 1, "key": STORE_KEY, "data": {"events": copy.deepcopy(past.events)}}
+    await state(hass, "binary_sensor.signal", "on")
+    await state(hass, "switch.pump_dimming", "on")
+    await state(hass, "sensor.pump", "3000", unit_of_measurement="W")
+    manager = await start(hass, RULE, calls)
+    await tick(hass, 10)
+    ours, deleted = manager.proof.events
+    # The rule that is gone: closed at its last minute. The other goes on, with the same signal.
+    assert deleted["end"] < now
+    assert status(deleted) == "unknown"
+    assert ours["end"] is None
+    assert group(manager)["since"] == pytest.approx(now - 600)
+    await state(hass, "binary_sensor.signal", "off")
+    assert len(manager.proof.events) == 2
+    # What the group had been told is taken back.
+    assert entities(calls["switch.turn_off"]) == ["switch.pump_dimming"]
+
+
+async def test_a_signal_nobody_saw_end(hass: HomeAssistant, calls):  # noqa: F811
+    manager = await running(hass, calls)
+    manager.proof.open("grid", "Heat pump", dt_util.utcnow().timestamp() - 60, 4800, 1.0)
+    await tick(hass, 600)
+    event = manager.proof.events[0]
+    assert event["ended_by"] == "interrupted"
+    assert len(event["watts"]) <= 2
+
+
+# ---------- notifications ----------
+async def test_the_end_of_a_signal_stays_notified(hass: HomeAssistant, calls):  # noqa: F811
+    await running(hass, calls, RULE.replace("    groups:", "    notify_signals: true\n    groups:"))
+    await state(hass, "binary_sensor.signal", "on")
+    await state(hass, "sensor.pump", "3000", unit_of_measurement="W")
+    await state(hass, "binary_sensor.signal", "off")
+    assert [c.data["message"] for c in calls["notify.phone"]] == [
+        "Heat pump: the grid operator asks for less (6000 W now)",
+        "Heat pump: back to normal",
+    ]
+
+
+async def test_each_late_group_has_its_notification(hass: HomeAssistant, calls):  # noqa: F811
+    text = RULE + "      - {name: Wallbox, signal: binary_sensor.signal, power: sensor.wb, command: switch.wb}\n"
+    await state(hass, "sensor.wb", "9000", unit_of_measurement="W")
+    await state(hass, "switch.wb", "off")
+    manager = await running(hass, calls, text)
+    await state(hass, "binary_sensor.signal", "on")
+    await tick(hass, 70)
+    tags = [c.data["data"]["tag"] for c in calls["notify.phone"]]
+    assert sorted(tags) == ["house_rules_grid_heat_pump", "house_rules_grid_wallbox"]
+    calls["notify.phone"].clear()
+    # One obeys: only its own goes.
+    await state(hass, "sensor.pump", "3000", unit_of_measurement="W")
+    assert [(c.data["message"], c.data["data"]["tag"]) for c in calls["notify.phone"]] == [
+        ("clear_notification", "house_rules_grid_heat_pump")
+    ]
+    assert manager.rules["grid"].current_state() == "alert"
+
+
+async def test_during_a_signal_the_panel_is_drawn_twice_a_minute_at_most(hass: HomeAssistant, calls):  # noqa: F811
+    manager = await running(hass, calls)
+    await state(hass, "binary_sensor.signal", "on")
+    await state(hass, "sensor.pump", "3000", unit_of_measurement="W")
+    with patch.object(manager, "update") as update:
+        for i in range(120):
+            await state(hass, "sensor.pump", str(3000 + 100 * (i % 2)), unit_of_measurement="W")
+            await tick(hass, 5)
+        moving = update.call_count
+        update.reset_mock()
+        await tick(hass, 600)
+    assert 9 <= moving <= 21
+    # Nothing moves: once a minute, for how long the signal lasts.
+    assert 9 <= update.call_count <= 11
 
 
 def test_what_the_schema_refuses():

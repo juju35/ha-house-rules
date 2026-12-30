@@ -34,6 +34,7 @@ from .const import (
     DOMAIN,
     EVENT_FIRED,
     EVENT_VACUUM_ROOM,
+    GRID_DIMMING,
     JOURNAL_DAYS,
     JOURNAL_SIZE,
     NOTIFY_ACTION_PREFIX,
@@ -203,6 +204,8 @@ class HouseRules:
         await self.source.async_load()
         self.starting = True
         await self._apply(self.source.raw, initial=True)
+        dimming = [rid for rid, r in self.rules.items() if r.type == GRID_DIMMING and not r.dry_run]
+        self.proof.close_lost(dimming)
         self.starting = False
         self._unsubs.append(async_track_time_interval(self.hass, self._async_watch, timedelta(seconds=WATCH_INTERVAL)))
         self._unsubs.append(self.hass.bus.async_listen("mobile_app_notification_action", self._on_notify_action))

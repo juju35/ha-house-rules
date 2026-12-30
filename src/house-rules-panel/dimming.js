@@ -7,7 +7,7 @@ import { hrwSpan } from "./wizard-rule.js";
 
 const HRP_DIM_TONE = { dimmed: 'green', under: 'green', above: 'amber', late: 'red', unmeasured: 'amber', unknown: 'amber' };
 const HRP_DIM_TEXT = { late: 'gd_above' };
-const HRP_DIM_STATUS = { complied: ['gd_complied', 'green'], late: ['gd_late', 'red'], running: ['in_progress', 'amber'], unknown: ['gd_unmeasured', 'amber'] };
+const HRP_DIM_STATUS = { complied: ['gd_complied', 'green'], late: ['gd_late', 'red'], released: ['gd_released', 'grey'], above: ['gd_above', 'amber'], running: ['in_progress', 'amber'], unknown: ['gd_unmeasured', 'amber'] };
 const HRP_DIM_FULL = 1.6; // The end of a bar: 1.6 times the limit, whose mark is always at the same place.
 
 // What a group is, from its name and what dims it, for its icon.
@@ -50,10 +50,11 @@ const HRP_DIM_METHODS = {
     const tone = HRP_DIM_TONE[g.state];
     const c = tone ? HRP_POWER_TONE[tone] : 'var(--secondary-text-color)';
     const width = g.power == null ? 0 : Math.min(100, (Math.max(0, g.power) / g.limit / HRP_DIM_FULL) * 100);
-    const since = g.since ? this.t('gd_since', { time: this.time(g.since), d: hrpDimSpan(Date.now() / 1000 - g.since) }) : '';
     const again = g.again_at > Date.now() / 1000 ? this.t('gd_again', { time: this.time(g.again_at) }) : '';
+    // On one line, whatever it says: the page does not move each time a group is asked again.
+    const since = again ? this.time(g.since) : g.since ? this.t('gd_since', { time: this.time(g.since), d: hrpDimSpan(Date.now() / 1000 - g.since) }) : '';
     const sub = [since, again].filter(Boolean).join(' · ');
-    return `<div class="lsrow"><div class="lsico" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}"><ha-icon icon="${hrpDimIcon(g)}"></ha-icon></div><div class="grow gdg"><div class="gdl"><span class="lsn">${hrpEsc(g.name)}</span><span class="lsv" style="color:${c}">${hrpEsc(this.t(HRP_DIM_TEXT[g.state] || `gd_${g.state}`))}</span></div><div class="gdbar" aria-hidden="true"><b style="width:${width.toFixed(1)}%;background:${c}"></b><i></i></div><div class="gdl lsm"><span>${hrpEsc(sub)}</span><span class="gdw">${kw(g.power)} / ${kw(g.limit)}</span></div></div></div>`;
+    return `<div class="lsrow"><div class="lsico" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}"><ha-icon icon="${hrpDimIcon(g)}"></ha-icon></div><div class="grow gdg"><div class="gdl"><span class="lsn">${hrpEsc(g.name)}</span><span class="lsv" style="color:${c}">${hrpEsc(this.t(HRP_DIM_TEXT[g.state] || `gd_${g.state}`))}</span></div><div class="gdbar" aria-hidden="true"><b style="width:${width.toFixed(1)}%;background:${c}"></b><i></i></div><div class="gdl lsm"><span class="gds">${hrpEsc(sub)}</span><span class="gdw">${kw(g.power)} / ${kw(g.limit)}</span></div></div></div>`;
   },
 
   dimProof(a) {
@@ -74,7 +75,7 @@ const HRP_DIM_METHODS = {
       const already = s.before != null && s.before <= s.limit && !s.under_after;
       const after = s.under_after == null ? '—' : already ? this.t('gd_already') : hrpDimSpan(s.under_after);
       const cells = [`${day(s.start)} ${this.time(s.start)}`, s.name, kw(s.before), hrpDimSpan((s.end || Date.now() / 1000) - s.start), after];
-      return `<tr>${cells.map((cell, i) => `<td class="c${i}" data-l="${i === 4 && already ? '' : hrpEsc(heads[i])}">${hrpEsc(cell)}</td>`).join('')}<td class="c5"><span class="lsv" style="color:${HRP_POWER_TONE[tone]}">${hrpEsc(this.t(text))}</span></td></tr>`;
+      return `<tr>${cells.map((cell, i) => `<td class="c${i}" data-l="${i === 4 && already ? '' : hrpEsc(heads[i])}">${hrpEsc(cell)}</td>`).join('')}<td class="c5"><span class="lsv" style="color:${HRP_POWER_TONE[tone] || 'var(--secondary-text-color)'}">${hrpEsc(this.t(text))}</span></td></tr>`;
     });
     const table = `<table class="gdt"><thead><tr>${heads.map((head) => `<th>${hrpEsc(head)}</th>`).join('')}<th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
     return this.box('mdi:history', this.t('gd_signals'), rows.length ? table : `<div class="lsm">${hrpEsc(this.t('gd_none'))}</div>`);
@@ -89,7 +90,7 @@ const HRP_DIM_METHODS = {
     return `<div class="gd"><div class="split"><div class="sgrid power">${now}${this.dimProof(a)}</div></div>${a.proof ? this.dimSignals(a) : ''}</div>`;
   },
 
-  /** The signals begun in `year` ('' for all of them), minute by minute, as a file. */
+  /** The signals begun in `year`, minute by minute, as a CSV file; '' for all the years, a file each in a zip. */
   async dimExport(year) {
     let answer;
     try {
@@ -99,7 +100,8 @@ const HRP_DIM_METHODS = {
       return;
     }
     // The mark at the start tells a spreadsheet that the names are in UTF-8.
-    this.saveFile(`\ufeff${answer.csv}`, `grid_dimming${year ? `_${year}` : ''}.csv`, 'text/csv');
+    if (year) this.saveFile(`\ufeff${answer.csv}`, `grid_dimming_${year}.csv`, 'text/csv;charset=utf-8');
+    else this.saveFile(Uint8Array.from(atob(answer.zip), (c) => c.charCodeAt(0)), 'grid_dimming.zip', 'application/zip');
   },
 };
 
@@ -109,6 +111,7 @@ export const HRP_DIM_CSS = `
   .gd { display: flex; flex-direction: column; gap: 16px; }
   .gdg { min-width: 0; }
   .gdl { display: flex; justify-content: space-between; gap: 8px; }
+  .gds { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .gdw { white-space: nowrap; }
   .gdbar { position: relative; height: 8px; border-radius: 4px; margin: 5px 0 4px; background: color-mix(in srgb, var(--primary-text-color, #212121) 12%, transparent); }
   .gdbar b { display: block; height: 100%; border-radius: 4px; }

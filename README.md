@@ -742,7 +742,7 @@ Attributes: `surplus` (W now), `surplus_on` (the loads it turned on), `surplus_k
 
 #### `grid_dimming` — when the grid operator asks for less
 
-In Germany (§ 14a EnWG), the grid operator may ask heat pumps, wallboxes, batteries and air conditioners to draw less for a while, through a signal at the meter. While the signal of a group is on, the rule watches the group's power: as soon as it is above `limit`, the group is told to draw less, and told again (after 20 s, 40 s, 100 s, then every 5 minutes) until it does. A group already under its limit is left alone. When the signal ends, the group is given back, never before: a signal that cannot be read any more changes nothing.
+In Germany (§ 14a EnWG), the grid operator may ask heat pumps, wallboxes, batteries and air conditioners to draw less for a while, through a signal at the meter. While the signal of a group is on, the rule watches the group's power: as soon as it is above `limit`, the group is told to draw less, and told again (after 20 s, 40 s, 100 s, then every 5 minutes) until it does. A group already under its limit is left alone. When the signal ends, the group is given back, never before: a signal that cannot be read any more changes nothing. An appliance that is unavailable, or takes more than 30 seconds to answer, is tried again (at once when it is back) and never holds the other groups.
 
 ```yaml
 - id: grid_dimming
@@ -773,7 +773,7 @@ In Germany (§ 14a EnWG), the grid operator may ask heat pumps, wallboxes, batte
 |---|---|---|
 | `name` | required | Its name, different for each group (the proof is kept under it) |
 | `power` | required | The power of the group (W, or kW converted) |
-| `command` | required | What dims it: a `switch` or an `input_boolean`, turned on while dimmed; or a `number` or an `input_number`, set to the limit, then back to the value it had (left alone if someone changed it meanwhile) |
+| `command` | required | What dims it: a `switch` or an `input_boolean`, turned on while dimmed; or a `number` or an `input_number`, set to the limit, then back to the value it had, or to its highest one when it did not tell it (left alone if someone changed it meanwhile, by more than one step) |
 | `signal` | the rule's `signal` | The grid operator's signal for this group |
 | `limit` | `4200` | The most it may draw, in W. 4.2 kW is the least the German rules leave to a device; a heat pump over 11 kW gets 40 % of its rated power, and several devices behind one energy manager follow a formula: ask your installer |
 | `invert` | `false` | The switch is turned **off** to dim (an appliance cut altogether); `keep_on` doesn't turn it back on |
@@ -781,9 +781,9 @@ In Germany (§ 14a EnWG), the grid operator may ask heat pumps, wallboxes, batte
 
 **Cancel** gives every group back now, until the next signal. Switched off, deleted or renamed, the rule gives back the groups it holds. The [global conditions](#global-conditions), a pause or the master switch keep it from telling anything: better leave `respect` empty on this rule.
 
-**The proof.** The operator may ask to see that its signals were followed, two years back. Each signal is kept for two years with the highest power of the group in each minute, from 5 minutes before to 5 minutes after, a minute without a measure left empty. The panel's **Load shedding** tab exports it as CSV, one line per minute, for a year or for all of them (administrators only). It is a file of its own, `.storage/house_rules_dimming`: it stays when the rule is deleted, and even when House Rules is removed; it is part of Home Assistant's backups. The rule records what Home Assistant saw; whether it is enough for your grid operator is theirs to say. A rule in `dry_run` keeps no proof.
+**The proof.** The operator may ask to see that its signals were followed, two years back. Each signal is kept for two years with the highest power of the group in each minute, from 5 minutes before to 5 minutes after, a minute without a measure left empty. The panel's **Load shedding** tab exports it as CSV, one line per minute, for a year, or for all of them as a zip with a file for each (administrators only). It is a file of its own, `.storage/house_rules_dimming`: it stays when the rule is deleted, and even when House Rules is removed; it is part of Home Assistant's backups. The rule records what Home Assistant saw; whether it is enough for your grid operator is theirs to say. A signal is **Complied** when the group went under its limit in time and stayed there, **Late** when it was above for `comply_within`, **Given back** when the rule was cancelled, stopped or reached `max_duration` before the end, **Above the limit** when the signal was over before the group obeyed, and **Not measured** when more than a tenth of its minutes (and more than two) have no measure, or nobody saw it end. A rule in `dry_run` keeps no proof.
 
-Attributes: `groups` (`name`, `signal`, `since`, `state`, `power`, `limit`, `command`, `power_entity`, `ends`, `again_at`), `signals_from`, `signals` (the last 40: `name`, `start`, `end`, `before`, `limit`, `under_after`, `status`), `proof` (`signals`, `complied`, `late`, `unknown`, `years`). The state of a group: `idle`, `under`, `above`, `late`, `dimmed`, `released`, `unmeasured`, `unknown`. The [Load Shedding Card](https://github.com/juju35/ha-load-shedding-card) shows the rule on a dashboard.
+Attributes: `groups` (`name`, `signal`, `since`, `state`, `power`, `limit`, `command`, `power_entity`, `ends`, `again_at`), `signals_from`, `signals` (the last 40: `name`, `start`, `end`, `before`, `limit`, `under_after`, `status`), `proof` (`signals`, `complied`, `late`, `released`, `above`, `unknown`, `years`). The state of a group: `idle`, `under`, `above`, `late`, `dimmed`, `released`, `unmeasured`, `unknown`. The [Load Shedding Card](https://github.com/juju35/ha-load-shedding-card) shows the rule on a dashboard.
 
 #### `doorbell` — someone at the door
 

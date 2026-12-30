@@ -38,7 +38,7 @@ Shown once a load shedding rule has a limit (`max_power`). Today's power against
 
 ### When the grid operator asks for less
 
-With a `grid_dimming` rule, the tab starts with its groups: each one against its limit, whether it is dimmed, and since when. **Proof** counts the signals of the last two years, those complied with and those where a group stayed above its limit too long; **Export** saves them as a CSV file, one line per minute, to hand to the grid operator. Below, the last signals: how much the group drew before, how long the signal lasted, and how long it took to go under the limit.
+With a `grid_dimming` rule, the tab starts with its groups: each one against its limit, whether it is dimmed, and since when. **Proof** counts the signals of the last two years, those complied with and those where a group stayed above its limit too long; **Export** saves those of the year as a CSV file, one line per minute, to hand to the grid operator; **All years** saves a zip with a file for each year. Below, the last signals: how much the group drew before, how long the signal lasted, and how long it took to go under the limit.
 
 ![Load shedding tab with a grid operator's signal](shot:panel-dimming|700)
 

@@ -478,11 +478,13 @@ class Rule:
         image: str | None = None,
         extra: dict[str, Any] | None = None,
         buttons: bool = True,
+        about: str = "",
         **variables: Any,
     ) -> bool:
         """Notify with the rule's target, picture (or `image`), icon and link; `message` may be a template.
 
-        `extra`: more notification data (progress bar, sticky...), merged under the rule's own `data`."""
+        `extra`: more notification data (progress bar, sticky...), merged under the rule's own `data`.
+        `about`: what it is about, when the rule has several at once: each stays, replaced by its own next one only."""
         from ..manager import deep_merge
 
         message = self.render(message, variables)
@@ -491,13 +493,13 @@ class Rule:
             options = {**options, "data": deep_merge(extra, self.cfg.get("data") or {})}
         target = self.target()
         # Where it went, for taking it back later: the quiet hours may have started or ended meanwhile.
-        self.data[NOTIFIED_TO] = self.manager.notify_service(target)
+        self.data[NOTIFIED_TO + about] = self.manager.notify_service(target)
         return await self.manager.notify(
             target,
             title or self.name,
             message,
             critical,
-            tag=f"{DOMAIN}_{self.id}",
+            tag=f"{DOMAIN}_{self.id}{about}",
             options=options,
             rule=self,
             buttons=self.buttons() if buttons else (),
@@ -508,10 +510,10 @@ class Rule:
         quiet = self.cfg.get("quiet_notify") if self.manager.quiet() else None
         return quiet or self.cfg.get("notify")
 
-    async def clear_notification(self) -> None:
+    async def clear_notification(self, about: str = "") -> None:
         """Take the rule's last notification back (off the phones, resolved in Notify Hub), where it was sent."""
-        target = self.data.pop(NOTIFIED_TO, None) or self.target()
-        await self.manager.clear_notification(target, f"{DOMAIN}_{self.id}")
+        target = self.data.pop(NOTIFIED_TO + about, None) or self.target()
+        await self.manager.clear_notification(target, f"{DOMAIN}_{self.id}{about}")
 
     async def stop_alert_notification(self, alerting: bool) -> None:
         """The rule stops (edited, disabled, removed) while its alert is on: its notification goes too, or nothing

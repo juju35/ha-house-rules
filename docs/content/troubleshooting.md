@@ -92,6 +92,10 @@ It doesn't: a load already off is skipped, and never turned on when the power co
 
 If it says **Under the limit**, there is nothing to do: the group is told only when it goes above. **Power not measured** means its power sensor gives no value: the group was told all the same. **Above the limit** means it was told and does not obey: check that the command (the switch or the number) really acts on the device. A number set in amperes needs its `value`. **Given back** means the rule was cancelled, or reached its `max_duration`: the group is dimmed again at the next signal.
 
+## A signal is not marked Complied
+
+**Late**: the group stayed above its limit for a minute or more, once at least. **Given back**: the rule was cancelled, switched off or edited out before the end of the signal. **Above the limit**: the signal was too short for the group to obey. **Power not measured**: the power sensor gave no value for more than a tenth of the signal, so nothing proves it. The export shows each minute.
+
 ## I imported my automations, now what?
 
 They were turned off, not deleted: once the rules do the job, delete the automations yourself. If something is missing, turn the automation back on.

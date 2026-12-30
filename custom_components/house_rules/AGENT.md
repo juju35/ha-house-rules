@@ -31,7 +31,7 @@ custom_components/house_rules/
 │   ├── guards.py    #   cold_guard (temperature / door, escalation), doorbell (pause, flash, chime, camera)
 │   ├── house.py     #   departure_check (left on when everyone left, fix), presence_sim (recorder history replay)
 │   └── evening.py   #   what presence_sim really did: a record per period, the last seven evenings
-├── proof.py         # the signals of grid_dimming and the power of each minute, two years, own Store (never removed), CSV
+├── proof.py         # the signals of grid_dimming and the power of each minute, two years, own Store (never removed), CSV / zip
 ├── importer.py      # proposals from labels and automations.yaml (heuristics)
 ├── websocket.py     # house_rules/subscribe (any user; config for admins), action, timer, simulation/retry, proof/export, rule/save|delete|yaml,
 │                    #   section/save, yaml/enable, reload, import/analyze|apply, vacation

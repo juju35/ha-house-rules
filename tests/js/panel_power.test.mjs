@@ -77,7 +77,7 @@ test('grid dimming: the groups, the proof and the signals', () => {
   const el = dimming({
     groups: [pump, { ...pump, name: '<b>Wallbox</b>', state: 'late', power: 5200, limit: 4200, again_at: Date.now() / 1000 + 60 }, { ...pump, name: 'Clim', state: 'idle', since: null, power: null }],
     proof: { signals: 23, complied: 22, late: 1, unknown: 0, years: [2027, 2026] },
-    signals: [{ ...signal, end: null, status: 'running', under_after: null }, signal, { ...signal, before: 2100, under_after: 0 }, { ...signal, status: 'late' }],
+    signals: [{ ...signal, end: null, status: 'running', under_after: null }, signal, { ...signal, before: 2100, under_after: 0 }, { ...signal, status: 'late' }, { ...signal, status: 'released' }, { ...signal, status: 'above' }],
   });
   const html = el.tab_power();
   assert.ok(html.includes('2 signals') && html.includes('Dimmed') && html.includes('3.6 kW / 4.8 kW'));
@@ -86,7 +86,7 @@ test('grid dimming: the groups, the proof and the signals', () => {
   assert.ok(html.includes('&lt;b&gt;Wallbox') && !html.includes('<b>Wallbox'));
   assert.ok(html.includes('width:46.9%'), 'the limit is at 62.5 % of the bar');
   assert.ok(html.includes('data-proof="2027"') && html.includes('data-proof=""'));
-  assert.ok(html.includes('In progress') && html.includes('1 h 48') && html.includes('already under') && html.includes('Late'));
+  assert.ok(html.includes('In progress') && html.includes('1 h 48') && html.includes('already under') && html.includes('Late') && html.includes('Given back'));
   assert.ok(!html.includes('undefined') && !html.includes('NaN'));
   el._ui.tab = 'activity';
   assert.ok(el.top().includes('data-tab="power"'), 'the tab shows for it');
@@ -105,11 +105,12 @@ test('grid dimming: the export is saved as a file, a year or all of them', async
   const el = dimming({ groups: [pump], proof: null, signals: [] });
   const asked = [];
   const saved = [];
-  el.ws = async (msg) => (asked.push(msg), { csv: 'a,b\n' });
+  el.ws = async (msg) => (asked.push(msg), msg.year ? { csv: 'a,b\n' } : { zip: btoa('PK\u0003') });
   el.saveFile = (...args) => saved.push(args);
   await el.dimExport('2026');
   await el.dimExport('');
   assert.deepEqual(asked, [{ type: 'house_rules/proof/export', year: 2026 }, { type: 'house_rules/proof/export' }]);
-  assert.deepEqual(saved.map((s) => s[1]), ['grid_dimming_2026.csv', 'grid_dimming.csv']);
+  assert.deepEqual(saved.map((s) => s[1]), ['grid_dimming_2026.csv', 'grid_dimming.zip']);
   assert.equal(saved[0][0], '\ufeffa,b\n');
+  assert.deepEqual([...saved[1][0]], [80, 75, 3]);
 });

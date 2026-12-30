@@ -361,3 +361,11 @@ test('grid_dimming: what a group lacks, its id, its YAML', () => {
   assert.equal(hrwId({ type: 'grid_dimming', groups: [pump] }, []), 'grid_dimming_heat_pump');
   assert.ok(hrwYaml({ id: 'a', type: 'grid_dimming', groups: [pump] }).includes('  - {name: Heat pump, power: sensor.pump_power, command: switch.pump_dimming, limit: 4800}'));
 });
+
+test('grid_dimming: a group left without anything is still one to fill in', () => {
+  const rule = { type: 'grid_dimming', signal: 'binary_sensor.signal', groups: [{ name: '' }] };
+  hrwSet(rule, 'groups.0.name', 'A');
+  hrwSet(rule, 'groups.0.name', '');
+  assert.deepEqual(rule.groups, [{}]);
+  assert.deepEqual(hrwMissing(rule), ['wf_gd_groups']);
+});

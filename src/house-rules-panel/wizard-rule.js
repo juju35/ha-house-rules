@@ -29,7 +29,7 @@ export function hrwSet(rule, path, value) {
   if (!hrwEmpty(value)) parents.at(-1)[last] = value;
   else {
     delete parents.at(-1)[last];
-    for (let i = keys.length - 1; i >= 0; i--) if (hrwEmpty(parents[i + 1]) && !Array.isArray(parents[i + 1])) delete parents[i][keys[i]];
+    for (let i = keys.length - 1; i >= 0; i--) if (hrwEmpty(parents[i + 1]) && !Array.isArray(parents[i + 1]) && !Array.isArray(parents[i])) delete parents[i][keys[i]];
   }
   return rule;
 }
