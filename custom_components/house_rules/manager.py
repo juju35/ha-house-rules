@@ -7,6 +7,7 @@ import copy
 import logging
 import re
 from collections import deque
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -170,6 +171,9 @@ class HouseRules:
         self._unsubs: list[Any] = []
         self._started = False
         self._update_handle: asyncio.Handle | None = None
+        # One change of the configuration at a time (written, read again, applied): two at once would write over each
+        # other, or leave a rule running that nothing knows any more.
+        self._changing = asyncio.Lock()
 
     # ---------- lifecycle ----------
     async def async_start(self) -> None:
@@ -299,6 +303,16 @@ class HouseRules:
         return self.config["settings"]
 
     async def async_reload(self) -> list[str]:
+        async with self._changing:
+            return await self._reload()
+
+    async def async_change(self, write: Callable[[], Awaitable[None]]) -> list[str]:
+        """Change the configuration: `write` it, then apply it, with no other change meanwhile."""
+        async with self._changing:
+            await write()
+            return await self._reload()
+
+    async def _reload(self) -> list[str]:
         await self.source.async_load()
         changed = await self._apply(self.source.raw)
         self.last_reload = {"ts": dt_util.utcnow().timestamp(), "rules": changed, "error": self.source.info()["error"]}
@@ -342,23 +356,30 @@ class HouseRules:
 
     async def async_save_rule(self, raw: dict[str, Any], previous_id: str | None = None) -> None:
         """Validate then write one rule (to the YAML file or storage) and apply it."""
+        await self.async_change(lambda: self._write_rule(raw, previous_id))
+
+    async def _write_rule(self, raw: dict[str, Any], previous_id: str | None = None) -> None:
         validate_rule(raw)
         others = [r for r in self.raw.get("rules", []) if r.get("id") not in {raw["id"], previous_id}]
         if previous_id != raw["id"] and any(r.get("id") == raw["id"] for r in others):
             raise vol.Invalid(f"duplicate rule id: {raw['id']}")
         await self.source.async_save_rule(raw, previous_id)
-        await self.async_reload()
 
     async def async_delete_rule(self, rid: str) -> None:
-        await self.source.async_delete_rule(rid)
-        await self.async_reload()
+        await self.async_change(lambda: self.source.async_delete_rule(rid))
 
     async def async_save_section(self, section: str, value: dict[str, Any]) -> None:
-        validate_config({**self.raw, section: value, "rules": []})
-        await self.source.async_save_section(section, value)
-        await self.async_reload()
+        async def write() -> None:
+            validate_config({**self.raw, section: value, "rules": []})
+            await self.source.async_save_section(section, value)
+
+        await self.async_change(write)
 
     async def async_set_rule_enabled(self, rid: str, enabled: bool) -> None:
+        # The rule is read once its turn comes: a change just before stays.
+        await self.async_change(lambda: self._write_enabled(rid, enabled))
+
+    async def _write_enabled(self, rid: str, enabled: bool) -> None:
         raw = next((dict(r) for r in self.raw.get("rules", []) if r.get("id") == rid), None)
         if raw is None:
             return
@@ -366,7 +387,7 @@ class HouseRules:
             raw.pop("enabled", None)
         else:
             raw["enabled"] = False
-        await self.async_save_rule(raw)
+        await self._write_rule(raw)
 
     # ---------- shared conditions ----------
     def quiet(self, now: datetime | None = None) -> bool:

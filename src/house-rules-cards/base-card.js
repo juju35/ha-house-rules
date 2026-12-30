@@ -22,6 +22,8 @@ export class HouseRulesBase extends HTMLElement {
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
+    // Out of the page (hidden by a condition, another view): drawn again once it is back.
+    if (this.isConnected === false) return;
     // Home Assistant sets hass at every state change anywhere: redraw only when what the card shows depends on it.
     const key = `${hrLang(hass)}|${Boolean(hass?.themes?.darkMode)}|${this.watched(hass)}`;
     if (first || !this._unsub) this._unsub = hrSubscribe(hass, (data) => this._update(data));
@@ -98,7 +100,9 @@ export class HouseRulesBase extends HTMLElement {
   frame(inner) {
     const card = this.shadowRoot.querySelector?.('ha-card');
     if (card) {
-      card.setAttribute('style', this.vars());
+      const vars = this.vars();
+      if (this._drawnVars !== vars) card.setAttribute('style', vars);
+      this._drawnVars = vars;
       rcMorph(card, inner);
       return;
     }

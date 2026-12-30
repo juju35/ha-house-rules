@@ -60,6 +60,14 @@ export function houseRulesPanelFold(host, o) {
   let queued = false;
   let extraHome = null;
   let sideHome = null;
+  // A part of the folded bar is written again only when it shows something else: its icons, a hover and the focus stay.
+  const drawn = new Map();
+  const changed = (part, ...shown) => {
+    const before = drawn.get(part);
+    if (before && before.length === shown.length && before.every((v, i) => v === shown[i])) return false;
+    return Boolean(drawn.set(part, shown));
+  };
+  const iconsOf = (n) => (n.matches?.("ha-icon") ? [n] : [...n.querySelectorAll("ha-icon")]).map((i) => i.icon || i.getAttribute("icon")).join();
 
   const tabButtons = () => [...tabs.querySelectorAll(o.tab)];
   const tabLabel = (b) => {
@@ -74,9 +82,11 @@ export function houseRulesPanelFold(host, o) {
     if (!folded) return;
     const iconBox = q(o.icon);
     const icon = iconBox?.querySelector("svg, ha-icon, ha-svg-icon, img");
-    const iconCopy = icon?.cloneNode(true);
-    if (iconCopy) copyIcons(icon, iconCopy);
-    el(".pf-ic").replaceChildren(...(iconCopy ? [iconCopy] : []));
+    if (changed("icon", icon ? icon.outerHTML + iconsOf(icon) : "")) {
+      const iconCopy = icon?.cloneNode(true);
+      if (iconCopy) copyIcons(icon, iconCopy);
+      el(".pf-ic").replaceChildren(...(iconCopy ? [iconCopy] : []));
+    }
     // The icon keeps the colour of its state, as in the top bar
     el(".pf-ic").style.color = iconBox && !o.iconAccent ? getComputedStyle(iconBox).color : "";
     el(".pf-t").textContent = (q(o.name)?.textContent || "").trim();
@@ -88,11 +98,10 @@ export function houseRulesPanelFold(host, o) {
     if (text) {
       stat.style.setProperty("--pf-c", getComputedStyle(st).color || "var(--pf-accent)");
       stat.setAttribute("aria-label", text);
-      stat.innerHTML = `<i></i><span>${esc(text)}</span>`;
+      if (changed("status", text)) stat.innerHTML = `<i></i><span>${esc(text)}</span>`;
     }
-    const focused = root.activeElement?.closest?.(".pf-pill")?.dataset.i;
     const shown = tabs.hidden ? [] : tabButtons();
-    el(".pf-pills").innerHTML = (shown.length > 1 ? shown : [])
+    const pills = (shown.length > 1 ? shown : [])
       .map((b, i) => {
         const id = o.key(b);
         const label = tabLabel(b);
@@ -120,7 +129,11 @@ export function houseRulesPanelFold(host, o) {
         return `<button class="pf-pill" role="tab" data-i="${i}" aria-selected="${on}" tabindex="${on ? 0 : -1}" title="${esc(label)}" aria-label="${esc(count ? `${label} (${count})` : label)}">${glyph}${count ? `<b aria-hidden="true"${tone}>${esc(count)}</b>` : ""}</button>`;
       })
       .join("");
-    if (focused !== undefined) el(`.pf-pill[data-i="${focused}"]`)?.focus({ preventScroll: true });
+    if (changed("pills", pills)) {
+      const focused = root.activeElement?.closest?.(".pf-pill")?.dataset.i;
+      el(".pf-pills").innerHTML = pills;
+      if (focused !== undefined) el(`.pf-pill[data-i="${focused}"]`)?.focus({ preventScroll: true });
+    }
     // The active pill in sight in a scrolling row, without scrolling the page
     const row = el(".pf-pills");
     const act = el(".pf-pill[aria-selected=true]");
@@ -131,7 +144,7 @@ export function houseRulesPanelFold(host, o) {
     const subs = o.subtab ? [...root.querySelectorAll(o.subtab)].filter((b) => !fold.contains(b)) : [];
     const subRow = el(".pf-subs");
     subRow.hidden = subs.length < 2;
-    subRow.innerHTML = subs.length < 2 ? "" : subs
+    const subHtml = subs.length < 2 ? "" : subs
       .map((b, i) => {
         const on = isActive(b);
         const hi = b.querySelector("ha-icon");
@@ -139,14 +152,18 @@ export function houseRulesPanelFold(host, o) {
         return `<button class="pf-sub" role="tab" data-s="${i}" aria-selected="${on}" tabindex="${on ? 0 : -1}">${ic ? `<ha-icon icon="${esc(ic)}" aria-hidden="true"></ha-icon>` : ""}${esc(tabLabel(b))}</button>`;
       })
       .join("");
+    if (changed("subs", subHtml)) subRow.innerHTML = subHtml;
     subRow.onclick = (ev) => {
       const sb = ev.target.closest?.(".pf-sub");
       if (sb) subs[Number(sb.dataset.s)]?.click();
     };
     const acts = el(".pf-acts");
-    acts.textContent = "";
-    for (const a of o.acts ? root.querySelectorAll(o.acts) : []) {
-      if (a.offsetParent === null && !top.contains(a)) continue;
+    const buttons = [...(o.acts ? root.querySelectorAll(o.acts) : [])].filter((a) => a.offsetParent !== null || top.contains(a));
+    // The buttons themselves count too: a copy clicks the one it was made from
+    const same = !changed("acts", ...buttons, buttons.map((a) => `${a.outerHTML}${iconsOf(a)}${a.classList.contains("on") ? getComputedStyle(a).color : ""}`).join());
+    const held = same ? -1 : [...acts.children].indexOf(root.activeElement);
+    if (!same) acts.textContent = "";
+    for (const a of same ? [] : buttons) {
       const c = a.cloneNode(true);
       copyIcons(a, c);
       c.removeAttribute("id");
@@ -169,6 +186,7 @@ export function houseRulesPanelFold(host, o) {
       }
       acts.appendChild(c);
     }
+    if (held >= 0) acts.children[held]?.focus({ preventScroll: true });
     const m = o.menu?.();
     el(".pf-menu").hidden = !m?.show;
     if (m) {

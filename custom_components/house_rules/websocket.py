@@ -370,11 +370,7 @@ async def ws_yaml_enable(hass: HomeAssistant, connection: websocket_api.ActiveCo
     if (manager := _manager(hass)) is None:
         return _not_loaded(connection, msg)
 
-    async def job() -> None:
-        await manager.source.async_switch_to_yaml()
-        await manager.async_reload()
-
-    await _guard(connection, msg, job, manager)
+    await _guard(connection, msg, lambda: manager.async_change(manager.source.async_switch_to_yaml), manager)
 
 
 @websocket_api.require_admin
@@ -568,7 +564,7 @@ async def ws_yaml_save(hass: HomeAssistant, connection: websocket_api.ActiveConn
     from .schema import validate_config
     from .yamlcheck import as_json
 
-    async def job() -> None:
+    async def write() -> None:
         storage = manager.source.mode != "yaml"
         doc = await hass.async_add_executor_job(manager.source.yaml.read_document, msg["text"], storage)
         # Stored: plain JSON values (a date as its text), as the storage writes them, checked as they will be read
@@ -578,10 +574,9 @@ async def ws_yaml_save(hass: HomeAssistant, connection: websocket_api.ActiveConn
             await manager.source.async_save_all(data)
         else:
             await hass.async_add_executor_job(manager.source.yaml.write_text, msg["text"], msg.get("hash"))
-        await manager.async_reload()
 
     async def current() -> dict[str, Any]:
         text, digest = await hass.async_add_executor_job(manager.source.yaml.read_text)
         return {"current": text, "hash": digest}
 
-    await _guard(connection, msg, job, manager, current)
+    await _guard(connection, msg, lambda: manager.async_change(write), manager, current)
