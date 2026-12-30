@@ -7,7 +7,7 @@ import logging
 from datetime import datetime
 from typing import Any
 
-from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, State, callback
 from homeassistant.util import dt as dt_util
 
 from ..const import DEPARTURE_CHECK, PRESENCE_SIM, ST_ACTIVE, ST_ALERT, ST_ARMED, ST_IDLE, ST_WAITING
@@ -237,8 +237,7 @@ class PresenceSim(SimPlan, Rule):
         record = self.evenings.open(_clock(dt_util.now())[0], light)
         if ctx.user_id is None and ctx.parent_id is None:
             # Nobody behind the change: the light's own report of what it was asked, which may come late.
-            waiting = record is not None and record["tries"] and not record["spans"] and not record.get("refused")
-            if waiting or self.manager.acted_recently(light):
+            if self.manager.acted_recently(light) or (record is not None and _answers(record, new)):
                 return
         self.lit.remove(light)
         self.manager.arbiter.drop(self.id, light)
@@ -414,6 +413,15 @@ class PresenceSim(SimPlan, Rule):
                 "past": self.evenings.past(day),
             },
         }
+
+
+def _answers(record: dict[str, Any], state: State) -> bool:
+    """`state` is the light's answer to being asked on: the first one, not refused. The minute's check may have seen
+    it just before its event came."""
+    if not record["tries"] or record.get("refused"):
+        return False
+    came = _clock(dt_util.as_local(state.last_changed))[1]
+    return not record["spans"] or (len(record["spans"]) == 1 and record["spans"][0][0] >= came)
 
 
 def _clock(now: datetime) -> tuple[str, int]:
