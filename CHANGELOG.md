@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.8.4 - 2026-12-30
 
 ### Fixes
 - **Presence simulation**: it only turns off the lights it turned on itself. One already on before a restart, turned off and on again by hand, or turned on by someone after the rule failed to, now stays on, and the card and the Activity tab say so (#99)
