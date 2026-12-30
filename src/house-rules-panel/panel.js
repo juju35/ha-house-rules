@@ -5,6 +5,7 @@ import { HOUSE_RULES_PHONE_CSS } from "./phone.js";
 import { HRP_CSS } from "./styles.js";
 import { HRP_YAML_CSS } from "./yaml-tab.js";
 import { HRP_POWER_CSS, hrpShedRules } from "./power-tab.js";
+import { HRP_WIZARD_CSS } from "./wizard.js";
 import { hrpTickClock } from "./scene-kit.js";
 import { HRP_SCENE_CSS, hrpLastNight, hrpRoomStates, hrpScene, hrpSims } from "./scenes.js";
 import { HRP_STRINGS } from "./i18n/strings.js";
@@ -41,7 +42,7 @@ export class HouseRulesPanel extends HTMLElement {
     super();
     this.attachShadow({ mode: 'open' });
     this._data = undefined;
-    this._ui = { tab: 'activity', filter: null, editing: null, search: '', jfilter: 'all', pausing: null, rooms: null, settings: null, room: null, secs: new Set(), moved: new Set() };
+    this._ui = { tab: 'activity', filter: null, editing: null, wizard: null, search: '', jfilter: 'all', pausing: null, rooms: null, settings: null, room: null, secs: new Set(), moved: new Set() };
     // The configuration the drafts of the Rooms and Settings tabs were made from, as text.
     this._bases = {};
     this._roomStates = '';
@@ -235,7 +236,7 @@ export class HouseRulesPanel extends HTMLElement {
     // In place: what shows the same keeps its focus and its scroll. Another tab is another <main>, drawn whole.
     hrpDraw(
       this.shadowRoot,
-      `<style>${HRP_CSS}${HRP_YAML_CSS}${HRP_POWER_CSS}${hrs().animCss}${hrs().sim.css}${HRP_SCENE_CSS}${HOUSE_RULES_PHONE_CSS}</style><div class="page${this._narrow ? ' narrow' : ''}" style="${this.vars()}">${this.top()}<main data-shown="${this._ui.tab}">${content}</main>${this.dialog()}</div>`,
+      `<style>${HRP_CSS}${HRP_YAML_CSS}${HRP_POWER_CSS}${HRP_WIZARD_CSS}${hrs().animCss}${hrs().sim.css}${HRP_SCENE_CSS}${HOUSE_RULES_PHONE_CSS}</style><div class="page${this._narrow ? ' narrow' : ''}" style="${this.vars()}">${this.top()}<main data-shown="${this._ui.tab}">${content}</main>${this.dialog()}</div>`,
     );
     this.bind();
     const bar = this.shadowRoot.querySelector?.('.hdr');
@@ -316,6 +317,9 @@ export class HouseRulesPanel extends HTMLElement {
   scene() {
     const states = this._hass?.states || {};
     this._roomStates = this._followed();
+    // A presence simulation being written: the house as it would look at the time shown.
+    const evening = this._ui.tab === 'rules' && this._ui.wizard?.rule && this.wzSim();
+    if (evening) return hrpScene('activity', { d: this._data, n: this.dark, states, sims: [evening], name: (e) => this.friendly(e) });
     const sims = this._ui.tab === 'activity' ? hrpSims(this._data).map((r) => hrs().sim.read(this._hass, r)) : [];
     return hrpScene(this._ui.tab, { d: this._data, n: this.dark, states, sims, yaml: this._ui.yaml, name: (e) => this.friendly(e) });
   }
@@ -519,6 +523,7 @@ export class HouseRulesPanel extends HTMLElement {
 
   // ---------- tab: rules ----------
   tab_rules() {
+    if (this._ui.wizard) return this.wizardView();
     const d = this._data;
     const src = d.source || {};
     let banner = '';
@@ -925,24 +930,20 @@ export class HouseRulesPanel extends HTMLElement {
   }
 
   // ---------- tab: suggestions ----------
+  /** A suggestion's title, and what it comes from. */
+  suggestionText(s) {
+    const name = (id) => this._hass?.states?.[id]?.attributes?.friendly_name || id;
+    if (s.type === 'vacuum_follow') return [this.t('sg_vacuum', { name: name(s.entity_id) }), this.t('sg_vacuum_why', { n: s.count, sensor: name(s.sensor) })];
+    if (s.type === 'auto_off') return [this.t('sg_auto_off', { name: name(s.entity_id), duration: this.dur(hrpSeconds(s.rule.duration)) }), this.t('sg_auto_off_why', { n: s.count, minutes: s.minutes })];
+    return [this.t('sg_standby', { name: name(s.entity_id) }), this.t('sg_standby_why', { watts: s.watts, n: s.count, kwh: s.kwh_year })];
+  }
+
   tab_suggestions() {
     const d = this._data;
     const list = d.suggestions || [];
-    const name = (id) => this._hass?.states?.[id]?.attributes?.friendly_name || id;
     const cards = list
       .map((s) => {
-        let title;
-        let why;
-        if (s.type === 'vacuum_follow') {
-          title = this.t('sg_vacuum', { name: name(s.entity_id) });
-          why = this.t('sg_vacuum_why', { n: s.count, sensor: name(s.sensor) });
-        } else if (s.type === 'auto_off') {
-          title = this.t('sg_auto_off', { name: name(s.entity_id), duration: this.dur(hrpSeconds(s.rule.duration)) });
-          why = this.t('sg_auto_off_why', { n: s.count, minutes: s.minutes });
-        } else {
-          title = this.t('sg_standby', { name: name(s.entity_id) });
-          why = this.t('sg_standby_why', { watts: s.watts, n: s.count, kwh: s.kwh_year });
-        }
+        const [title, why] = this.suggestionText(s);
         return `<div class="card pad stack sugg">${this.pill(this.t(`type.${s.type}`), { auto_off: 'amber', vacuum_follow: 'blue' }[s.type] || 'green')}<div class="ttl">${hrpEsc(title)}</div><div class="sub small">${hrpEsc(why)}</div><pre class="code">${hrpEsc(s.yaml)}</pre><div class="row wrap"><button class="btn primary" data-sugg-create="${hrpEsc(s.id)}">${this.t('sg_create')}</button><button class="btn" data-sugg-dismiss="${hrpEsc(s.id)}">${this.t('sg_dismiss')}</button></div></div>`;
       })
       .join('');
@@ -1044,7 +1045,7 @@ export class HouseRulesPanel extends HTMLElement {
     on('[data-sugg-create]', 'click', (el) => {
       const s = (this._data.suggestions || []).find((x) => x.id === el.dataset.suggCreate);
       if (!s) return;
-      this.openEditor({ previous_id: null, text: s.yaml, error: null });
+      this.openWizard(s.rule, 4);
     });
     on('[data-sugg-dismiss]', 'click', (el) => this.ws({ type: 'house_rules/suggestions/dismiss', suggestion: el.dataset.suggDismiss }));
     on('[data-test]', 'click', (el) => this.ws({ type: 'house_rules/action', rule: el.dataset.test, action: 'test' }));
@@ -1055,6 +1056,7 @@ export class HouseRulesPanel extends HTMLElement {
     on('[data-enable]', 'change', (el) => this.toggleRule(el.dataset.enable, el.checked));
     on('[data-edit]', 'click', (el) => this.edit(el.dataset.edit));
     this.bindYaml(on);
+    this.bindWizard(on);
     on('#hrp-yaml', 'input', (el) => {
       this._ui.editing.text = el.value;
     });
@@ -1095,6 +1097,7 @@ export class HouseRulesPanel extends HTMLElement {
 
   async action(name) {
     try {
+      if (name.startsWith('wz-')) return await this.wzAction(name.slice(3));
       switch (name) {
         case 'menu':
           this.dispatchEvent(new Event('hass-toggle-menu', { bubbles: true, composed: true }));
@@ -1121,7 +1124,7 @@ export class HouseRulesPanel extends HTMLElement {
           break;
         }
         case 'new':
-          this.openEditor({ previous_id: null, text: HRP_TEMPLATES.keep_on, error: null });
+          this.openWizard();
           break;
         case 'close':
           this.closeEditor();
@@ -1146,6 +1149,7 @@ export class HouseRulesPanel extends HTMLElement {
           }
           await this.ws({ type: 'house_rules/reload' });
           if (this._ui.editing) this._ui.editing.text = c.current || this._ui.editing.text;
+          this._ui.wizard = null;
           this._render();
           break;
         }
@@ -1158,7 +1162,7 @@ export class HouseRulesPanel extends HTMLElement {
           }
           this._ui.conflict = null;
           await this.ws({ type: 'house_rules/reload' });
-          await this.saveRule();
+          await (this._ui.wizard ? this.wzSave() : this.saveRule());
           break;
         case 'add-room': {
           const rooms = this.draftRooms();
@@ -1245,7 +1249,9 @@ export class HouseRulesPanel extends HTMLElement {
     }
   }
 
+  /** A rule's sheet; its YAML when the panel cannot show it (its type is not known here). */
   async edit(id) {
+    if (this.openSheet(id)) return;
     try {
       const res = await this.ws({ type: 'house_rules/rule/yaml', rule_id: id });
       this.openEditor({ previous_id: id, text: res.yaml || '', error: null });
@@ -1260,7 +1266,8 @@ export class HouseRulesPanel extends HTMLElement {
       this._ui.tab = 'rules';
       history.replaceState(null, '', '/house-rules/rules');
     }
-    this._ui.editing = editing;
+    this._ui.wizard = null;
+    this._ui.editing = { ...editing, text: editing.text ?? HRP_TEMPLATES.keep_on };
     this._render();
     this._reveal('.editor', '.rules');
   }
@@ -1271,7 +1278,11 @@ export class HouseRulesPanel extends HTMLElement {
     const under = this._under('.editor', '.rules');
     this._ui.editing = null;
     this._render();
-    if (!under) return;
+    if (under) this._toRule(id);
+  }
+
+  /** Back to the row of a rule in the list; to the top without one. */
+  _toRule(id) {
     const row = [...this.shadowRoot.querySelectorAll('.rrow [data-edit]')].find((b) => b.dataset.edit === id);
     if (row) row.closest('.rrow').scrollIntoView({ block: 'center', behavior: 'instant' });
     else this._toTop();

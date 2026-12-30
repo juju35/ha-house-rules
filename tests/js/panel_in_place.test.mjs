@@ -212,8 +212,8 @@ test('the rule editor opens in sight from any tab, and closing it goes back to t
   assert.equal(await page.evaluate(() => Math.round(window.scrollY)), 0, 'another tab starts at its top');
   assert.match(await page.locator('.rhelp').textContent(), /Used by Cost \$& more\./);
   await page.locator('.room [data-edit]').click();
-  await page.waitForFunction(() => el.shadowRoot.querySelector('.editor'));
+  await page.waitForFunction(() => el.shadowRoot.querySelector('.wz'));
   assert.equal(await page.evaluate(() => el._ui.tab), 'rules');
-  assert.ok((await page.evaluate(viewOf, '.editor')).inSight);
+  assert.ok((await page.evaluate(viewOf, '.wzhead')).inSight);
   await page.close();
 });

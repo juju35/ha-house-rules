@@ -10,10 +10,9 @@ subtitle: A ready-made rule for each common need, to copy into the panel.
 
 ## How to use a recipe
 
-1. In the **House Rules** panel, click **+**.
-2. Choose the **type** shown on the recipe: an example appears.
-3. Paste the recipe in its place.
-4. Replace the entity ids (`switch.kettle`…) with yours, then **Save**.
+1. In the **House Rules** panel, click **+**, then **Write in YAML**.
+2. Paste the recipe in place of the example.
+3. Replace the entity ids (`switch.kettle`…) with yours, then **Save**.
 
 > [!TIP]
 > Writing `house_rules.yaml` by hand? Each recipe is one item of the `rules:` list: put a `- ` in front of its first line and indent the others by two spaces.
@@ -208,7 +207,7 @@ door: binary_sensor.front_door
 
 > Type in the panel: **`button_press`**
 
-One press toggles the living room light, a double press starts the movie scene, a long press stops the alerts ringing or flashing. In the rule editor, pick the button: the presses it sends are listed, click one to add it. The names are your device's own (Shelly here).
+One press toggles the living room light, a double press starts the movie scene, a long press stops the alerts ringing or flashing. In the wizard, pick the button: the presses it sends are listed, choose what each one does. The names are your device's own (Shelly here).
 
 ```yaml
 id: living_button

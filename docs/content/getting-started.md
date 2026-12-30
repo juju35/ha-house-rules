@@ -31,7 +31,7 @@ Only needed for the rules that work by room (presence lights, robot vacuum, shut
 Two ways:
 
 - **Import** — **Settings** tab → **Import** → **Analyze**. House Rules recognises your existing automations and proposes the matching rules. Tick, import: the automations are turned off, never deleted.
-- **From scratch** — the **+** button at the top of the panel, pick a **type**, and a ready-to-fill example appears. Replace the entities with yours and **Save**. The [recipes](recipes.md) give you an example for each need.
+- **From scratch** — the **+** button at the top of the panel asks what the house should do, then with which devices and which settings. It ends with a check, and the rule starts in *dry run*: the Journal says what it would do, and nothing is switched until you turn the dry run off (**Edit** on the rule). The [recipes](recipes.md) give you an example for each need.
 
 > [!EXAMPLE]
 > You already have an automation that turns the kettle off after 5 minutes. **Import → Analyze** can recognise it and propose an `auto_off` rule with the same plug and the same 5 minutes. Tick it, import: your automation is turned off, the rule takes over — and you get a **+15 min** button for free.

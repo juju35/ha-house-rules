@@ -20,6 +20,8 @@ from homeassistant.util import dt as dt_util
 from .const import AUTO_OFF, STANDBY_CUT, VACUUM_FOLLOW
 
 if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+
     from .manager import HouseRules
 
 _LOGGER = logging.getLogger(__name__)
@@ -30,6 +32,8 @@ SPREAD = 0.35  # the middle half of those times within ±35 % of their median
 MIN_ON, MAX_ON = 120, 6 * 3600  # on periods that count (seconds)
 MIN_NIGHTS = 10  # nights with the switch on and a low draw
 STANDBY_MAX = 10.0  # W: a draw at night under this is standby
+USES_SHOWN = 8  # the last uses of an appliance shown by the wizard
+MIN_USE = 10  # seconds: shorter is a switch pressed by mistake
 NIGHT = range(1, 5)  # 01:00 - 05:00, local time
 
 
@@ -67,6 +71,31 @@ def on_periods(changes: list[Any]) -> list[float]:
             out.append((st.last_changed - since).total_seconds())
             since = None
     return out
+
+
+async def async_usage(hass: HomeAssistant, entity: str) -> dict[str, Any]:
+    """How long an appliance stayed on, each time, over the last LOOKBACK days: the wizard shows what a delay would
+    have cut. Empty without the recorder."""
+    if "recorder" not in hass.config.components:
+        return {"count": 0, "seconds": []}
+    try:
+        from homeassistant.components.recorder import get_instance, history
+
+        states = await get_instance(hass).async_add_executor_job(
+            history.get_significant_states,
+            hass,
+            dt_util.utcnow() - timedelta(days=LOOKBACK),
+            None,
+            [entity],
+            None,
+            False,
+            False,
+        )
+    except Exception as err:  # noqa: BLE001 - no figure rather than a failure
+        _LOGGER.debug("usage of %s: no history: %s", entity, err)
+        return {"count": 0, "seconds": []}
+    periods = [round(p) for p in on_periods(states.get(entity, [])) if p >= MIN_USE]
+    return {"count": len(periods), "seconds": periods[-USES_SHOWN:]}
 
 
 def auto_off_duration(periods: list[float]) -> float | None:

@@ -62,6 +62,11 @@ COMMON = {
 
 # Material Design Icons paths used by the panel and the cards (from @mdi/js 7.4.47).
 ICONS = {
+    "gesture-tap-button": "M13 5C15.21 5 17 6.79 17 9C17 10.5 16.2 11.77 15 12.46V11.24C15.61 10.69 16 9.89 16 9C16 7.34 14.66 6 13 6S10 7.34 10 9C10 9.89 10.39 10.69 11 11.24V12.46C9.8 11.77 9 10.5 9 9C9 6.79 10.79 5 13 5M20 20.5C19.97 21.32 19.32 21.97 18.5 22H13C12.62 22 12.26 21.85 12 21.57L8 17.37L8.74 16.6C8.93 16.39 9.2 16.28 9.5 16.28H9.7L12 18V9C12 8.45 12.45 8 13 8S14 8.45 14 9V13.47L15.21 13.6L19.15 15.79C19.68 16.03 20 16.56 20 17.14V20.5M20 2H4C2.9 2 2 2.9 2 4V12C2 13.11 2.9 14 4 14H8V12L4 12L4 4H20L20 12H18V14H20V13.96L20.04 14C21.13 14 22 13.09 22 12V4C22 2.9 21.11 2 20 2Z",
+    "code-tags": "M14.6,16.6L19.2,12L14.6,7.4L16,6L22,12L16,18L14.6,16.6M9.4,16.6L4.8,12L9.4,7.4L8,6L2,12L8,18L9.4,16.6Z",
+    "eye-outline": "M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9M12,4.5C17,4.5 21.27,7.61 23,12C21.27,16.39 17,19.5 12,19.5C7,19.5 2.73,16.39 1,12C2.73,7.61 7,4.5 12,4.5M3.18,12C4.83,15.36 8.24,17.5 12,17.5C15.76,17.5 19.17,15.36 20.82,12C19.17,8.64 15.76,6.5 12,6.5C8.24,6.5 4.83,8.64 3.18,12Z",
+    "dice-multiple-outline": "M14 8C13.45 8 13 7.55 13 7S13.45 6 14 6C14.55 6 15 6.45 15 7C15 7.55 14.55 8 14 8M12 12V19H5V12H12M12.78 10H4.22C3.55 10 3 10.55 3 11.22V19.78C3 20.45 3.55 21 4.22 21H12.78C13.45 21 14 20.45 14 19.78V11.22C14 10.55 13.45 10 12.78 10M19.78 3H11.22C10.55 3 10 3.55 10 4.22V8H12V5H19V12H16V14H19.78C20.45 14 21 13.45 21 12.78V4.22C21 3.55 20.45 3 19.78 3M17 8C16.45 8 16 7.55 16 7S16.45 6 17 6C17.55 6 18 6.45 18 7C18 7.55 17.55 8 17 8M17 11C16.45 11 16 10.55 16 10S16.45 9 17 9C17.55 9 18 9.45 18 10C18 10.55 17.55 11 17 11M7 15C6.45 15 6 14.55 6 14S6.45 13 7 13C7.55 13 8 13.45 8 14C8 14.55 7.55 15 7 15M10 18C9.45 18 9 17.55 9 17S9.45 16 10 16C10.55 16 11 16.45 11 17C11 17.55 10.55 18 10 18",
+    "check": "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z",
     "air-conditioner": "M6.59,0.66C8.93,-1.15 11.47,1.06 12.04,4.5C12.47,4.5 12.89,4.62 13.27,4.84C13.79,4.24 14.25,3.42 14.07,2.5C13.65,0.35 16.06,-1.39 18.35,1.58C20.16,3.92 17.95,6.46 14.5,7.03C14.5,7.46 14.39,7.89 14.16,8.27C14.76,8.78 15.58,9.24 16.5,9.06C18.63,8.64 20.38,11.04 17.41,13.34C15.07,15.15 12.53,12.94 11.96,9.5C11.53,9.5 11.11,9.37 10.74,9.15C10.22,9.75 9.75,10.58 9.93,11.5C10.35,13.64 7.94,15.39 5.65,12.42C3.83,10.07 6.05,7.53 9.5,6.97C9.5,6.54 9.63,6.12 9.85,5.74C9.25,5.23 8.43,4.76 7.5,4.94C5.37,5.36 3.62,2.96 6.59,0.66M5,16H7A2,2 0 0,1 9,18V24H7V22H5V24H3V18A2,2 0 0,1 5,16M5,18V20H7V18H5M12.93,16H15L12.07,24H10L12.93,16M18,16H21V18H18V22H21V24H18A2,2 0 0,1 16,22V18A2,2 0 0,1 18,16Z",
     "alarm-light-outline": "M7,15V13A5,5 0 0,1 12,8A5,5 0 0,1 17,13V15H18A2,2 0 0,1 20,17V20H4V17A2,2 0 0,1 6,15H7M9,15H15V13A3,3 0 0,0 12,10A3,3 0 0,0 9,13V15M11,1H13V4H11V1M17.12,2.46L18.54,3.88L16.41,6L15,4.59L17.12,2.46M4.12,3.88L5.54,2.46L7.66,4.59L6.25,6L4.12,3.88M6,17V18H18V17H6Z",
     "alert-circle-outline": "M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z",
@@ -164,14 +169,13 @@ customElements.define("ha-selector", class extends HTMLElement {
   get value() { return this._value; }
   connectedCallback() { this._draw(); }
   _draw() {
-    const st = this.hass?.states?.[this._value];
-    const area = this.hass?.areas?.[this.hass?.entities?.[this._value]?.area_id]?.name || "";
+    const many = Array.isArray(this._value) ? this._value : [this._value];
     Object.assign(this.style, { display: "block", borderRadius: "10px 10px 0 0", background: "var(--secondary-background-color, #f3f3f3)",
       borderBottom: "1px solid var(--secondary-text-color)", padding: "8px 14px", minHeight: "40px", boxSizing: "border-box" });
-    const name = st?.attributes?.friendly_name || this._value || "";
-    this.innerHTML = name
-      ? '<div style="font-size:15px;color:var(--primary-text-color)">' + name + '</div><div style="font-size:12px;color:var(--secondary-text-color)">' + area + '</div>'
-      : '<div style="font-size:15px;line-height:24px;color:var(--secondary-text-color)">Entity</div>';
+    this.innerHTML = many.filter(Boolean).map((id) => {
+      const area = this.hass?.areas?.[this.hass?.entities?.[id]?.area_id]?.name || "";
+      return '<div style="font-size:15px;color:var(--primary-text-color)">' + (this.hass?.states?.[id]?.attributes?.friendly_name || id) + '</div><div style="font-size:12px;color:var(--secondary-text-color)">' + area + '</div>';
+    }).join("") || '<div style="font-size:15px;line-height:24px;color:var(--secondary-text-color)">Entity</div>';
   }
 });
 customElements.define("ha-card", class extends HTMLElement {
@@ -215,6 +219,9 @@ ENTITIES = {
     "switch.water_heater": ("Water heater", "off"),
     "switch.tumble_dryer": ("Tumble dryer", "off"),
     "switch.ev_charger": ("EV charger", "on"),
+    # The kitchen_leak rule's sheet.
+    "binary_sensor.sink_leak": ("Under the sink", "on"),
+    "switch.dishwasher": ("Dishwasher", "off"),
 }
 # Entity icons, as Home Assistant puts them in the state's attributes.
 ENTITY_ICONS = {
@@ -278,6 +285,16 @@ RAW_RULES = [
     {"id": "garage_chime", "type": "sensor_chime", "name": "Garage door chime", "respect": ["nap"]},
     {"id": "bedroom_covers", "type": "cover_schedule", "name": "Bedroom shutters", "room": "Bedroom"},
     {"id": "front_doorbell", "type": "doorbell", "name": "Front doorbell", "rooms": ["Office"]},
+    {
+        "id": "kitchen_leak",
+        "type": "leak_guard",
+        "name": "Kitchen leak",
+        "sensors": ["binary_sensor.sink_leak"],
+        "cut": ["switch.dishwasher"],
+        "lights": ["light.kitchen", "light.hallway"],
+        "chime": "media_player.living_room",
+        "notify": "critical",
+    },
 ]
 
 
@@ -771,6 +788,10 @@ EVENING_JOURNAL = [
 ]
 
 
+# What the wizard previews: the evening of a presence simulation not saved yet (the office lamp has no history).
+PREVIEW = {k: SIMULATION["simulation"][k] for k in ("plan", "rooms")} | {"random": ["light.office"]}
+
+
 def evening_snapshot():
     calm = {"leak_guard": "armed", "presence_sim": None, "auto_off": "armed", "presence_light": "armed"}
     rules = [{**r, "state": calm.get(r["type"], r["state"])} for r in RULES if calm.get(r["type"], "") is not None]
@@ -819,6 +840,7 @@ def hass_data(snap):
             "includes": False,
         },
         "proposals": PROPOSALS,
+        "preview": PREVIEW,
     }
 
 
@@ -834,6 +856,7 @@ HASS = """(data, dark) => ({
         },
         sendMessagePromise: async (msg) => {
             if (msg.type === "house_rules/rule/yaml") return { yaml: data.rule_yaml[msg.rule_id] || "" };
+            if (msg.type === "house_rules/simulation/preview") return structuredClone(data.preview);
             if (msg.type === "house_rules/yaml/get") return structuredClone(data.yaml);
             if (msg.type === "house_rules/import/analyze") return { proposals: structuredClone(data.proposals) };
             return {};
@@ -874,7 +897,20 @@ SHOTS = [
     {"file": "panel-activity", "tab": "activity"},
     {"file": "panel-simulation", "tab": "activity", "evening": True},
     {"file": "panel-rules", "tab": "rules"},
-    {"file": "panel-rule-edit", "tab": "rules", "clicks": ['[data-edit="kitchen_leak"]']},
+    # Tall enough for the bar that sticks to the bottom of the screen to come after the page
+    {"file": "panel-rule-edit", "tab": "rules", "clicks": ['[data-edit="kitchen_leak"]'], "height": 1100},
+    {"file": "panel-wizard", "tab": "rules", "clicks": ['[data-action="new"]']},
+    {
+        "file": "panel-wizard-simulation",
+        "tab": "rules",
+        "clicks": [
+            '[data-action="new"]',
+            '[data-wz-type="presence_sim"]',
+            '[data-wz-all="lights"]',
+            '[data-wz-toggle="lights|light.hallway"]',
+        ],
+        "height": 1000,
+    },
     {"file": "panel-rooms", "tab": "rooms", "clicks": ['[data-pick-room="4"]']},
     {"file": "panel-power", "tab": "power"},
     {"file": "panel-journal", "tab": "journal"},
@@ -991,6 +1027,8 @@ def render_panel(browser, shot, theme):
     if shot.get("phone"):
         page.set_viewport_size({"width": 390, "height": 520})
         snap["settings"] = {**snap["settings"], "phone_header": shot["phone"]}
+    if shot.get("height"):
+        page.set_viewport_size({"width": PANEL_WIDTH, "height": shot["height"]})
     page.evaluate(PANEL_MOUNT, [hass_data(snap), shot["tab"], theme == "dark"])
     for selector in shot.get("clicks", []):
         page.evaluate(CLICK, selector)

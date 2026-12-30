@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.8.0 - 2026-12-30
+
+### Features
+- **Rule wizard**: **+** asks what the house should do, then with which devices and which settings, for each of the 19 types, without YAML. The rule reads as a sentence whose words lead to their setting, what the entities say now is shown beside, and what is missing is said before saving. A new rule starts in dry run unless you turn that off
+- **Wizard, presence simulation**: the evening it would play, before anything is saved: each light on its time line, a slider through the evening that lights the house at the top, another draw, the lights without history, and vacation mode turned on from there
+- **Wizard, timed off**: the last uses of the appliance, and how many the chosen delay would have cut short
+- **Rule sheet**: **Edit** opens the settings of a rule on one page, with its sentence and its YAML. What the page does not show (`conditions`, `escalation`...) is kept as written, and named; **Write in YAML** still opens the editor
+- **Suggestions**: **Create the rule** opens the wizard, filled in
+
 ## 2.7.0 - 2026-12-30
 
 ### Features

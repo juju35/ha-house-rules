@@ -82,9 +82,17 @@ And around the rules:
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-rules.png" alt="Rules tab: rules by type, test, snooze, enable" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-rules-dark.png" alt="Rules tab: rules by type, test, snooze, enable, dark mode" width="700"> |
 
-| Editing a rule as YAML from the Rules tab | Dark mode |
+| Rule wizard: what the house should do, and what was spotted in it | Dark mode |
 |---|---|
-| <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-rule-edit.png" alt="Editing a rule as YAML from the Rules tab" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-rule-edit-dark.png" alt="Editing a rule as YAML from the Rules tab, dark mode" width="700"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-wizard.png" alt="Rule wizard: what the house should do, and what was spotted in it" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-wizard-dark.png" alt="Rule wizard: what the house should do, and what was spotted in it, dark mode" width="700"> |
+
+| Rule wizard: a presence simulation, and the evening it would play | Dark mode |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-wizard-simulation.png" alt="Rule wizard: a presence simulation, and the evening it would play" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-wizard-simulation-dark.png" alt="Rule wizard: a presence simulation, and the evening it would play, dark mode" width="700"> |
+
+| The sheet of a rule: its settings, what its entities say now, its YAML | Dark mode |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-rule-edit.png" alt="The sheet of a rule: its settings, what its entities say now, its YAML" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-rule-edit-dark.png" alt="The sheet of a rule: its settings, what its entities say now, its YAML, dark mode" width="700"> |
 
 | Rooms tab: the list of the rooms and the sheet of the one picked, its sections and the rules that use it | Dark mode |
 |---|---|
@@ -215,10 +223,10 @@ The file is picked up within a few seconds, no restart needed. The cards are add
 |---|---|
 | Activity | Follow alerts (acknowledge, snooze), tonight's presence simulation (room by room: done, planned, not done and why, with **Retry**, then what last night missed and the **History** of the last seven evenings; the header shows the house and its lit windows), the appliances' cycles (estimated end, energy, cost, maintenance), running timers (restored after a restart) and lit rooms (**+15 min**, turn off), every rule's state (**Resume** a paused one) and the latest runs |
 | Load shedding | Shown once a `load_shedding` rule has a `max_power`: today's power against the limit (and the margin now), the journal of the loads shed and given back (still off, or back after how long), the loads shed today, the trips avoided (a shedding that brought the house back under the limit) and the peak |
-| Rules | Browse rules by type, enable them, **Test** them, **Pause** them (30 min to 24 h) or **Resume** them, edit one as YAML |
+| Rules | Browse rules by type, enable them, **Test** them, **Pause** them (30 min to 24 h) or **Resume** them. **+** opens the wizard: the need, the devices, the settings, a check (`dry_run` on unless you turn it off), with a preview of a `presence_sim` evening and of what an `auto_off` delay would have cut. **Edit** opens the rule's sheet; what it does not show is kept as written. **Write in YAML** opens the text editor from both |
 | Rooms | Describe each room (lights, openings, presence, light level, covers, naps); **Discover** fills them from your Home Assistant areas |
 | Journal | Search what the rules did, day by day — and what they did not do, and why (**Not done**, **Pauses**) |
-| Suggestions | Rules proposed from the habits of the house over the last 30 days (read again each night, or **Analyze now**) — `auto_off`, `standby_cut`, and `vacuum_follow` for a robot vacuum with a current-room sensor once rooms with lights are described: **Create the rule** opens it in the editor, **Ignore** never proposes it again |
+| Suggestions | Rules proposed from the habits of the house over the last 30 days (read again each night, or **Analyze now**) — `auto_off`, `standby_cut`, and `vacuum_follow` for a robot vacuum with a current-room sensor once rooms with lights are described: **Create the rule** opens it in the wizard, **Ignore** never proposes it again |
 | YAML | Edit the whole configuration — `house_rules.yaml` as written, or the integration's storage without the file: **Check** lists what is wrong or what changes, path by path (`rules.<id>.<option>`, secrets hidden), **Apply** (asked first) saves it; a **Plan** lists each setting, each room and each rule (by id, with its type) and jumps to it; **Copy**, **Export**, **Import** |
 | Settings | Configuration source, global conditions, notification target, Assist sentences, import |
 
@@ -313,7 +321,7 @@ rooms:
 | `message` | per type | Notification text; may be a template (`{{ rule }}`, `{{ detail }}` and the type's variables) |
 | `image` / `icon` / `url` | none / none / the panel | Notification picture (`/local/…`, sent as `image` for Android and `attachment` for iOS), icon (`mdi:…`, Android), page opened on tap |
 | `data` | none | Extra notification data, merged as is (e.g. `push: {sound: {volume: 0}}`) |
-| `manual_backoff` | none | Step back when an entity the rule drives is switched by hand: the rule does nothing for this long (state `backoff`, **Resume** ends it). For `keep_on`, `auto_off`, `standby_cut`, `presence_light` and `presence_sim`; the rule editor has a picker for it. A change within 15 s of House Rules' own action on the entity is never taken for one by hand (a device reporting late) |
+| `manual_backoff` | none | Step back when an entity the rule drives is switched by hand: the rule does nothing for this long (state `backoff`, **Resume** ends it). For `keep_on`, `auto_off`, `standby_cut`, `presence_light` and `presence_sim`; the wizard and the rule's sheet have it under *More options*. A change within 15 s of House Rules' own action on the entity is never taken for one by hand (a device reporting late) |
 | `manual_from` | `any` (`keep_on`: `user`) | What counts as by hand: `any` change not made by House Rules nor an automation or script (the device, the app, a dashboard), only the device itself (`physical`), or only a person through Home Assistant (`user`: the app, a dashboard). `keep_on` takes `user` by default: a plug that cuts out by itself looks just like one switched off at the plug, and must be turned back on |
 
 Template variables: `sensor_flash` → `entity`, `level`; `leak_guard` → `sensors`; `vacuum_guard` → `room`, `openings`; `appliance_resume` → `entity`, `progress`, `attempt`; `cold_guard` → `reason` (`temperature` / `door`), `temperature`, `level`; `departure_check` → `left`, `fixed` (with `auto_fix`); `load_shedding` → `power`; `cycle_done` → `duration` (minutes), `energy` (kWh), `cost` at the end, `minutes` before it (`before_message`), `cycles` (`maintenance_message`).
@@ -611,7 +619,7 @@ Runs actions on each press of a physical button — single, double, long press, 
       ack: true                    # stop the alerts running now
 ```
 
-- **The button**: an `event` entity (its `event_type` is the press; the panel's editor lists the presses it sends, from its `event_types`), or any entity whose state is the press (a Zigbee2MQTT `action` sensor). For a remote without entity (ZHA, deCONZ), listen to a bus `event` instead: its `event_data` must match, and the press is its `press_field`.
+- **The button**: an `event` entity (its `event_type` is the press; the panel lists the presses it sends, from its `event_types`), or any entity whose state is the press (a Zigbee2MQTT `action` sensor). For a remote without entity (ZHA, deCONZ), listen to a bus `event` instead: its `event_data` must match, and the press is its `press_field`.
 - **Press names** are the device's own (`single_push` / `double_push` / `long_push` on Shelly, `single` / `double` / `hold` on Zigbee2MQTT, `remote_button_double_press` on ZHA, `1002` on deCONZ…). A press the rule doesn't list does nothing.
 - **A press** runs, in this order: `toggle` / `turn_on` / `turn_off`, `scene`, `script`, `actions` (Home Assistant actions, with `press`, `button`, `rule` and `event_data` — the bus event's data or the event entity's attributes — as variables; pressed again while they still run, they start over), then House Rules' own actions: `ack` ends the alerts (all of them, or these rules'), `pause` pauses rules for `for` (a press while they are paused resumes them), `nap` starts / ends the nap of a room whose nap is an `input_boolean` or a `switch` (a `schedule` helper or a time slot can't be switched: the press is logged as failed).
 - A press is **your own action**: the rules treat what it switches like a hand switch (a light turned on by a button is turned off by `presence_light` once the room is empty).
