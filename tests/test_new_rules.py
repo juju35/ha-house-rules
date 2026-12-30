@@ -969,6 +969,7 @@ async def test_energy_saved_sensor(hass: HomeAssistant, calls):
     await tick(hass, 1800)
     hass.states.async_set("switch.tv", "on")
     await hass.async_block_till_done()
+    await hass.async_block_till_done()  # The entities are told once the changes are made.
     state = hass.states.get("sensor.house_rules_energy_saved")
     assert float(state.state) == pytest.approx(0.005, abs=0.0005)  # 10 W for half an hour
     assert state.attributes["unit_of_measurement"] == "kWh"
