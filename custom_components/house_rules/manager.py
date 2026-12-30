@@ -188,6 +188,7 @@ class HouseRules:
         # One change of the configuration at a time (written, read again, applied): two at once would write over each
         # other, or leave a rule running that nothing knows any more.
         self._changing = asyncio.Lock()
+        self._stopped = False
 
     # ---------- lifecycle ----------
     async def async_start(self) -> None:
@@ -214,11 +215,14 @@ class HouseRules:
         self._started = True
 
     async def async_stop(self) -> None:
+        self._stopped = True
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
-        for rule in list(self.rules.values()):
-            await rule.async_stop()
+        # A change being applied ends first: a rule it starts after this one would run on, with nothing to stop it.
+        async with self._changing:
+            for rule in list(self.rules.values()):
+                await rule.async_stop()
         await self.async_save_now()
         await self.proof.async_flush()
         if self._update_handle is not None:
@@ -331,6 +335,8 @@ class HouseRules:
             return await self._reload()
 
     async def _reload(self) -> list[str]:
+        if self._stopped:
+            return []
         await self.source.async_load()
         changed = await self._apply(self.source.raw)
         self.last_reload = {"ts": dt_util.utcnow().timestamp(), "rules": changed, "error": self.source.info()["error"]}
