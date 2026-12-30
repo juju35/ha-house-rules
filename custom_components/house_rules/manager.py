@@ -156,6 +156,8 @@ class HouseRules:
         self._paused: set[str] = set()
         # Rules suggested from the habits of the house (Suggestions tab), and those the user dismissed.
         self.suggestions: list[dict[str, Any]] = []
+        # The history the wizard's preview of a simulation was last drawn from, and what it was read for.
+        self.preview_past: tuple[tuple[Any, ...], dict[str, Any]] | None = None
         self.dismissed: list[str] = []
         self.blocked: dict[str, set[str]] = {}  # entity -> rule ids blocking it (leak guard)
         self.context_ids: deque[str] = deque(maxlen=200)

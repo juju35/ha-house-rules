@@ -38,15 +38,33 @@ Shown once a load shedding rule has a limit (`max_power`). Today's power against
 
 ## Rules
 
-Your rules in a table, sorted by type: each with its type and its state. The buttons above keep one type only. Switch one on or off, **Test** it, **Pause** it for 30 min to 24 h (or **Resume** it), click it to edit it. In the editor, two pickers set the options of 2.0.0 for you: how long a rule steps back when you switch its device by hand, and what a timer does when it ran out during a restart. **+** at the top creates a new one. Under each rule, how many times it acted and the energy it saved; a rule in dry run carries a *Dry run* badge.
+Your rules in a table, sorted by type: each with its type and its state. The buttons above keep one type only. Switch one on or off, **Test** it, **Pause** it for 30 min to 24 h (or **Resume** it), **Edit** it. **+** at the top creates a new one. Under each rule, how many times it acted and the energy it saved; a rule in dry run carries a *Dry run* badge.
 
 ![Rules tab](shot:panel-rules|700)
 
+### Creating a rule
+
+**+** opens the wizard. Four steps: the **need** (search it, or pick what was spotted in your house), the **devices**, the **settings**, the **check**. The rule reads as a sentence all along; click one of its words to go to that setting. Beside it, what your entities say right now, so that a wrong one shows before you save.
+
+![The wizard, first step](shot:panel-wizard|700)
+
+At the last step, name the rule and keep **Dry run** on to try it: the Journal says what it would do, and nothing is switched. Turn it off later with **Edit**. If something is missing, the bar at the bottom names it.
+
+Two needs show you more:
+
+- **Look as if someone were home** plays tonight's evening before you save. Move the slider: the house at the top lights up as it would. **Draw again** shows what another evening could be, and the lights without history are named. If vacation mode is off, turn it on from there.
+- **Turn an appliance off after a delay** shows its last uses, and how many the delay would have cut short.
+
+![The wizard, a presence simulation](shot:panel-wizard-simulation|700)
+
+> [!EXAMPLE]
+> The kettle: **+**, *Turn an appliance off after a delay*, pick the plug, 5 minutes. The chart says *1 use out of 8 would have been cut short*: take 15 minutes instead, then save.
+
 ### Editing a rule
 
-A rule is a few lines of YAML, checked when you save. The type picker fills in an example for a new rule.
+**Edit** opens the sheet of the rule: its settings on one page, with its sentence and its YAML beside. What the page does not show is kept as written, and named under *More options*. **Write in YAML**, here or in the wizard, opens the text editor.
 
-![Editing a rule](shot:panel-rule-edit|700)
+![The sheet of a rule](shot:panel-rule-edit|700)
 
 ## Rooms
 
@@ -62,7 +80,7 @@ Everything the rules did, day by day, searchable — and what they did not do, w
 
 ## Suggestions
 
-Rules proposed from the habits of the house over the last 30 days, read again each night (or now, with **Analyze now**): a plug you always turn off about the same time after switching it on, a plug that draws standby power all night, the robot vacuum lighting its way once your rooms are described. Each comes with what was seen and its YAML. **Create the rule** opens it in the editor; **Ignore** never proposes it again. Nothing is created without you.
+Rules proposed from the habits of the house over the last 30 days, read again each night (or now, with **Analyze now**): a plug you always turn off about the same time after switching it on, a plug that draws standby power all night, the robot vacuum lighting its way once your rooms are described. Each comes with what was seen and its YAML. **Create the rule** opens it in the wizard, filled in; **Ignore** never proposes it again. Nothing is created without you.
 
 ![Suggestions tab](shot:panel-suggestions|700)
 

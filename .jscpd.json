@@ -13,6 +13,7 @@
     "**/*.min.js",
     "**/translations/**",
     "**/src/*/i18n/**",
+    "**/wizard-types.js",
     "**/docs/**"
   ],
   "reporters": [

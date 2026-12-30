@@ -12,12 +12,16 @@ from homeassistant.components.websocket_api.messages import message_to_json_byte
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import Unauthorized
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from ruamel.yaml import YAML
 
 from .const import DOMAIN, PRESENCE_SIM, SIGNAL_UPDATE
 from .importer import analyze
 from .manager import HouseRules
+from .rules.simplan import SimDraft
+from .schema import validate_rule
+from .suggestions import async_usage
 from .yamlsource import ConflictError, YamlError
 
 
@@ -43,6 +47,8 @@ def async_register(hass: HomeAssistant) -> None:
         ws_timer,
         ws_presence,
         ws_simulation_retry,
+        ws_simulation_preview,
+        ws_usage,
         ws_rule_save,
         ws_rule_delete,
         ws_rule_yaml,
@@ -208,6 +214,39 @@ async def ws_simulation_retry(
     _check_control(connection, [msg["entity_id"]])
     await rule.async_retry(msg["entity_id"])  # type: ignore[attr-defined]
     connection.send_result(msg["id"])
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/simulation/preview",
+        vol.Required("rule"): dict,
+        vol.Optional("draw", default=0): vol.All(vol.Coerce(int), vol.Range(min=0, max=1000)),
+    }
+)
+@websocket_api.async_response
+async def ws_simulation_preview(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The evening a presence_sim rule being written would play: read only, the rule is not saved."""
+    if (manager := _manager(hass)) is None:
+        return _not_loaded(connection, msg)
+    try:
+        cfg = validate_rule(msg["rule"])
+        if cfg["type"] != PRESENCE_SIM:
+            raise vol.Invalid("not a presence simulation")
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "invalid", str(err))
+        return
+    connection.send_result(msg["id"], await SimDraft(manager, cfg, msg["draw"]).async_preview())
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/usage", vol.Required("entity_id"): cv.entity_id})
+@websocket_api.async_response
+async def ws_usage(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """How long an appliance stayed on, its last uses: read only."""
+    connection.send_result(msg["id"], await async_usage(hass, msg["entity_id"]))
 
 
 def _parse(text: str) -> Any:
