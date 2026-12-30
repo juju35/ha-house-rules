@@ -217,3 +217,22 @@ test('the rule editor opens in sight from any tab, and closing it goes back to t
   assert.ok((await page.evaluate(viewOf, '.wzhead')).inSight);
   await page.close();
 });
+
+test('the folded bar only writes what changed: its icons and the focused button stay', { skip: !browser && 'no Chromium' }, async () => {
+  const page = await open('settings');
+  const out = await page.evaluate(async () => {
+    const root = el.shadowRoot;
+    const wait = () => new Promise((r) => setTimeout(r, 100));
+    window.scrollTo(0, 1e6);
+    await wait();
+    const [pill, button] = [root.querySelector('.pf-pill'), root.querySelector('.pf-acts button')];
+    button.focus();
+    push({ alerts: [{ id: 'x', type: 'leak', name: 'Leak' }] });
+    await wait();
+    const kept = [el.hasAttribute('pf-folded'), pill.isConnected, root.activeElement === button];
+    button.click();
+    return { kept, status: root.querySelector('.pf-stat').textContent, sent: window.sent.length };
+  });
+  assert.deepEqual(out, { kept: [true, true, true], status: '1 alert', sent: 1 });
+  await page.close();
+});

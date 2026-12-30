@@ -1,6 +1,7 @@
 import { HRP_BACKOFF_TYPES, HRP_BACKOFFS, HRP_PAUSE_ACTIONS, HRP_PAUSES, HRP_ROOM_COVER_CLASSES, HRP_ROOM_FILTERS, HRP_ROOM_LABELS, HRP_ROOM_LISTS, HRP_ROOM_SECTIONS, HRP_WEEKDAYS } from "./constants.js";
 import { HRP_RESULT_TONE, HRP_TEMPLATES, HRP_TYPES, hrpAddPress, hrpCopyText, hrpEsc, hrpGetKey, hrpHasPress, hrpSeconds, hrpSetButton, hrpSetKey, hrs } from "./helpers.js";
 import { houseRulesPanelFold } from "./fold.js";
+import { hrLive } from "../shared/live.js";
 import { HOUSE_RULES_PHONE_CSS } from "./phone.js";
 import { HRP_CSS } from "./styles.js";
 import { HRP_YAML_CSS } from "./yaml-tab.js";
@@ -84,7 +85,7 @@ export class HouseRulesPanel extends HTMLElement {
   disconnectedCallback() {
     clearInterval(this._tick);
     this._tick = null;
-    this._unsub?.then((u) => u()).catch(() => {});
+    this._unsub?.();
     this._unsub = null;
     this._fold?.detach();
     this._fold = null;
@@ -125,23 +126,16 @@ export class HouseRulesPanel extends HTMLElement {
       const url = new URL(`./house-rules-cards.js${new URL(import.meta.url).search}`, import.meta.url).href;
       import(url).then(() => this._render());
     }
-    this._unsub = this._hass.connection.subscribeMessage(
-      (data) => {
-        const before = this._data?.source?.modified;
-        this._data = data;
-        const y = this._ui.yaml;
-        if (y && data?.source?.modified !== before && y.text === y.original) this._ui.yaml = null;
-        // Not under an entity picker being used (a redraw would close it): drawn once it is left.
-        if (this.shadowRoot.activeElement?.closest?.('.picker')) {
-          this._ui.later = true;
-          return;
-        }
-        this._render();
-      },
-      { type: 'house_rules/subscribe' },
-    );
-    this._unsub.catch(() => {
-      this._data = null;
+    this._unsub = hrLive(this._hass.connection, (data) => {
+      const before = this._data?.source?.modified;
+      this._data = data;
+      const y = this._ui.yaml;
+      if (y && data?.source?.modified !== before && y.text === y.original) this._ui.yaml = null;
+      // Not under an entity picker being used (a redraw would close it): drawn once it is left.
+      if (this.shadowRoot.activeElement?.closest?.('.picker')) {
+        this._ui.later = true;
+        return;
+      }
       this._render();
     });
   }

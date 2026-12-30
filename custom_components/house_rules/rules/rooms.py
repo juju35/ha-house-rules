@@ -261,6 +261,7 @@ class PresenceLight(Rule):
         self._ends: dict[str, float] = {}
         self._totals: dict[str, float] = {}
         self._skipped = False
+        self._stopped = False
 
     @property
     def lit(self) -> bool:
@@ -297,6 +298,7 @@ class PresenceLight(Rule):
             self.every(NAP_CHECK, self._on_nap)
 
     async def async_stop(self) -> None:
+        self._stopped = True
         self._cancel_off()
         self.cancel_later(self._arm)
         self._arm = None
@@ -438,6 +440,8 @@ class PresenceLight(Rule):
         names = []
         napping = self.nap_lights()
         for light in lights:
+            if self._stopped:
+                return  # edited or removed while a slow light was coming on
             if light in self.by_hand or light in self.claimed or light in napping:
                 continue
             slot = self.slot(light) or {}
@@ -458,6 +462,9 @@ class PresenceLight(Rule):
             return
         self.detail = self.cfg["room"]
         self.log("light_on", f"{self.cfg['room']} · {', '.join(names) or '-'}", "ok")
+        if not self.present():
+            # The room emptied while they were coming on, one after the other: the last ones go off too.
+            self._schedule_off()
         self.manager.update()
 
     def _unplan(self) -> None:

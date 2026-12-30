@@ -215,3 +215,22 @@ test('a redraw keeps the same <ha-card>, never empty in between', () => {
     assert.match(drawn.attributes.style, /--hr-sky/, tag);
   }
 });
+
+test('a card out of the page is not followed nor drawn, until it is back', () => {
+  const card = new defined['house-rules-card']();
+  card.setConfig({});
+  let renders = 0;
+  card._render = () => (renders += 1);
+  const hass = { connection: { subscribeMessage: () => Promise.resolve(() => {}) }, locale: { language: 'en' }, themes: { darkMode: false }, states: {} };
+  const { listeners } = window.__houseRulesHub;
+  const before = listeners.size;
+  card.isConnected = false;
+  card.hass = hass;
+  card.hass = { ...hass, themes: { darkMode: true } };
+  assert.deepEqual([renders, listeners.size], [0, before]);
+  card.isConnected = true;
+  card.connectedCallback();
+  assert.equal(listeners.size, before + 1);
+  card.disconnectedCallback();
+  assert.equal(listeners.size, before);
+});

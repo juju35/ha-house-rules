@@ -4,6 +4,7 @@ import "./in-place-redraw.js";
 import "./card-picker.js";
 import "./i18n/strings.js";
 import "./core.js";
+import "../shared/live.js";
 import "./subscription.js";
 import "./rings.js";
 import "./illustrated-header.js";

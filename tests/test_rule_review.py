@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
 from unittest.mock import patch
 
 import pytest
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import issue_registry as ir
+from pytest_homeassistant_custom_component.common import async_mock_service
 
 from custom_components.house_rules.const import STORAGE_KEY, STORAGE_VERSION
 from custom_components.house_rules.rules.house import PresenceSim
+from custom_components.house_rules.rules.rooms import PresenceLight
 
 from .test_new_rules import SHEDDING, entities, start, tick
 from .test_rules import FROZEN
@@ -502,3 +505,137 @@ rules:
     await manager.async_delete_rule("purifier")
     await hass.async_block_till_done()
     assert not issues.async_get_issue("house_rules", "keep_on_failed_purifier")
+
+
+async def test_keep_on_gives_a_slow_device_time(hass: HomeAssistant, calls):
+    """A device still off is asked again after 1, 2, 5 minutes, and given up on only once the last try had its time."""
+    hass.states.async_set("fan.purifier", "on")
+    manager = await start(
+        hass, "rules:\n  - {id: purifier, type: keep_on, entity_id: fan.purifier, max_attempts: 2}\n", calls
+    )
+    tries = async_mock_service(hass, "fan", "turn_on")
+    rule = manager.rules["purifier"]
+    hass.states.async_set("fan.purifier", "off")
+    await hass.async_block_till_done()
+    await tick(hass, 60)
+    assert len(tries) == 1
+    await tick(hass, 30)
+    assert len(tries) == 2
+    await tick(hass, 90)
+    assert rule.current_state() == "armed"
+    await tick(hass, 45)
+    assert len(tries) == 2
+    assert rule.current_state() == "failed"
+
+
+async def test_keep_on_flapping_is_turned_on_after_its_delay(hass: HomeAssistant, calls):
+    """Seen on, then off again: a new cut, turned back on without the wait of a device that does not answer."""
+    hass.states.async_set("fan.purifier", "on")
+    await start(hass, "rules:\n  - {id: purifier, type: keep_on, entity_id: fan.purifier}\n", calls)
+    tries = async_mock_service(hass, "fan", "turn_on")
+    for count in (1, 2):
+        hass.states.async_set("fan.purifier", "off")
+        await hass.async_block_till_done()
+        await tick(hass, 12)
+        assert len(tries) == count
+        hass.states.async_set("fan.purifier", "on")
+        await hass.async_block_till_done()
+
+
+async def test_keep_on_steps_back_only_when_turned_off_by_hand(hass: HomeAssistant, calls):
+    hass.states.async_set("fan.purifier", "off")
+    manager = await start(
+        hass,
+        "rules:\n  - {id: purifier, type: keep_on, entity_id: fan.purifier, delay: 60, manual_backoff: 7200}\n",
+        calls,
+    )
+    rule = manager.rules["purifier"]
+    hass.states.async_set("fan.purifier", "on", context=Context(user_id="someone"))
+    await hass.async_block_till_done()
+    assert rule.status()["state"] == "armed"
+    hass.states.async_set("fan.purifier", "off", context=Context(user_id="someone"))
+    await hass.async_block_till_done()
+    assert rule.status()["state"] == "backoff"
+
+
+HALL = """
+rooms:
+  Hall: {lights: [light.a, light.b], presence: binary_sensor.hall}
+rules:
+  - {id: hall, type: presence_light, room: Hall, off_delay: 10}
+"""
+
+
+def _lights(hass: HomeAssistant, slow: str) -> asyncio.Event:
+    """light.turn_on / turn_off that follow; the ones of `slow` (a light or a service) wait for the event returned."""
+    gate = asyncio.Event()
+
+    def service(state: str):
+        async def run(call):
+            entity = call.data["entity_id"]
+            if slow in (entity, state):
+                await gate.wait()
+            hass.states.async_set(entity, state, context=call.context)
+
+        return run
+
+    hass.services.async_register("light", "turn_on", service("on"))
+    hass.services.async_register("light", "turn_off", service("off"))
+    return gate
+
+
+async def _turns(count: int = 20) -> None:
+    for _ in range(count):
+        await asyncio.sleep(0)
+
+
+async def test_presence_light_room_emptied_while_lights_come_on(hass: HomeAssistant, calls):
+    for entity in ("binary_sensor.hall", "light.a", "light.b"):
+        hass.states.async_set(entity, "off")
+    await start(hass, HALL, calls)
+    gate = _lights(hass, "light.a")
+    hass.states.async_set("binary_sensor.hall", "on")
+    await _turns()
+    hass.states.async_set("binary_sensor.hall", "off")
+    await _turns()
+    gate.set()
+    await hass.async_block_till_done()
+    assert hass.states.get("light.b").state == "on"
+    await tick(hass, 30)
+    assert [hass.states.get(light).state for light in ("light.a", "light.b")] == ["off", "off"]
+
+
+async def test_two_changes_at_once_leave_one_rule(hass: HomeAssistant, calls):
+    """A rule changed again while its lights are going off: only its last version runs."""
+    for entity in ("binary_sensor.hall", "light.a", "light.b"):
+        hass.states.async_set(entity, "off")
+    manager = await start(hass, HALL, calls)
+    gate = _lights(hass, "off")
+    hass.states.async_set("binary_sensor.hall", "on")
+    await hass.async_block_till_done()
+    running: set[PresenceLight] = set()
+    begin = PresenceLight.async_start
+
+    async def started(self) -> None:
+        running.add(self)
+        await begin(self)
+
+    with patch.object(PresenceLight, "async_start", started):
+        rule = {"id": "hall", "type": "presence_light", "room": "Hall"}
+        saves = [hass.async_create_task(manager.async_save_rule({**rule, "off_delay": n})) for n in (20, 30)]
+        await _turns()
+        gate.set()
+        await asyncio.gather(*saves)
+        await hass.async_block_till_done()
+    assert [r for r in running if r._unsubs] == [manager.rules["hall"]]
+    assert manager.rules["hall"].cfg["off_delay"].total_seconds() == 30
+
+
+async def test_rules_switched_off_together_are_all_written(hass: HomeAssistant, calls):
+    names = [f"r{i}" for i in range(5)]
+    rules = "".join(f"  - {{id: {n}, type: keep_on, entity_id: switch.{n}}}\n" for n in names)
+    manager = await start(hass, f"rules:\n{rules}", calls)
+    await asyncio.gather(*(manager.async_set_rule_enabled(n, False) for n in names))
+    assert [r.enabled for r in manager.rules.values()] == [False] * 5
+    await manager.async_reload()
+    assert [r.enabled for r in manager.rules.values()] == [False] * 5

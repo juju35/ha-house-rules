@@ -200,7 +200,7 @@ class Rule:
         old, new = changed(event)
         if old is None or new is None or old.state == new.state:
             return
-        if new.state in UNAVAILABLE or old.state in UNAVAILABLE:
+        if new.state in UNAVAILABLE or old.state in UNAVAILABLE or not self.takes_over(new.state):
             return
         ctx = new.context
         # Ours (also a late report of our own action), or an automation / script (a parent context): not by hand.
@@ -218,6 +218,10 @@ class Rule:
         self.log("backoff", f"{self.friendly(new.entity_id)} · {local}", "ok")
         self.manager.save()
         self.manager.update()
+
+    def takes_over(self, _state: str) -> bool:
+        """Switched to `_state` by hand, an entity is taken over: the rule steps back."""
+        return True
 
     def why_not(self) -> str | None:
         """Why the rule does not act now: master, disabled, snoozed, backoff, a respected condition, conditions."""

@@ -16,7 +16,7 @@ from homeassistant.util import dt as dt_util
 from ..const import AUTO_OFF, DOMAIN, KEEP_ON, ST_ACTIVE, ST_ARMED, ST_FAILED, ST_IDLE, TICK
 from .base import UNAVAILABLE, Rule, changed
 
-# Seconds between two tries at turning off what does not go off (then the last one, again and again).
+# Seconds between two tries at turning on or off what does not follow (then the last one, again and again).
 RETRY = (60, 120, 300, 600)
 RECOVER_AFTER = 60  # seconds an entity given up on stays on before it leaves the failures
 
@@ -33,6 +33,8 @@ class KeepOn(Rule):
         super().__init__(*args)
         # Dry run: entities it would have turned back on, until they are seen on.
         self._on_paper: set[str] = set()
+        # Entity asked to come on and not seen on yet -> tries, when to try again (a slow device is given time).
+        self._asked: dict[str, tuple[int, float]] = {}
 
     async def async_start(self) -> None:
         if self.dry_run:
@@ -49,6 +51,7 @@ class KeepOn(Rule):
         _, new = changed(event)
         if new and new.state == "on":
             self._on_paper.discard(new.entity_id)
+            self._asked.pop(new.entity_id, None)
         if new and new.state == "off":
             self.later(self.cfg["delay"].total_seconds(), partial(self._delayed, new.entity_id))
 
@@ -118,13 +121,18 @@ class KeepOn(Rule):
         if self.dry_run:
             await self._turn_on_dry(entity)
             return
+        tries, again = self._asked.get(entity, (0, 0.0))
+        now = dt_util.utcnow().timestamp()
+        if now < again:
+            return
         attempts = self._attempts(entity)
         if len(attempts) >= self.cfg["max_attempts"]:
             self.data.setdefault("failed", []).append(entity)
             self.log("gave_up", f"{self.friendly(entity)}: {len(attempts)} attempts", "failed")
             self._sync_issue()
             return
-        attempts.append(dt_util.utcnow().timestamp())
+        attempts.append(now)
+        self._asked[entity] = (tries + 1, now + RETRY[min(tries, len(RETRY) - 1)])
         ok = await self._call_on(entity)
         self.log(
             "turned_on",
@@ -148,6 +156,7 @@ class KeepOn(Rule):
 
     async def async_test(self) -> None:
         self._on_paper.clear()
+        self._asked.clear()
         for entity in self.targets():
             await self._check(entity)
         self.log("test", f"{len(self.targets())} entities checked", "ok")
@@ -160,12 +169,17 @@ class KeepOn(Rule):
         """Forget the failures: the rule tries again."""
         self.data.pop("failed", None)
         self.data.pop("attempts", None)
+        self._asked.clear()
         ir.async_delete_issue(self.hass, DOMAIN, f"keep_on_failed_{self.id}")
         self.manager.save()
         self.manager.update()
 
     def controlled(self) -> list[str]:
         return self.targets()
+
+    def takes_over(self, state: str) -> bool:
+        """Turned on by hand is what the rule wants: only an entity turned off is taken over."""
+        return state == "off"
 
     def current_state(self) -> str:
         return ST_FAILED if self._failed() else ST_ARMED

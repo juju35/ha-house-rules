@@ -3,6 +3,7 @@
 import "./constants.js";
 import "./i18n/strings.js";
 import "./helpers.js";
+import "../shared/live.js";
 import "./fold-css.js";
 import "./fold.js";
 import "./phone.js";

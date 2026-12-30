@@ -7,6 +7,15 @@
 - `appliance_resume` in dry run no longer counts attempts either
 - `keep_on`: the repair goes away when the rule is switched into or out of dry run
 - `keep_on`, `appliance_resume`: the repair goes away with the rule when it is deleted or renamed
+- **Several rules changed at once** (a scene, one `switch.turn_off` for several rules, two windows): each change is written after the other. With `house_rules.yaml`, some were lost before; and a rule changed twice in a row could go on running in its former version
+- `keep_on` gives a slow device time to answer: it is asked again after 1, 2, 5, then every 10 minutes while it stays off, no longer three times in twenty seconds before giving up
+- `keep_on` with `manual_backoff`: turning the entity **on** by hand no longer makes the rule step back
+- `presence_light`: a room that empties while its lights are coming on one after the other has them all turned off
+- **Panel and cards**: they come back by themselves after a restart of Home Assistant, even when the browser is connected again before House Rules is loaded
+
+### Performance
+- **Cards**: a card out of the page is no longer drawn, and the browser stops following the rules ten seconds after the last card is gone
+- **Panel**: the folded top bar only writes again what changed: its icons no longer blink, and the keyboard focus stays on its buttons
 
 ## 2.8.1 - 2026-12-30
 

@@ -70,7 +70,7 @@ The rule has `dry_run: true`: it only logs what it would do. A rule made with th
 
 ## A device kept on is marked *failed*
 
-The rule asked for it several times and it went back off each time. Turn it on from its own app or its button: if it doesn't stay on there either, the device is at fault (a filter or cover to check, a tripped safety, a plug to unplug for a minute). Once it stays on for a minute it leaves the failures by itself; **Cancel** makes the rule try again at once.
+The rule asked for it several times over a few minutes, and it stayed off or went back off each time. Turn it on from its own app or its button: if it doesn't stay on there either, the device is at fault (a filter or cover to check, a tripped safety, a plug to unplug for a minute). Once it stays on for a minute it leaves the failures by itself; **Cancel** makes the rule try again at once.
 
 ## My notifications have no buttons
 
