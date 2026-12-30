@@ -8,6 +8,12 @@ export const hrwKey = (name) => String(name).replaceAll('.', '%2E');
 /** The value at `path` (`trigger.entity_id`, `plugs.0.power`), or undefined. */
 export const hrwGet = (rule, path) => hrwKeys(path).reduce((at, key) => (at === null || typeof at !== 'object' ? undefined : at[key]), rule);
 
+/** Whether two rules say the same, whatever the order of their keys (an option taken away, then put back). */
+export function hrwSame(a, b) {
+  const sorted = (value) => (hrwIsMap(value) ? Object.fromEntries(Object.keys(value).sort().map((k) => [k, sorted(value[k])])) : Array.isArray(value) ? value.map(sorted) : value);
+  return JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+}
+
 const hrwEmpty = (value) => value === undefined || value === null || value === '' || (Array.isArray(value) ? !value.length : typeof value === 'object' && !Object.keys(value).length);
 
 /** Sets the value at `path`; an empty one is taken away, with the mapping it leaves empty. */

@@ -212,6 +212,7 @@ export class HouseRulesPanel extends HTMLElement {
   go(tab) {
     this._ui.tab = tab;
     this._ui.editing = null;
+    this._ui.show = null;
     this._ui.search = '';
     history.replaceState(null, '', `/house-rules/${tab}`);
     this._render();
@@ -244,6 +245,7 @@ export class HouseRulesPanel extends HTMLElement {
     this._foldBar = bar;
     if (this._ui.tab === 'rooms' && d) this.mountPickers();
     if (elsewhere) this._toTop();
+    if (this._ui.show) this._showNew();
     if (keep) {
       const el = this.shadowRoot.getElementById(keep.id);
       if (el && el !== this.shadowRoot.activeElement) {
@@ -274,6 +276,7 @@ export class HouseRulesPanel extends HTMLElement {
   // The drafts of the Rooms and Settings tabs, when the configuration changed elsewhere (house_rules.yaml, another
   // window): one with nothing changed in it is made again; one being edited stays, and its bar says so.
   _followDrafts() {
+    this.wzFollow();
     for (const [key, clean] of [
       ['rooms', (v) => this.cleanRooms(v)],
       ['settings', (v) => this.cleanSettings(v)],
@@ -328,12 +331,18 @@ export class HouseRulesPanel extends HTMLElement {
   _followed() {
     const states = this._hass?.states || {};
     if (this._ui.tab === 'rooms') return hrpRoomStates(this._data?.rooms, states);
+    if (this._ui.tab === 'rules') return this._ui.wizard ? this.wzStates(states) : '';
     return this._ui.tab === 'activity' ? hrs().sim.states(hrpSims(this._data), states) : '';
   }
 
   /** The house follows the lights, the presence and the shutters, without a new page. */
   _followRooms() {
     if (!this._data || !hrs() || this._followed() === this._roomStates) return;
+    // Not under an entity picker being used: once it is left.
+    if (this._ui.wizard && this.shadowRoot.activeElement?.closest?.('.picker')) {
+      this._ui.later = true;
+      return;
+    }
     this._drawScene();
   }
 
@@ -1279,6 +1288,28 @@ export class HouseRulesPanel extends HTMLElement {
     this._ui.editing = null;
     this._render();
     if (under) this._toRule(id);
+  }
+
+  /** The rule in the middle of the list on the screen: where to come back to. */
+  _middle() {
+    const half = globalThis.innerHeight / 2;
+    const rows = [...this.shadowRoot.querySelectorAll('.rrow')].filter((r) => r.getBoundingClientRect().bottom > 0);
+    // The list still at its top: it opens there again.
+    if (!(this.getBoundingClientRect().top < 0)) return null;
+    return (rows.find((r) => r.getBoundingClientRect().bottom > half) || rows[0])?.querySelector('[data-edit]')?.dataset.edit || null;
+  }
+
+  /** A rule just made, once it is in the list (whatever type the list was showing). */
+  _showNew() {
+    const id = this._ui.show;
+    const rule = id && !this._ui.wizard && this._ui.tab === 'rules' && (this._data?.rules || []).find((r) => r.id === id);
+    if (!rule) return;
+    this._ui.show = null;
+    if (this._ui.filter && this._ui.filter !== rule.type) {
+      this._ui.filter = null;
+      this._render();
+    }
+    this._toRule(id);
   }
 
   /** Back to the row of a rule in the list; to the top without one. */

@@ -2,13 +2,17 @@
 import { hrpEsc, hrs } from "./helpers.js";
 import { HouseRulesPanel } from "./panel.js";
 import { HRP_NEEDS, HRP_WIZARD } from "./wizard-types.js";
-import { hrwClean, hrwFields, hrwFits, hrwGet, hrwHms, hrwId, hrwKey, hrwList, hrwMissing, hrwOffset, hrwOthers, hrwPress, hrwSeconds, hrwSet, hrwSpan, hrwTime, hrwYaml } from "./wizard-rule.js";
+import { hrwClean, hrwFields, hrwFits, hrwGet, hrwHms, hrwId, hrwKey, hrwList, hrwMissing, hrwOffset, hrwOthers, hrwPress, hrwSame, hrwSeconds, hrwSet, hrwSpan, hrwTime, hrwYaml } from "./wizard-rule.js";
 
 const HRW_RESPECT = [['quiet_hours', 'quiet_hours'], ['nap', 'rm_nap'], ['away', 'nobody_home'], ['vacation', 'vacation'], ['alarm', 'wo_alarm'], ['calendar', 'calendar']];
 const HRW_PRESSES = [['', 'wo_none'], ['toggle', 'wo_toggle'], ['turn_on', 'wo_turn_on'], ['turn_off', 'turn_off'], ['scene', 'wo_scene'], ['script', 'wo_script'], ['ack', 'wo_ack']];
 const HRW_ACTED = ['light', 'switch', 'fan', 'cover', 'media_player', 'input_boolean', 'climate', 'lock'];
 const HRW_UNITS = [[1, 's'], [60, 'min'], [3600, 'h']];
 const HRW_NIGHT = [18, 24];
+// What the evening is drawn from: the name of the rule or its notifications change nothing in it.
+const HRW_EVENING = ['id', 'type', 'lights', 'windows', 'mode', 'weeks', 'days_back', 'jitter', 'duration_jitter'];
+const HRW_BAR = 80; // px: the folded top bar covers what is above
+const HRW_PAUSE = 250; // ms without a change before the evening is asked again
 const hrwBare = (text) => String(text).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 const hrwHex = (rgb) => `#${rgb.map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
 
@@ -49,7 +53,7 @@ export const HRP_WIZARD_CSS = `
   .wzform, .wzlook { min-width: 0; }
   .wzlook:empty { display: none; }
   .wzform.card { padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; }
-  .wzf { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .wzf { display: flex; flex-direction: column; gap: 8px; min-width: 0; scroll-margin: 88px 0; }
   .wzf > .lab { font-size: 13px; color: var(--secondary-text-color); }
   .wzf.line { flex-direction: row; align-items: center; gap: 12px; min-height: 44px; }
   .wzf.line > .lab { flex: 1; font-size: 14px; color: var(--primary-text-color); }
@@ -85,7 +89,7 @@ const HRP_WIZARD_METHODS = {
   // ---------- opening, moving, closing ----------
   /** A new rule: `rule` when it is known already (a suggestion), else the need to pick first. */
   openWizard(rule = null, step = 1) {
-    this._ui.wizard = { id: null, step, rule: rule ? structuredClone(rule) : null, name: rule?.name || null, dry: true, q: '', at: 0, draw: 0, units: {}, look: {}, error: null };
+    this._ui.wizard = { id: null, step, from: this._middle(), rule: rule ? structuredClone(rule) : null, name: rule?.name || null, dry: true, q: '', at: 0, draw: 0, units: {}, look: {}, error: null };
     this.wzShow();
   },
 
@@ -93,7 +97,7 @@ const HRP_WIZARD_METHODS = {
   openSheet(id) {
     const raw = (this._data?.raw?.rules || []).find((r) => r.id === id);
     if (!raw || !HRP_WIZARD[raw.type]) return false;
-    this._ui.wizard = { id, step: 0, rule: structuredClone(raw), base: JSON.stringify(raw), at: 0, draw: 0, units: {}, look: {}, error: null };
+    this._ui.wizard = { id, step: 0, rule: structuredClone(raw), base: structuredClone(raw), at: 0, draw: 0, units: {}, look: {}, error: null };
     this.wzShow();
     return true;
   },
@@ -107,21 +111,61 @@ const HRP_WIZARD_METHODS = {
     this.wzDraw(true);
   },
 
-  closeWizard() {
-    const id = this._ui.wizard?.id;
+  /** Back to the list, where it was left; `saved`: at a new rule, once House Rules lists it. */
+  closeWizard(saved = null) {
+    const { id, from } = this._ui.wizard;
     this._ui.wizard = null;
+    this._ui.show = saved;
+    if (saved) setTimeout(() => this._ui.show === saved && (this._ui.show = null), 5000);
     this._render();
-    this._toRule(id);
+    if (this._ui.show !== null || !saved) this._toRule(id || from);
   },
 
-  /** Drawn again, then what it shows of the house is read again when it changed. `top`: another step. */
-  wzDraw(top = false) {
+  /** The sheet follows its rule changed elsewhere (house_rules.yaml, another window) while nothing is changed in it;
+   * otherwise its bar says so before that version is replaced. */
+  wzFollow() {
+    const w = this._ui.wizard;
+    if (!w?.id) return;
+    const raw = (this._data?.raw?.rules || []).find((r) => r.id === w.id);
+    w.moved = !raw || !hrwSame(raw, w.base);
+    if (!raw || !w.moved || !hrwSame(w.rule, w.base)) return;
+    w.rule = structuredClone(raw);
+    w.base = structuredClone(raw);
+    w.moved = false;
+    setTimeout(() => this.wzLook(), 0);
+  },
+
+  /** Drawn again, then what it shows of the house is read again when it changed. `step`: another page, whose question
+   * is brought in sight when it is not. */
+  wzDraw(step = false) {
     this._render();
-    if (top) {
-      this._toTop();
-      this.shadowRoot.querySelector('.wz h3, .wz h1')?.focus?.({ preventScroll: true });
+    if (step) {
+      const title = this.shadowRoot.querySelector('.wz h3') || this.shadowRoot.querySelector('.wz h1');
+      const at = title?.getBoundingClientRect?.().top;
+      if (!(at > HRW_BAR && at < globalThis.innerHeight * 0.6)) this._toTop();
+      title?.focus?.({ preventScroll: true });
     }
     this.wzLook();
+  },
+
+  /** To a step; `path`: to the field of that step a word of the sentence stands for. */
+  wzGo(step, path) {
+    const w = this._ui.wizard;
+    const other = w.step !== step;
+    w.step = step;
+    if (!path) return this.wzDraw(other);
+    this.wzDraw();
+    const field = path.split('|').map((f) => this.shadowRoot.querySelector(`[data-wz-field="${f}"]`)).find(Boolean);
+    field?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    field?.querySelector('button, input, select, ha-selector')?.focus?.({ preventScroll: true });
+  },
+
+  /** Drawn once per screen refresh, however fast the slider goes. */
+  wzSoon() {
+    this._wzFrame ||= requestAnimationFrame(() => {
+      this._wzFrame = 0;
+      this._render();
+    });
   },
 
   wzPut(path, value, field) {
@@ -143,24 +187,34 @@ const HRP_WIZARD_METHODS = {
     if (!w?.rule) return;
     const { type } = w.rule;
     let ask = null;
-    if (type === 'presence_sim' && hrwList(w.rule.lights).length) ask = { type: 'house_rules/simulation/preview', rule: this.wzRule(), draw: w.draw };
+    if (type === 'presence_sim' && hrwList(w.rule.lights).length) {
+      const rule = Object.fromEntries(Object.entries(this.wzRule()).filter(([k]) => HRW_EVENING.includes(k)));
+      ask = { type: 'house_rules/simulation/preview', rule, draw: w.draw };
+    }
     if (type === 'auto_off' && hrwList(w.rule.entity_id).length) ask = { type: 'house_rules/usage', entity_id: hrwList(w.rule.entity_id)[0] };
     const key = JSON.stringify(ask);
     if (w.look.key === key) return;
-    w.look = { key, data: type === 'presence_sim' ? w.look.data : null };
+    // What was shown stays until the answer comes: no empty block in between, that would move the page.
+    const before = w.look.data;
+    const again = w.look.key && w.look.key !== 'null';
+    w.look = { key, data: ask ? before : null };
     if (!ask) {
-      w.look.data = null;
-      this._render();
+      if (before) this._render();
       return;
     }
-    let data = null;
-    try {
-      data = await this.ws(ask);
-    } catch (_err) {
-      // A rule not complete yet: nothing to show
+    const current = () => this._ui.wizard === w && w.look.key === key;
+    if (again && type === 'presence_sim') {
+      await new Promise((done) => setTimeout(done, HRW_PAUSE));
+      if (!current()) return;
     }
-    if (this._ui.wizard !== w || w.look.key !== key) return;
-    w.look.data = data;
+    let answer;
+    try {
+      answer = { data: await this.ws(ask) };
+    } catch (err) {
+      answer = { data: null, error: err?.message || String(err) };
+    }
+    if (!current()) return;
+    Object.assign(w.look, answer);
     this._render();
   },
 
@@ -221,7 +275,7 @@ const HRP_WIZARD_METHODS = {
     const value = hrwGet(w.rule, field.f);
     const label = this.t(field.l);
     const attr = `data-wz="${field.f}" aria-label="${hrpEsc(label)}"`;
-    const wrap = (body, line = false) => `<div class="wzf${line ? ' line' : ''}"><span class="lab">${hrpEsc(label)}</span>${body}</div>`;
+    const wrap = (body, line = false) => `<div class="wzf${line ? ' line' : ''}" data-wz-field="${field.f}"><span class="lab">${hrpEsc(label)}</span>${body}</div>`;
     if (!hrwFits(field, value)) return wrap(`<span class="sub small">${hrpEsc(this.t('wz_in_yaml'))}</span>`);
     const chip = (on, data, text) => `<button class="chip${on ? ' on' : ''}" aria-pressed="${Boolean(on)}" ${data}>${hrpEsc(text)}</button>`;
     const shown = value ?? field.def;
@@ -429,7 +483,7 @@ const HRP_WIZARD_METHODS = {
     const sim = this.wzSim();
     const icon = 'mdi:home-lightbulb-outline';
     if (!hrwList(w.rule.lights).length) return this.box(icon, this.t('wz_evening'), `<p class="sub">${hrpEsc(this.t('wz_no_light'))}</p>`);
-    if (!sim) return this.box(icon, this.t('wz_evening'), '<div class="empty">…</div>');
+    if (!sim) return this.box(icon, this.t('wz_evening'), w.look.error ? `<div class="note red">${hrpEsc(w.look.error)}</div>` : '<div class="empty">…</div>');
     const title = this.t(w.draw ? 'wz_other_evening' : 'wz_tonight', { time: this.wzClock(sim.at) });
     const again = `<span style="flex:1"></span><button class="btn sm" data-action="wz-draw"><ha-icon icon="mdi:dice-multiple-outline" style="--mdc-icon-size:16px"></ha-icon>${hrpEsc(this.t('wz_draw'))}</button>`;
     const guessed = (w.look.data.random || []).map((e) => this.friendly(e));
@@ -444,7 +498,7 @@ const HRP_WIZARD_METHODS = {
     const after = hrwSeconds(w.rule.duration ?? '');
     const icon = 'mdi:timer-outline';
     if (!hrwList(w.rule.entity_id).length) return '';
-    if (!w.look.data) return this.box(icon, this.t('wz_uses'), '<div class="empty">…</div>');
+    if (!w.look.data && !w.look.error) return this.box(icon, this.t('wz_uses'), '<div class="empty">…</div>');
     if (!uses.length || !after) return this.box(icon, this.t('wz_uses'), `<p class="sub">${hrpEsc(this.t('wz_uses_none'))}</p>`);
     const cut = uses.filter((s) => s > after).length;
     const top = Math.max(after, ...uses) * 1.1;
@@ -454,15 +508,27 @@ const HRP_WIZARD_METHODS = {
     return this.box(icon, this.t('wz_uses'), `<div class="ttl" style="margin-bottom:12px">${hrpEsc(verdict)}</div><div class="wzuses" aria-hidden="true">${bars}<i style="bottom:${pct(after)}"></i></div><div class="wzusel">${uses.map((s) => `<span>${s < 60 ? `${s} s` : Math.round(s / 60)}</span>`).join('')}</div><p class="sub small">${hrpEsc(this.t('wz_uses_help'))}</p>`);
   },
 
-  /** What the entities of the rule say now: a wrong one, or one that does not answer, is seen before saving. */
-  wzNow() {
+  /** The entities of the rule. */
+  wzEntities() {
     const { rule } = this._ui.wizard;
     const ids = hrwFields(rule.type)
       .filter((field) => ['entity', 'entities', 'plugs'].includes(field.k))
       .flatMap((field) => hrwList(hrwGet(rule, field.f)))
       .flatMap((v) => (typeof v === 'string' ? [v] : [v?.entity_id, v?.power]))
       .filter(Boolean);
-    const rows = [...new Set(ids)].map((id) => {
+    return [...new Set(ids)];
+  },
+
+  /** What the page shows of their states, as one text: drawn again when it changes. */
+  wzStates(states) {
+    const { rule } = this._ui.wizard;
+    if (!rule || rule.type === 'presence_sim') return '';
+    return this.wzEntities().map((id) => `${id} ${states[id]?.state} ${states[id]?.attributes?.event_types || ''}`).join();
+  },
+
+  /** What the entities of the rule say now: a wrong one, or one that does not answer, is seen before saving. */
+  wzNow() {
+    const rows = this.wzEntities().map((id) => {
       const st = this._hass?.states?.[id];
       const bad = !st || ['unavailable', 'unknown'].includes(st.state);
       const text = !st ? this.t('wz_missing') : this._hass.formatEntityState?.(st) || `${st.state}${st.attributes?.unit_of_measurement ? ` ${st.attributes.unit_of_measurement}` : ''}`;
@@ -517,7 +583,7 @@ const HRP_WIZARD_METHODS = {
     const locked = Boolean(this._data?.source?.error);
     const last = w.step === 4;
     const say = last && missing.length ? this.t('wz_to_fill', { fields: missing.join(', ') }) : '';
-    const go = last ? `<button class="btn primary" data-action="wz-save" ${missing.length || locked ? 'disabled' : ''}>${this.t('save')}</button>` : `<button class="btn primary" data-wz-step="${w.step + 1}" data-wz-go>${hrpEsc(this.t('wz_continue'))}</button>`;
+    const go = last ? `<button class="btn primary" data-action="wz-save" ${missing.length || locked || w.busy ? 'disabled' : ''}>${this.t('save')}</button>` : `<button class="btn primary" data-wz-step="${w.step + 1}" data-wz-go>${hrpEsc(this.t('wz_continue'))}</button>`;
     return `${this.wzSentence()}<div class="wzcols"><section class="card wzform">${form}</section><div class="wzlook">${this.wzPreview()}</div></div><div class="wzbar"><button class="btn" data-wz-step="${w.step - 1}" data-wz-go>${hrpEsc(this.t('wz_back'))}</button><span class="grow">${hrpEsc(say)}</span>${go}</div>`;
   },
 
@@ -562,12 +628,12 @@ const HRP_WIZARD_METHODS = {
     const spec = HRP_WIZARD[w.rule.type];
     const rule = this.wzRule();
     const missing = hrwMissing(w.rule).map((l) => this.t(l));
-    const changed = JSON.stringify(w.rule) !== w.base;
-    const say = missing.length ? this.t('wz_to_fill', { fields: missing.join(', ') }) : changed ? this.t('unsaved') : '';
-    const ready = changed && !missing.length && !this._data?.source?.error;
+    const changed = !hrwSame(w.rule, w.base);
+    const say = missing.length ? this.t('wz_to_fill', { fields: missing.join(', ') }) : changed ? this.t(w.moved ? 'changed_elsewhere' : 'unsaved') : '';
+    const ready = changed && !w.busy && !missing.length && !this._data?.source?.error;
     const form = `${this.wzVacation()}${this.wzNamed(w.rule.name || '')}${this.wzFields([...spec.devices, ...spec.settings])}${this.wzMore(spec.more)}${this.wzDry(w.rule.dry_run)}${this.wzError()}`;
     const head = this.wzHead(w.rule.name || w.id, `${this.t(`type.${w.rule.type}`)} · ${w.id}`);
-    return `<div class="wz">${head}${this.wzSentence()}<div class="wzcols"><section class="card wzform">${form}</section><div class="wzlook">${this.wzPreview()}${this.box('mdi:code-tags', 'YAML', `<pre class="code">${hrpEsc(hrwYaml(rule))}</pre>`)}</div></div><div class="wzbar"><button class="btn red" data-action="wz-delete">${this.t('delete')}</button><span class="grow">${hrpEsc(say)}</span><button class="btn" data-action="wz-close">${this.t('cancel')}</button><button class="btn primary" data-action="wz-save" ${ready ? '' : 'disabled'}>${this.t('save')}</button></div></div>`;
+    return `<div class="wz">${head}${this.wzSentence()}<div class="wzcols"><section class="card wzform">${form}</section><div class="wzlook">${this.wzPreview()}${this.box('mdi:code-tags', 'YAML', `<pre class="code">${hrpEsc(hrwYaml(rule))}</pre>`)}</div></div><div class="wzbar"><button class="btn red" data-action="wz-delete">${this.t('delete')}</button><span class="grow"${changed && w.moved ? ' style="color:var(--hr-amber)"' : ''}>${hrpEsc(say)}</span><button class="btn" data-action="wz-close">${this.t('cancel')}</button><button class="btn primary" data-action="wz-save" ${ready ? '' : 'disabled'}>${this.t('save')}</button></div></div>`;
   },
 
   // ---------- what the buttons do ----------
@@ -602,19 +668,23 @@ const HRP_WIZARD_METHODS = {
   async wzToYaml() {
     const w = this._ui.wizard;
     let text = w.rule ? hrwYaml(this.wzRule()) : null;
-    if (w.id && JSON.stringify(w.rule) === w.base) text = (await this.ws({ type: 'house_rules/rule/yaml', rule_id: w.id })).yaml || text;
+    if (w.id && hrwSame(w.rule, w.base)) text = (await this.ws({ type: 'house_rules/rule/yaml', rule_id: w.id })).yaml || text;
     this._ui.wizard = null;
     this.openEditor({ previous_id: w.id, text, error: null });
   },
 
   async wzSave() {
     const w = this._ui.wizard;
+    if (w.busy) return;
     const rule = this.wzRule();
+    w.busy = true;
+    this._render();
     try {
       await this.ws({ type: 'house_rules/rule/save', rule, previous_id: w.id || undefined });
       this.toast(this.t('saved'));
-      this.closeWizard();
+      if (this._ui.wizard === w) this.closeWizard(w.id ? null : rule.id);
     } catch (err) {
+      w.busy = false;
       if (err?.code === 'conflict') this._ui.conflict = { current: err.data?.current || '', mine: hrwYaml(rule), file: err.data?.file };
       else w.error = err?.message || String(err);
       this._render();
@@ -658,8 +728,7 @@ const HRP_WIZARD_METHODS = {
       if (s) this.openWizard(s.rule, 4);
     });
     on('[data-wz-step]', 'click', (el) => {
-      ui().step = Number(el.dataset.wzStep);
-      this.wzDraw(true);
+      this.wzGo(Number(el.dataset.wzStep), el.dataset.wzTok);
     });
     on('#hrp-wzq', 'input', (el) => {
       ui().q = el.value;
@@ -681,7 +750,7 @@ const HRP_WIZARD_METHODS = {
     });
     on('#hrp-wzat', 'input', (el) => {
       ui().at = Number(el.value);
-      this._render();
+      this.wzSoon();
     });
     on('[data-wz]', 'change', (el) => this.wzChanged(el));
     on('[data-wz-unit]', 'change', (el) => {

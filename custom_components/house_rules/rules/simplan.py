@@ -56,10 +56,7 @@ class SimPlan:
         weekday), else random ones within the windows."""
         day = now.date().isoformat()
         jitter = self.cfg["jitter"].total_seconds()
-        if self.cfg["mode"] == "learned":
-            history = await self._habits(now)
-        else:
-            history = await self._history(now, self.cfg["days_back"])
+        history = await self._past(now)
         self.plan = {}
         self.guessed = []
         for light in self.cfg["lights"]:
@@ -83,6 +80,12 @@ class SimPlan:
                 self.plan[light] = [(start + shift, end + shift) for start, end in periods]
         self.plan_day = day
         self.source = ("habits" if self.cfg["mode"] == "learned" else "history") if history else "random"
+
+    async def _past(self, now: datetime) -> dict[str, list[tuple[float, float]]]:
+        """What the evening is drawn from: the habits of the weekday, or the day to replay."""
+        if self.cfg["mode"] == "learned":
+            return await self._habits(now)
+        return await self._history(now, self.cfg["days_back"])
 
     async def _habits(self, now: datetime) -> dict[str, list[tuple[float, float]]]:
         """When each light is usually on this weekday: the 5-minute slots it was on in at least half of the last
@@ -195,6 +198,18 @@ class SimDraft(SimPlan):
         self.id = cfg["id"]
         self.draw = draw
         self.clear_plan()
+
+    async def _past(self, now: datetime) -> dict[str, list[tuple[float, float]]]:
+        """Read once for the same lights and days: another draw, other hours or another shift read nothing again."""
+        cfg = self.cfg
+        days = cfg["weeks"] if cfg["mode"] == "learned" else cfg["days_back"]
+        key = (tuple(sorted(cfg["lights"])), cfg["mode"], days, now.date(), now.hour)
+        if self.manager.preview_past is None or self.manager.preview_past[0] != key:
+            history = await super()._past(now)
+            if not history:
+                return history
+            self.manager.preview_past = (key, history)
+        return self.manager.preview_past[1]
 
     async def async_preview(self) -> dict[str, Any]:
         await self._make_plan(dt_util.now())

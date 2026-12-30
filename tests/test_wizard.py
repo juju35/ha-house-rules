@@ -63,6 +63,26 @@ async def test_preview_of_a_rule_not_saved(hass: HomeAssistant, hass_ws_client, 
     assert "away" not in manager.state
 
 
+async def test_the_preview_reads_the_history_once(hass: HomeAssistant, hass_ws_client, calls):  # noqa: F811
+    """Another draw, other hours or another shift read nothing again; other lights or another mode do."""
+    await start(hass, "rules: []\n", calls)
+    client = await hass_ws_client(hass)
+    reads = []
+
+    async def history(self, now, days_back):
+        reads.append(days_back)
+        return {"light.living": [(19 * H, 21 * H)]}
+
+    with patch.object(SimPlan, "_history", history):
+        for draw in range(5):
+            await ask(client, type="house_rules/simulation/preview", rule=SIM, draw=draw)
+        await ask(client, type="house_rules/simulation/preview", rule={**SIM, "jitter": "00:30:00"})
+        assert reads == [7, 14, 21, 28]
+        await ask(client, type="house_rules/simulation/preview", rule={**SIM, "mode": "replay"})
+        await ask(client, type="house_rules/simulation/preview", rule={**SIM, "lights": ["light.living"]})
+    assert reads == [7, 14, 21, 28, 7, 7, 14, 21, 28]
+
+
 async def test_preview_refuses_what_is_not_a_simulation(hass: HomeAssistant, hass_ws_client, calls):  # noqa: F811
     await start(hass, "rules: []\n", calls)
     client = await hass_ws_client(hass)

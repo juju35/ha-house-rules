@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { hrwClean, hrwFits, hrwGet, hrwHms, hrwId, hrwMissing, hrwOffset, hrwOthers, hrwPress, hrwSeconds, hrwSet, hrwSpan, hrwYaml } from '../../src/house-rules-panel/wizard-rule.js';
+import { hrwClean, hrwFits, hrwGet, hrwHms, hrwId, hrwMissing, hrwOffset, hrwOthers, hrwPress, hrwSame, hrwSeconds, hrwSet, hrwSpan, hrwYaml } from '../../src/house-rules-panel/wizard-rule.js';
 import { HRP_NEEDS, HRP_WIZARD } from '../../src/house-rules-panel/wizard-types.js';
 
 test('every type is a need of the first step, once', () => {
@@ -59,6 +59,11 @@ test('a routine without a time to open does not open', () => {
   const rule = { type: 'cover_schedule', close: { sunset: 15 }, open: { not_before: '07:00' } };
   assert.deepEqual(hrwClean(rule), { type: 'cover_schedule', close: { sunset: 15 } });
   assert.ok('open' in rule);
+});
+
+test('the order of the keys changes nothing', () => {
+  assert.ok(hrwSame({ a: 1, b: { c: [1, 2], d: 2 } }, { b: { d: 2, c: [1, 2] }, a: 1 }));
+  assert.ok(!hrwSame({ a: [1, 2] }, { a: [2, 1] }));
 });
 
 test('an id for a new rule', () => {
@@ -169,9 +174,13 @@ test('the presence simulation: the lights of the rooms, the evening, another dra
     el.value = 82800;
     el.dispatchEvent(new Event('input'));
   });
-  assert.equal(await $('.simrow.on').count(), 0);
-  await $('[data-action="wz-draw"]').click();
-  assert.deepEqual(await page.evaluate(() => window.sent.map((m) => m.draw)), [0, 1]);
+  await page.waitForFunction(() => !el.shadowRoot.querySelector('.simrow.on'));
+  // Five clicks in a row, one question; what was shown stays meanwhile
+  for (let i = 0; i < 5; i++) await $('[data-action="wz-draw"]').click();
+  assert.equal(await $('.simtrack').count(), 2);
+  await page.waitForFunction(() => window.sent.length > 1);
+  assert.deepEqual(await page.evaluate(() => window.sent.map((m) => m.draw)), [0, 5]);
+  assert.deepEqual(await page.evaluate(() => Object.keys(window.sent[0].rule).sort()), ['id', 'lights', 'mode', 'type', 'windows']);
   await $('.wzsteps [data-wz-step="4"]').click();
   await $('[data-action="wz-vacation"]').click();
   assert.deepEqual(await page.evaluate(() => window.sent.at(-1)), { type: 'house_rules/vacation', value: true });
@@ -227,5 +236,98 @@ test('an update of House Rules leaves the page being filled in alone', { skip },
     el._render();
   });
   assert.equal(await $('[data-wz-pick="entity_id"] input').inputValue(), 'switch.ke');
+  await page.close();
+});
+
+test('the states shown follow the house; nothing is drawn for the others', { skip }, async () => {
+  const { page, $ } = await open({ raw: { rules: [KETTLE] } });
+  await page.evaluate(() => el.edit('kettle'));
+  await $('.wzuses').waitFor();
+  const draws = await page.evaluate(() => {
+    let n = 0;
+    const render = el._render.bind(el);
+    el._render = () => (n++, render());
+    const change = (id, state) => {
+      el.hass = { ...el._hass, states: { ...el._hass.states, [id]: { ...el._hass.states[id], state } } };
+    };
+    for (let i = 0; i < 20; i++) change('light.hob', `${i}`);
+    const others = n;
+    change('switch.kettle', 'on');
+    return [others, n];
+  });
+  assert.deepEqual(draws, [0, 1]);
+  assert.equal(await $('.wzlook .wrow .tint').textContent(), 'on');
+  await page.close();
+});
+
+test('a rule changed elsewhere: its sheet follows, or says so before it is replaced', { skip }, async () => {
+  const { page, $, saved } = await open({ raw: { rules: [KETTLE] } });
+  const elsewhere = (more) => page.evaluate(([rule, more]) => {
+    el._data = { ...el._data, raw: { rules: [{ ...rule, ...more }] } };
+    el._render();
+  }, [KETTLE, more]);
+  await page.evaluate(() => el.edit('kettle'));
+  await elsewhere({ duration: '01:00:00' });
+  assert.match(await $('pre.code').textContent(), /duration: "01:00:00"/);
+  await $('[data-wz-preset="duration|900"]').click();
+  assert.match(await $('.wzbar').textContent(), /Not saved/);
+  await elsewhere({ notify: 'notify.me' });
+  assert.match(await $('.wzbar').textContent(), /Changed elsewhere meanwhile/);
+  // Two clicks before the answer: one rule saved
+  await page.evaluate(() => {
+    const button = el.shadowRoot.querySelector('[data-action="wz-save"]');
+    button.click();
+    button.click();
+  });
+  assert.equal((await saved()).length, 1);
+  await page.close();
+});
+
+test('the page moves only to show what is asked for', { skip }, async () => {
+  const rules = Array.from({ length: 40 }, (_, i) => ({ id: `r${i}`, type: 'keep_on', name: `R${i}`, state: 'armed', attributes: {} }));
+  const { page, $ } = await open({ rules });
+  await page.setViewportSize({ width: 390, height: 700 });
+  const y = () => page.evaluate(() => Math.round(window.scrollY));
+  const inSight = (id) => page.evaluate((id) => {
+    const box = el.shadowRoot.querySelector(`.rrow [data-edit="${id}"]`).getBoundingClientRect();
+    return box.top > 0 && box.bottom < innerHeight;
+  }, id);
+  // Given up, the wizard gives the list back where it was
+  await page.evaluate(() => el.shadowRoot.querySelector('[data-edit="r25"]').scrollIntoView({ block: 'center' }));
+  await page.evaluate(() => el.openWizard());
+  assert.equal(await y(), 0);
+  await $('[data-action="wz-close"]').click();
+  assert.ok(await inSight('r25'));
+  // A choice, or an answer that comes late, leaves the page where it is
+  await page.evaluate(() => {
+    el.openWizard();
+    el.wzStart('presence_sim');
+  });
+  await $('[data-wz-all="lights"]').click();
+  await $('.simtrack').first().waitFor();
+  await page.evaluate(() => window.scrollTo(0, 1e6));
+  const low = await y();
+  await page.evaluate(() => el.shadowRoot.querySelector('[data-action="wz-draw"]').click());
+  await page.waitForFunction(() => window.sent.filter((m) => m.draw === 1).length);
+  assert.equal(await y(), low);
+  // A word of the sentence brings its field in sight, on the step shown too
+  await page.evaluate(() => {
+    el._ui.wizard.step = 3;
+    el._render();
+    window.scrollTo(0, 0);
+    el.shadowRoot.querySelector('[data-wz-tok="windows"]').click();
+  });
+  assert.ok(await page.evaluate(() => {
+    const box = el.shadowRoot.querySelector('[data-wz-field="windows"]').getBoundingClientRect();
+    return box.top >= 0 && box.bottom <= innerHeight;
+  }));
+  // Saved, the new rule is shown once it is listed, whatever type the list was showing
+  await page.evaluate((rules) => {
+    el._ui.filter = 'keep_on';
+    el.closeWizard('new');
+    el._data = { ...el._data, rules: [...rules, { id: 'new', type: 'leak_guard', name: 'New', state: 'armed', attributes: {} }] };
+    el._render();
+  }, rules);
+  assert.ok(await inSight('new'));
   await page.close();
 });
