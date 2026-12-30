@@ -13,6 +13,7 @@ import "./wizard-rule.js";
 import "./panel.js";
 import "./yaml-tab.js";
 import "./power-tab.js";
+import "./dimming.js";
 import "./wizard.js";
 import "./scene-kit.js";
 import "./scenes.js";

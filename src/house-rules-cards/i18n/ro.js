@@ -69,6 +69,7 @@ export default {
   "type.button_press": "Buton",
   "type.standby_cut": "Oprire standby",
   "type.load_shedding": "Deconectare sarcini",
+  "type.grid_dimming": "Limitare rețea",
   "type.doorbell": "Sonerie",
   "type.cold_guard": "Supraveghere frig",
   "type.presence_sim": "Simulare prezență",

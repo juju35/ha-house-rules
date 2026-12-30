@@ -1,11 +1,12 @@
 // The Load shedding tab: for each load_shedding rule with a limit, the day's power against the limit, the journal of
 // what was shed and given back, and today's figures (loads shed, trips avoided, the peak). The rule keeps them in its
-// attributes (`today`, reset each local day); the card house-rules-power-card shows the margin now.
+// attributes (`today`, reset each local day). The grid_dimming rules come first (dimming.js); the card house-rules-power-card shows the margin now.
 import { hrpEsc, hrs } from "./helpers.js";
 import { HouseRulesPanel } from "./panel.js";
+import { hrpDimRules } from "./dimming.js";
 
 // The tab's tones, the same as the power card's (and as its design): amber shed, green restored, red the limit.
-const HRP_POWER_TONE = { amber: '#c27400', green: '#2b8a52', red: '#cc3b3b', indigo: '#4f46e5' };
+export const HRP_POWER_TONE = { amber: '#c27400', green: '#2b8a52', red: '#cc3b3b', indigo: '#4f46e5' };
 
 /** The load_shedding rules the tab shows: those watching a limit. */
 export function hrpShedRules(data) {
@@ -73,8 +74,9 @@ const HRP_POWER_METHODS = {
 
   tab_power() {
     const rules = hrpShedRules(this._data);
-    if (!rules.length) return `<div class="empty">${hrpEsc(this.t('no_shedding'))}</div>`;
-    return `<div class="lsgrid">${rules.map((r) => this.powerCard(r)).join('')}</div>`;
+    const dimmed = hrpDimRules(this._data);
+    if (!rules.length && !dimmed.length) return `<div class="empty">${hrpEsc(this.t('no_shedding'))}</div>`;
+    return `<div class="lsgrid">${dimmed.map((r) => this.dimCard(r)).join('')}${rules.map((r) => this.powerCard(r)).join('')}</div>`;
   },
 };
 

@@ -313,6 +313,24 @@ surplus_loads:
   - {entity_id: switch.pool_pump, power: 750}
 ```
 
+## Dim the heat pump when the grid operator asks
+
+> Type in the panel: **`grid_dimming`**
+
+In Germany (§ 14a), the grid operator may ask a heat pump or a wallbox to draw less for a while. As soon as its signal is on and the heat pump draws more than 4.8 kW, the rule turns the dimming switch on, and tells you if the heat pump does not obey within a minute. The signal over, the switch goes off. Each signal is kept two years, with the power of every minute, to export from the **Load shedding** tab.
+
+```yaml
+id: grid_dimming
+type: grid_dimming
+groups:
+  - name: Heat pump
+    signal: binary_sensor.heat_pump_signal
+    power: sensor.heat_pump_power
+    command: switch.heat_pump_dimming
+    limit: 4800
+notify: notify.phone
+```
+
 ## Someone at the door
 
 > Type in the panel: **`doorbell`**

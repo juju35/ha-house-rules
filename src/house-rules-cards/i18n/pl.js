@@ -69,6 +69,7 @@ export default {
   "type.button_press": "Przycisk",
   "type.standby_cut": "Odcięcie czuwania",
   "type.load_shedding": "Odciążanie sieci",
+  "type.grid_dimming": "Ograniczenie sieci",
   "type.doorbell": "Dzwonek",
   "type.cold_guard": "Ochrona chłodu",
   "type.presence_sim": "Symulacja obecności",

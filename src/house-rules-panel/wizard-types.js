@@ -73,6 +73,24 @@ export const HRP_WIZARD = {
     "need": [["power_entity", "surplus_entity"], ["loads", "surplus_loads"], ["max_power", "surplus_entity"]],
     "say": {"limit": "max_power", "what": "loads"}
   },
+  "grid_dimming": {
+    "devices": [
+      {"f": "groups", "k": "groups", "l": "wf_gd_groups"},
+      {"f": "signal", "k": "entity", "l": "wf_gd_shared", "domain": ["binary_sensor", "input_boolean", "switch", "sensor"]}
+    ],
+    "settings": [
+      {"f": "comply_within", "k": "dur", "l": "wf_comply", "def": 60},
+      {"f": "notify_signals", "k": "bool", "l": "wf_notify_signals", "def": false}
+    ],
+    "more": [
+      {"f": "max_duration", "k": "dur", "l": "wf_max_for"},
+      {"f": "signal_state", "k": "text", "l": "wf_state", "def": "on"},
+      {"f": "message", "k": "text", "l": "wf_message"},
+      {"f": "notify", "k": "text", "l": "wf_notify"}
+    ],
+    "need": [["groups"]],
+    "say": {"what": "groups"}
+  },
   "sensor_flash": {
     "devices": [
       {"f": "trigger.entity_id", "k": "entity", "l": "wf_sensor", "domain": ["binary_sensor", "input_boolean"]},
@@ -352,7 +370,7 @@ export const HRP_WIZARD = {
 // The needs of the first step, by family.
 export const HRP_NEEDS = [
   ["wg_away", ["presence_sim", "departure_check"]],
-  ["wg_plugs", ["auto_off", "standby_cut", "keep_on", "cycle_done", "appliance_resume", "load_shedding"]],
+  ["wg_plugs", ["auto_off", "standby_cut", "keep_on", "cycle_done", "appliance_resume", "load_shedding", "grid_dimming"]],
   ["wg_lights", ["presence_light", "cover_schedule", "button_press"]],
   ["wg_alerts", ["leak_guard", "cold_guard", "lock_guard", "sensor_flash", "sensor_chime", "doorbell"]],
   ["wg_robot", ["vacuum_follow", "vacuum_guard"]],

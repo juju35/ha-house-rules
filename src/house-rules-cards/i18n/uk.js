@@ -69,6 +69,7 @@ export default {
   "type.button_press": "Кнопка",
   "type.standby_cut": "Вимкнення режиму очікування",
   "type.load_shedding": "Скидання навантаження",
+  "type.grid_dimming": "Обмеження мережі",
   "type.doorbell": "Дверний дзвінок",
   "type.cold_guard": "Контроль холоду",
   "type.presence_sim": "Імітація присутності",

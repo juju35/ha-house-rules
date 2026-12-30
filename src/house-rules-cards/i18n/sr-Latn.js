@@ -69,6 +69,7 @@ export default {
   "type.button_press": "Taster",
   "type.standby_cut": "Isključenje stendbaja",
   "type.load_shedding": "Rasterećenje",
+  "type.grid_dimming": "Ograničenje mreže",
   "type.doorbell": "Zvono",
   "type.cold_guard": "Nadzor hlađenja",
   "type.presence_sim": "Simulacija prisustva",

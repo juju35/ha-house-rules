@@ -88,6 +88,10 @@ The Activity tab and the card say why. **Unreachable**: Home Assistant has lost 
 
 It doesn't: a load already off is skipped, and never turned on when the power comes back. One turned back on by hand while shed is no longer the rule's (the Journal says *taken back*). On a red day, **Fix it** or **Cancel** turns everything back on until the day ends: the rule doesn't cut it again. A device that doesn't answer is tried again a minute later, and the next load is cut meanwhile. Switching the rule off, or deleting it, turns its cut loads back on.
 
+## The grid operator's signal is on and a group is not dimmed
+
+If it says **Under the limit**, there is nothing to do: the group is told only when it goes above. **Power not measured** means its power sensor gives no value: the group was told all the same. **Above the limit** means it was told and does not obey: check that the command (the switch or the number) really acts on the device. A number set in amperes needs its `value`. **Given back** means the rule was cancelled, or reached its `max_duration`: the group is dimmed again at the next signal.
+
 ## I imported my automations, now what?
 
 They were turned off, not deleted: once the rules do the job, delete the automations yourself. If something is missing, turn the automation back on.

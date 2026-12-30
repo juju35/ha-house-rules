@@ -69,6 +69,7 @@ export default {
   "type.button_press": "Button",
   "type.standby_cut": "Standby cut",
   "type.load_shedding": "Load shedding",
+  "type.grid_dimming": "Grid dimming",
   "type.doorbell": "Doorbell",
   "type.cold_guard": "Cold guard",
   "type.presence_sim": "Presence simulation",

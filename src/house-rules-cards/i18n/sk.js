@@ -69,6 +69,7 @@ export default {
   "type.button_press": "Tlačidlo",
   "type.standby_cut": "Vypnutie pohotovosti",
   "type.load_shedding": "Odľahčenie záťaže",
+  "type.grid_dimming": "Obmedzenie siete",
   "type.doorbell": "Zvonček",
   "type.cold_guard": "Stráženie chladu",
   "type.presence_sim": "Simulácia prítomnosti",

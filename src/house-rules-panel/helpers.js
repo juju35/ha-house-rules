@@ -6,6 +6,7 @@ export const HRP_TYPES = [
   'auto_off',
   'standby_cut',
   'load_shedding',
+  'grid_dimming',
   'sensor_flash',
   'sensor_chime',
   'doorbell',
@@ -48,6 +49,8 @@ export const HRP_TEMPLATES = {
     'id: tv_standby\ntype: standby_cut\nplugs:\n  - entity_id: switch.tv_plug\n    power: sensor.tv_plug_power\nbelow: 10\nfor: "00:20:00"\nturn_on_at: "07:00"\n',
   load_shedding:
     'id: load_shedding\ntype: load_shedding\npower_entity: sensor.house_power\nmax_power: 6000\nloads: [switch.water_heater, climate.office]\n',
+  grid_dimming:
+    'id: grid_dimming\ntype: grid_dimming\ngroups:\n  - name: Heat pump\n    signal: binary_sensor.heat_pump_signal\n    power: sensor.heat_pump_power\n    command: switch.heat_pump_dimming\n    limit: 4200\n',
   doorbell:
     'id: doorbell\ntype: doorbell\ntrigger:\n  entity_id: event.doorbell\npause: [media_player.living_room]\nlights: [light.hall]\ncamera: camera.front_door\nmessage: Someone at the door\n',
   cold_guard:

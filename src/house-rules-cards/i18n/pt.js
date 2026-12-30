@@ -69,6 +69,7 @@ export default {
   "type.button_press": "Botão",
   "type.standby_cut": "Corte de standby",
   "type.load_shedding": "Deslastre de cargas",
+  "type.grid_dimming": "Limitação da rede",
   "type.doorbell": "Campainha",
   "type.cold_guard": "Vigilância do frio",
   "type.presence_sim": "Simulação de presença",

@@ -157,6 +157,15 @@ SAMPLE = {
     "windows": [{"start": "09:00", "end": "21:00"}],
     "respect": ["quiet_hours", "nap"],
     "plugs": [{"entity_id": "switch.tv", "power": "sensor.tv_power"}],
+    "groups": [
+        {
+            "name": "Heat pump",
+            "signal": "binary_sensor.signal",
+            "power": "sensor.pump",
+            "command": "switch.pump",
+            "limit": 4200,
+        }
+    ],
     "presses": {"single": {"toggle": ["light.a"]}, "double": {"ack": True}},
     "room": "Kitchen",
 }

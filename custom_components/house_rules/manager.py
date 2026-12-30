@@ -47,6 +47,7 @@ from .const import (
     WATCH_INTERVAL,
     WEEKDAYS,
 )
+from .proof import Proof
 from .schema import validate_config, validate_rule
 from .source import ConfigSource
 
@@ -156,6 +157,7 @@ class HouseRules:
         self.rules: dict[str, Rule] = {}
         self.errors: dict[str, str] = {}
         self.arbiter = LightArbiter(self)
+        self.proof = Proof(hass)
         self.journal: deque[dict[str, Any]] = deque(maxlen=JOURNAL_SIZE)
         self.state: dict[str, Any] = {}
         self.vacation = False
@@ -189,6 +191,7 @@ class HouseRules:
     # ---------- lifecycle ----------
     async def async_start(self) -> None:
         stored = await self.store.async_load() or {}
+        await self.proof.async_load()
         self.state = stored.get("state", {})
         self.vacation = bool(stored.get("vacation", False))
         self.master = bool(stored.get("master", True))
@@ -214,6 +217,7 @@ class HouseRules:
         for rule in list(self.rules.values()):
             await rule.async_stop()
         await self.async_save_now()
+        await self.proof.async_flush()
         if self._update_handle is not None:
             self._update_handle.cancel()
             self._update_handle = None

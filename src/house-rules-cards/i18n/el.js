@@ -69,6 +69,7 @@ export default {
   "type.button_press": "Κουμπί",
   "type.standby_cut": "Διακοπή αναμονής",
   "type.load_shedding": "Αποκοπή φορτίων",
+  "type.grid_dimming": "Περιορισμός δικτύου",
   "type.doorbell": "Κουδούνι",
   "type.cold_guard": "Επιτήρηση ψύξης",
   "type.presence_sim": "Προσομοίωση παρουσίας",

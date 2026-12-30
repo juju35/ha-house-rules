@@ -69,6 +69,7 @@ export default {
   "type.button_press": "Gomb",
   "type.standby_cut": "Készenlét lekapcsolása",
   "type.load_shedding": "Terheléscsökkentés",
+  "type.grid_dimming": "Hálózati korlátozás",
   "type.doorbell": "Csengő",
   "type.cold_guard": "Hűtésfelügyelet",
   "type.presence_sim": "Jelenlét-szimuláció",

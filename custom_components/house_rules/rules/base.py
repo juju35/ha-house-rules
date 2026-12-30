@@ -82,6 +82,10 @@ NOT_COUNTED = (
     "before_end",
     "progress",
     "maintenance",
+    "signal_on",
+    "signal_off",
+    "under_limit",
+    "given_back",
 )
 # The rule's own entry points, run in its dry-run scope (async_stop too: what it puts back on stop is not done).
 # Every method the panel, the services or a notification button call goes here, or it would really act in dry run

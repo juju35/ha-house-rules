@@ -9,6 +9,7 @@ from .appliances import ApplianceResume, CycleDone
 from .base import Rule
 from .buttons import ButtonPress
 from .covers import CoverSchedule
+from .dimming import GridDimming
 from .energy import LoadShedding, StandbyCut
 from .guards import ColdGuard, Doorbell
 from .house import DepartureCheck, PresenceSim
@@ -37,6 +38,7 @@ CLASSES: dict[str, type[Rule]] = {
         ButtonPress,
         StandbyCut,
         LoadShedding,
+        GridDimming,
         Doorbell,
         ColdGuard,
         PresenceSim,

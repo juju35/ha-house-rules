@@ -69,6 +69,7 @@ export default {
   "type.button_press": "Taster",
   "type.standby_cut": "Standby-Abschaltung",
   "type.load_shedding": "Lastabwurf",
+  "type.grid_dimming": "Netzdimmung",
   "type.doorbell": "Türklingel",
   "type.cold_guard": "Kälteschutz",
   "type.presence_sim": "Anwesenheitssimulation",

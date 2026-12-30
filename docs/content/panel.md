@@ -8,7 +8,7 @@ subtitle: A tour of the House Rules page in the sidebar, tab by tab.
 > [!SUMMARY]
 > The **House Rules** page of the sidebar holds everything. **Activity** shows what is happening now, **Rules** lists your rules, **Journal** tells you what happened — the first place to look when something surprised you.
 
-Seven tabs, from left to right — eight with a load shedding rule watching a limit. At the top, the **All rules** switch pauses every rule at once (and back on, they all act again). The panel follows your Home Assistant theme; this guide too.
+Seven tabs, from left to right — eight with a load shedding rule watching a limit, or a grid dimming rule. At the top, the **All rules** switch pauses every rule at once (and back on, they all act again). The panel follows your Home Assistant theme; this guide too.
 
 The picture at the top changes with the tab, and it is not only decoration: it shows how things are right now. On **Activity**, the lamp is lit when a rule lit one and the sink leaks when a leak is found; on **Rooms**, the rooms with a light on are lit; on **Rules**, a lever down is a family of rules switched off; on **YAML**, a green check means your configuration is valid.
 
@@ -35,6 +35,15 @@ Shown once a load shedding rule has a limit (`max_power`). Today's power against
 
 > [!EXAMPLE]
 > The oven and the dryer run while the water heater warms up: the margin drops to zero, the water heater is shed and the journal shows when, and how high the power went. An hour later it is back, with « 52 min off ».
+
+### When the grid operator asks for less
+
+With a `grid_dimming` rule, the tab starts with its groups: each one against its limit, whether it is dimmed, and since when. **Proof** counts the signals of the last two years, those complied with and those where a group stayed above its limit too long; **Export** saves them as a CSV file, one line per minute, to hand to the grid operator. Below, the last signals: how much the group drew before, how long the signal lasted, and how long it took to go under the limit.
+
+![Load shedding tab with a grid operator's signal](shot:panel-dimming|700)
+
+> [!EXAMPLE]
+> *Above the limit · asked again at 14:30* next to the battery: it was told to draw less and does not yet. The rule asks again by itself; if it lasts, you get a notification and the signal is marked **Late**.
 
 ## Rules
 

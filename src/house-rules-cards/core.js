@@ -26,6 +26,7 @@ export const HR_ICONS = {
   auto_off: 'mdi:timer-outline',
   standby_cut: 'mdi:power-sleep',
   load_shedding: 'mdi:transmission-tower-off',
+  grid_dimming: 'mdi:transmission-tower-export',
   sensor_flash: 'mdi:alarm-light-outline',
   sensor_chime: 'mdi:bell-ring-outline',
   doorbell: 'mdi:doorbell',
@@ -61,7 +62,7 @@ export const HR_TONE_RANK = { red: 4, amber: 3, blue: 2, green: 1, grey: 0 };
 export const HR_FILTERS = {
   all: null,
   alerts: ['sensor_flash', 'leak_guard', 'vacuum_guard', 'cold_guard', 'departure_check'],
-  plugs: ['keep_on', 'auto_off', 'standby_cut', 'load_shedding'],
+  plugs: ['keep_on', 'auto_off', 'standby_cut', 'load_shedding', 'grid_dimming'],
   lights: ['presence_light', 'presence_sim', 'vacuum_follow', 'sensor_flash'],
   vacuum: ['vacuum_follow', 'vacuum_guard'],
   appliances: ['appliance_resume', 'cycle_done', 'cold_guard'],

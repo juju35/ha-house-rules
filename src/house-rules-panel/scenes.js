@@ -2,6 +2,7 @@
 // backdrop (as wide as the header, anchored to the right and the bottom) and the scene itself (320 × 88, on the right).
 // Nothing in it is only decoration when it looks like a state: see each scene's notes.
 import { HRP_RESULT_TONE, hrs } from "./helpers.js";
+import { hrpDimRules, hrpDimScene } from "./dimming.js";
 import { hrpShedRules } from "./power-tab.js";
 import { HS_GROUND, HS_TONE, hsAt, hsBadge, hsCloud, hsDot, hsFade, hsGlow, hsHands, hsId, hsLine, hsMoon, hsPath, hsPerson, hsPlant, hsRect, hsReset, hsShadow, hsSign, hsSteam, hsTree, hsWindow } from "./scene-kit.js";
 
@@ -137,7 +138,8 @@ function hsLoad(kind, x, shed, n) {
 function hsPower({ d, n, name }) {
   const rules = hrpShedRules(d);
   const left = (r) => r.attributes.margin ?? Number.POSITIVE_INFINITY;
-  const a = [...rules].sort((x, y) => left(x) - left(y))[0]?.attributes || {};
+  const dimmed = rules.length ? null : hrpDimRules(d)[0];
+  const a = dimmed ? hrpDimScene(dimmed) : [...rules].sort((x, y) => left(x) - left(y))[0]?.attributes || {};
   const max = Number(a.max_power) || 0;
   const known = a.power != null && max > 0;
   const margin = a.margin ?? (known ? max - a.power : null);

@@ -293,10 +293,15 @@ const HRP_YAML_METHODS = {
   },
 
   ymExport() {
-    const url = URL.createObjectURL(new Blob([this._ui.yaml?.text ?? ''], { type: 'text/yaml;charset=utf-8' }));
+    this.saveFile(this._ui.yaml?.text ?? '', 'house_rules.yaml', 'text/yaml');
+  },
+
+  /** A text saved as a file by the browser. */
+  saveFile(text, name, type) {
+    const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'house_rules.yaml';
+    a.download = name;
     (this.shadowRoot || document.body).appendChild(a);
     a.click();
     a.remove();

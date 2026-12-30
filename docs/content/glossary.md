@@ -30,4 +30,5 @@ subtitle: The words of this guide and of the panel, in plain language.
 | **Journal** | Everything the rules did, day by day. | “14:02 — kettle turned off after 5 min” |
 | **Dry run** | A rule that only writes in the Journal what it would do. | `dry_run: true` while you check a new rule |
 | **Energy saved** | An estimate of what plugs turned off by the rules would have used. | 8 W of standby, cut for 10 hours: 0.08 kWh |
+| **Grid dimming** | Holding a device under a power while the grid operator asks for it, through a signal at the meter (§ 14a EnWG in Germany). | The wallbox charges at 4.2 kW from 18:05 to 19:53 |
 | **Import** | Turns your existing automations into rules; the automations are turned off, never deleted. | Settings → Import → Analyze |

@@ -19,6 +19,7 @@ from .const import (
     CYCLE_DONE,
     DEPARTURE_CHECK,
     DOORBELL,
+    GRID_DIMMING,
     KEEP_ON,
     LEAK_GUARD,
     LOAD_SHEDDING,
@@ -336,6 +337,32 @@ def _load_shedding(data: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
+# A group of grid_dimming: its signal (else the one of the rule), its power, the most it may draw, and what dims it: a
+# switch turned on (`invert`: turned off), or a number set to the limit (`value`: to this instead, for amperes).
+DIMMED_GROUP = vol.Schema(
+    {
+        vol.Required("name"): vol.All(cv.string, vol.Length(min=1)),
+        vol.Optional("signal"): cv.entity_id,
+        vol.Required("power"): cv.entity_id,
+        vol.Optional("limit", default=4200.0): vol.All(vol.Coerce(float), vol.Range(min=1)),
+        vol.Required("command"): vol.All(
+            cv.entity_id, cv.entity_domain(("switch", "input_boolean", "number", "input_number"))
+        ),
+        vol.Optional("invert", default=False): cv.boolean,
+        vol.Optional("value"): vol.Coerce(float),
+    }
+)
+
+
+def _grid_dimming(data: dict[str, Any]) -> dict[str, Any]:
+    names = [group["name"] for group in data["groups"]]
+    if len(set(names)) < len(names):
+        raise vol.Invalid("each group needs a name of its own")
+    if not data.get("signal") and not all(group.get("signal") for group in data["groups"]):
+        raise vol.Invalid("signal is required, for the rule or for each group")
+    return data
+
+
 def _cold_guard(data: dict[str, Any]) -> dict[str, Any]:
     if not data.get("temperature") and not data.get("door"):
         raise vol.Invalid("temperature or door is required")
@@ -419,6 +446,24 @@ TYPE_SCHEMAS: dict[str, vol.Schema] = {
             }
         ),
         _load_shedding,
+    ),
+    GRID_DIMMING: vol.All(
+        vol.Schema(
+            {
+                **COMMON,
+                vol.Required("groups"): vol.All(cv.ensure_list, vol.Length(min=1), [DIMMED_GROUP]),
+                # The signal shared by the groups that have none of their own, and its state while it is on.
+                vol.Optional("signal"): cv.entity_id,
+                vol.Optional("signal_state", default="on"): cv.string,
+                # How long a group may stay above its limit before it is told late.
+                vol.Optional("comply_within", default="00:01:00"): DURATION,
+                # Given back after this long even if the signal lasts (preventive control only).
+                vol.Optional("max_duration"): DURATION,
+                vol.Optional("notify_signals", default=False): cv.boolean,
+                vol.Optional("message"): cv.string,
+            }
+        ),
+        _grid_dimming,
     ),
     SENSOR_FLASH: vol.Schema(
         {

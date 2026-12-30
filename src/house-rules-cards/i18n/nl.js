@@ -69,6 +69,7 @@ export default {
   "type.button_press": "Knop",
   "type.standby_cut": "Standby uitschakelen",
   "type.load_shedding": "Lastafschakeling",
+  "type.grid_dimming": "Netdimming",
   "type.doorbell": "Deurbel",
   "type.cold_guard": "Koudebewaking",
   "type.presence_sim": "Aanwezigheidssimulatie",

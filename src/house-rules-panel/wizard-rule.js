@@ -83,6 +83,7 @@ const HRW_FITS = {
   color: (v) => v === undefined || (Array.isArray(v) && v.length === 3),
   windows: (v) => hrwList(v).every((w) => w && typeof w === 'object' && Object.keys(w).every((k) => ['start', 'end'].includes(k))),
   plugs: (v) => hrwList(v).every((p) => p && typeof p === 'object' && Object.keys(p).every((k) => ['entity_id', 'power'].includes(k))),
+  groups: (v) => hrwList(v).every(hrwIsMap),
   presses: () => true,
   bool: (v) => v === undefined || typeof v === 'boolean',
 };
@@ -110,6 +111,7 @@ export function hrwMissing(rule) {
   const out = spec.need.filter((group) => !group.some(has)).map((group) => label(group[0]));
   for (const [key, other] of Object.entries(spec.with || {})) if (has(key) && !has(other)) out.push(label(other));
   if (hrwList(rule.plugs).some((plug) => !plug.entity_id || !plug.power)) out.push('wf_plugs');
+  if (hrwList(rule.groups).some((g) => !g.name || !g.power || !g.command || !(g.signal || rule.signal))) out.push('wf_gd_groups');
   if (rule.type === 'button_press' && Object.values(rule.presses || {}).some((p) => hrwPress(p) && !['ack'].includes(hrwPress(p)[0]) && !hrwPress(p)[1])) out.push('wf_presses');
   if (hrwList(rule.windows).some((w) => !w.start || !w.end)) out.push(label('windows') || 'wf_windows');
   return [...new Set(out)];
@@ -127,7 +129,7 @@ export function hrwClean(rule) {
 /** An id for a new rule: its type and what it acts on, then a number when it is taken. */
 export function hrwId(rule, taken) {
   const what = HRP_WIZARD[rule.type].say.what?.split('|').map((path) => hrwList(hrwGet(rule, path))[0]).find(Boolean);
-  const thing = String(what?.entity_id || what || '').split('.').at(-1);
+  const thing = String(what?.entity_id || what?.name || what || '').split('.').at(-1);
   const plain = thing.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
   const id = `${rule.type}${plain ? `_${plain}` : ''}`.slice(0, 60);
   let out = id;
