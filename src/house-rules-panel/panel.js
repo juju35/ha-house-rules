@@ -224,14 +224,20 @@ export class HouseRulesPanel extends HTMLElement {
     const folded = this.hasAttribute('pf-folded');
     this._keepHeight();
     this._phone?.();
-    this.shadowRoot.innerHTML = `<style>${HRP_CSS}${HRP_YAML_CSS}${HRP_POWER_CSS}${hrs().animCss}${HRP_SCENE_CSS}${HOUSE_RULES_PHONE_CSS}</style><div class="page${this._narrow ? ' narrow' : ''}" style="${this.vars()}">${this.top()}<main>${content}</main>${this.dialog()}</div>`;
+    // In place: what shows the same keeps its focus and its scroll. Another tab is another <main>, drawn whole.
+    hrpDraw(
+      this.shadowRoot,
+      `<style>${HRP_CSS}${HRP_YAML_CSS}${HRP_POWER_CSS}${hrs().animCss}${HRP_SCENE_CSS}${HOUSE_RULES_PHONE_CSS}</style><div class="page${this._narrow ? ' narrow' : ''}" style="${this.vars()}">${this.top()}<main data-shown="${this._ui.tab}">${content}</main>${this.dialog()}</div>`,
+    );
     this.bind();
-    this._attachFold(folded);
+    const bar = this.shadowRoot.querySelector?.('.hdr');
+    if (!this._fold || bar !== this._foldBar) this._attachFold(folded);
+    this._foldBar = bar;
     if (this._ui.tab === 'rooms' && d) this.mountPickers();
     if (keep) {
       const el = this.shadowRoot.getElementById(keep.id);
-      if (el) {
-        el.focus();
+      if (el && el !== this.shadowRoot.activeElement) {
+        el.focus({ preventScroll: true });
         if (el.setSelectionRange && keep.start != null) el.setSelectionRange(keep.start, keep.end);
       }
     }
@@ -267,7 +273,7 @@ export class HouseRulesPanel extends HTMLElement {
     this._drawScene();
   }
 
-  /** Switched between light and dark: the page is drawn again, or its header alone while a field is being used. */
+  /** Switched between light and dark: a field being used keeps its text and its caret. */
   _followTheme() {
     if (!this.shadowRoot.activeElement?.closest?.('input, textarea, select, .picker')) {
       this._render();
@@ -277,13 +283,9 @@ export class HouseRulesPanel extends HTMLElement {
     this._drawScene();
   }
 
-  /** The header's drawing alone. */
+  /** The header's drawing followed: the page drawn again in place, where the drawing alone differs. */
   _drawScene() {
-    const shown = this.shadowRoot.querySelector('.hr-scene');
-    if (!shown) return;
-    const box = document.createElement('template');
-    box.innerHTML = this.scene();
-    shown.replaceWith(box.content.querySelector('.hr-scene'));
+    if (this.shadowRoot.querySelector('.hr-scene')) this._render();
   }
 
   top() {
@@ -698,7 +700,8 @@ export class HouseRulesPanel extends HTMLElement {
     return new Intl.DateTimeFormat(this._hass?.locale?.language || 'en', { weekday: 'short' }).format(new Date(2024, 0, 1 + j));
   }
 
-  // After each draw of the Rooms tab: Home Assistant's entity pickers (a text field where there are none).
+  // After each draw of the Rooms tab: Home Assistant's entity pickers (a text field where there are none). Those that
+  // stay only take the value of their field.
   mountPickers() {
     for (const box of this.shadowRoot.querySelectorAll('.picker[data-pick]')) {
       const [i, f, k] = box.dataset.pick.split('|');
@@ -706,7 +709,12 @@ export class HouseRulesPanel extends HTMLElement {
       const value = f === 'naps' ? room.naps[Number(k)] : this.roomValues(room, f)[Number(k)] || '';
       const filter = HRP_ROOM_FILTERS[f];
       const set = (v) => this.roomPick(Number(i), f, Number(k), v);
-      let el;
+      let el = box.firstElementChild;
+      if (el) {
+        if (el.localName === 'ha-selector') el.hass = this._hass;
+        if (el.value !== value && el !== this.shadowRoot.activeElement) el.value = value;
+        continue;
+      }
       if (customElements.get('ha-selector')) {
         el = document.createElement('ha-selector');
         el.hass = this._hass;
@@ -716,6 +724,7 @@ export class HouseRulesPanel extends HTMLElement {
       } else {
         el = document.createElement('input');
         el.className = 'cell';
+        el.setAttribute('data-typed', '');
         el.value = value;
         el.placeholder = filter.map((x) => x.domain).join(' / ');
         el.setAttribute('aria-label', `${name} ${this.t(HRP_ROOM_LABELS[f])}`);
@@ -928,7 +937,7 @@ export class HouseRulesPanel extends HTMLElement {
   bind() {
     const root = this.shadowRoot;
     const on = (sel, ev, fn) => {
-      for (const el of root.querySelectorAll(sel)) el.addEventListener(ev, (e) => fn(el, e));
+      for (const el of root.querySelectorAll(sel)) if (hrpUnbound(el, `${ev} ${sel}`)) el.addEventListener(ev, (e) => fn(el, e));
     };
     on('[data-tab]', 'click', (el) => this.go(el.dataset.tab));
     on('[data-filter]', 'click', (el) => {
@@ -1221,7 +1230,10 @@ export class HouseRulesPanel extends HTMLElement {
       const entries = Object.entries(rooms());
       const [old, room] = entries[i];
       const name = el.value.trim();
-      if (!name || name === old || rooms()[name]) return redraw();
+      if (!name || name === old || rooms()[name]) {
+        el.value = old;
+        return redraw();
+      }
       entries[i] = [name, room];
       this._ui.rooms = Object.fromEntries(entries);
       if (this._ui.open.delete(old)) this._ui.open.add(name);

@@ -56,8 +56,8 @@ test('new data keeps the scroll of the Rooms tab', { skip: !browser && 'no Chrom
     const before = state();
     el._render();
     await frames(4);
-    return { redrawn: !drawn.isConnected, before, after: state() };
+    return { kept: drawn.isConnected, before, after: state() };
   });
-  assert.ok(out.redrawn && out.before[0] > 0, 'drawn again, on a scrolled page');
+  assert.ok(out.kept && out.before[0] > 0, 'drawn again in place, on a scrolled page');
   assert.deepEqual(out.after, out.before);
 });

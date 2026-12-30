@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.5 - 2026-12-30
+
+### Fixes
+- The panel no longer redraws its whole page at each update: only what changed is drawn again, and a button keeps its focus
+- **Settings**: the page no longer jumps to the field being edited when an update comes in
+
 ## 2.6.4 - 2026-12-29
 
 ### Performance
