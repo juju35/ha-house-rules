@@ -5,6 +5,9 @@
 ### Fixes
 - **Panel, Rules tab**: the tab opens on the list of the rules, no longer on the wizard or the sheet of a rule left open before
 
+### Performance
+- The JavaScript files of the release are minified: they are about a quarter smaller, so dashboards download and read them faster. Nothing else changes.
+
 ## 2.8.0 - 2026-12-30
 
 ### Features
