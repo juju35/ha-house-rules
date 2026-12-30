@@ -659,7 +659,7 @@ const HRP_WIZARD_METHODS = {
       case 'delete':
         if (!confirm(this.t('confirm_delete', { name: w.rule.name || w.id }))) return;
         await this.ws({ type: 'house_rules/rule/delete', rule_id: w.id });
-        this.closeWizard();
+        if (this._ui.wizard === w) this.closeWizard();
         break;
     }
   },
@@ -669,6 +669,7 @@ const HRP_WIZARD_METHODS = {
     const w = this._ui.wizard;
     let text = w.rule ? hrwYaml(this.wzRule()) : null;
     if (w.id && hrwSame(w.rule, w.base)) text = (await this.ws({ type: 'house_rules/rule/yaml', rule_id: w.id })).yaml || text;
+    if (this._ui.wizard !== w) return;
     this._ui.wizard = null;
     this.openEditor({ previous_id: w.id, text, error: null });
   },

@@ -64,6 +64,8 @@ Two needs show you more:
 
 **Edit** opens the sheet of the rule: its settings on one page, with its sentence and its YAML beside. What the page does not show is kept as written, and named under *More options*. **Write in YAML**, here or in the wizard, opens the text editor.
 
+To leave without saving, click **Rules** or any other tab: the Rules tab always opens on the list.
+
 ![The sheet of a rule](shot:panel-rule-edit|700)
 
 ## Rooms
