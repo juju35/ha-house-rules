@@ -62,6 +62,8 @@ export class HouseRulesPanel extends HTMLElement {
     const tab = (route?.path || '').replace(/^\//, '').split('/')[0];
     if (tab && this.t('tabs')[tab] && tab !== this._ui.tab) {
       this._ui.tab = tab;
+      this._ui.editing = null;
+      this._ui.wizard = null;
       this._render();
     }
   }
@@ -209,9 +211,12 @@ export class HouseRulesPanel extends HTMLElement {
     this.dispatchEvent(new CustomEvent('hass-notification', { detail: { message }, bubbles: true, composed: true }));
   }
 
+  /** A tab opens on its own page: a rule being written or changed is left. */
   go(tab) {
+    if (this._ui.wizard && tab === 'rules' && this._ui.tab === tab) return this.closeWizard();
     this._ui.tab = tab;
     this._ui.editing = null;
+    this._ui.wizard = null;
     this._ui.show = null;
     this._ui.search = '';
     history.replaceState(null, '', `/house-rules/${tab}`);

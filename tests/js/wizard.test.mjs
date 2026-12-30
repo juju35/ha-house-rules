@@ -161,6 +161,27 @@ test('an appliance turned off after a delay, from the need to the rule saved', {
   await page.close();
 });
 
+test('the Rules tab opens on the list, whatever was left open', { skip }, async () => {
+  const { page, $, errors } = await open({ rules: [KETTLE], raw: { rules: [KETTLE] } });
+  for (const opened of ['.hdr [data-action="new"]', '.rrow [data-edit="kettle"]']) {
+    for (const by of [['journal', 'rules'], ['rules']]) {
+      await $(opened).click();
+      await $('.wz').waitFor();
+      for (const tab of by) await $(`.tabs [data-tab="${tab}"]`).click();
+      assert.equal(await $('.wz').count(), 0);
+      assert.equal(await $('.rrow').count(), 1);
+    }
+  }
+  await $('.hdr [data-action="new"]').click();
+  await page.evaluate(() => {
+    el.route = { path: '/journal' };
+    el.route = { path: '/rules' };
+  });
+  assert.equal(await $('.wz').count(), 0);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 test('the presence simulation: the lights of the rooms, the evening, another draw', { skip }, async () => {
   const { page, $, errors } = await open();
   await $('.hdr [data-action="new"]').click();
