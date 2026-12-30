@@ -29,6 +29,7 @@ try {
       version,
       outDir: dir,
       waitDefine: !stem.endsWith("-panel"),
+      module: true,
       panels: stem === "house-rules-cards" ? ["house-rules-panel"] : [],
     });
     if (!r.tables) {
