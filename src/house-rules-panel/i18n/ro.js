@@ -75,7 +75,6 @@ export default {
   "rm_discovered": "Camere găsite sau completate: verifică-le, apoi salvează.",
   "rm_nothing_found": "Nimic nou în zone.",
   "rm_collapse": "Restrânge tot",
-  "rm_toggle": "Arată sau ascunde {name}",
   "rm_up": "Mută sus",
   "rm_down": "Mută jos",
   "rm_name": "Nume",

@@ -75,7 +75,6 @@ export default {
   "rm_discovered": "Místnosti nalezeny nebo doplněny: zkontrolujte je a uložte.",
   "rm_nothing_found": "V oblastech nic nového.",
   "rm_collapse": "Sbalit vše",
-  "rm_toggle": "Zobrazit nebo skrýt {name}",
   "rm_up": "Nahoru",
   "rm_down": "Dolů",
   "rm_name": "Název",

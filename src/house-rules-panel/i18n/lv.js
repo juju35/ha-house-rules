@@ -75,7 +75,6 @@ export default {
   "rm_discovered": "Telpas atrastas vai papildinātas: pārbaudiet tās un saglabājiet.",
   "rm_nothing_found": "Zonās nekā jauna.",
   "rm_collapse": "Sakļaut visu",
-  "rm_toggle": "Rādīt vai slēpt {name}",
   "rm_up": "Uz augšu",
   "rm_down": "Uz leju",
   "rm_name": "Nosaukums",

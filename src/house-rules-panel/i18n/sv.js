@@ -75,7 +75,6 @@ export default {
   "rm_discovered": "Rum hittade eller kompletterade: kontrollera dem och spara.",
   "rm_nothing_found": "Inget nytt i områdena.",
   "rm_collapse": "Fäll ihop alla",
-  "rm_toggle": "Visa eller dölj {name}",
   "rm_up": "Flytta upp",
   "rm_down": "Flytta ned",
   "rm_name": "Namn",

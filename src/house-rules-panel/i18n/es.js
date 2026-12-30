@@ -75,7 +75,6 @@ export default {
   "rm_discovered": "Estancias encontradas o completadas: revísalas y guarda.",
   "rm_nothing_found": "Nada nuevo en las áreas.",
   "rm_collapse": "Plegar todo",
-  "rm_toggle": "Mostrar u ocultar {name}",
   "rm_up": "Subir",
   "rm_down": "Bajar",
   "rm_name": "Nombre",

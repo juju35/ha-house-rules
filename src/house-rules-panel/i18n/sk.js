@@ -75,7 +75,6 @@ export default {
   "rm_discovered": "Miestnosti nájdené alebo doplnené: skontrolujte ich a uložte.",
   "rm_nothing_found": "V oblastiach nič nové.",
   "rm_collapse": "Zbaliť všetko",
-  "rm_toggle": "Zobraziť alebo skryť {name}",
   "rm_up": "Hore",
   "rm_down": "Dole",
   "rm_name": "Názov",

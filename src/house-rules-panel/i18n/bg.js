@@ -75,7 +75,6 @@ export default {
   "rm_discovered": "Намерени или допълнени стаи: проверете ги и запишете.",
   "rm_nothing_found": "Нищо ново в зоните.",
   "rm_collapse": "Свий всички",
-  "rm_toggle": "Покажи или скрий {name}",
   "rm_up": "Нагоре",
   "rm_down": "Надолу",
   "rm_name": "Име",

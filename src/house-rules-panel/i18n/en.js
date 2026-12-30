@@ -75,7 +75,6 @@ export default {
   "rm_discovered": "Rooms found or completed: check them, then save.",
   "rm_nothing_found": "Nothing new in the areas.",
   "rm_collapse": "Collapse all",
-  "rm_toggle": "Show or hide {name}",
   "rm_up": "Move up",
   "rm_down": "Move down",
   "rm_name": "Name",

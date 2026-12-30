@@ -75,7 +75,6 @@ export default {
   "rm_discovered": "Prostori najdeni ali dopolnjeni: preglejte jih in shranite.",
   "rm_nothing_found": "V območjih nič novega.",
   "rm_collapse": "Strni vse",
-  "rm_toggle": "Pokaži ali skrij {name}",
   "rm_up": "Gor",
   "rm_down": "Dol",
   "rm_name": "Ime",

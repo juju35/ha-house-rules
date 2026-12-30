@@ -38,7 +38,7 @@ Shown once a load shedding rule has a limit (`max_power`). Today's power against
 
 ## Rules
 
-Your rules by type. Switch one on or off, **Test** it, **Pause** it for 30 min to 24 h (or **Resume** it), click it to edit it. In the editor, two pickers set the options of 2.0.0 for you: how long a rule steps back when you switch its device by hand, and what a timer does when it ran out during a restart. **+** at the top creates a new one. Under each rule, how many times it acted and the energy it saved; a rule in dry run carries a *Dry run* badge.
+Your rules in a table, sorted by type: each with its type and its state. The buttons above keep one type only. Switch one on or off, **Test** it, **Pause** it for 30 min to 24 h (or **Resume** it), click it to edit it. In the editor, two pickers set the options of 2.0.0 for you: how long a rule steps back when you switch its device by hand, and what a timer does when it ran out during a restart. **+** at the top creates a new one. Under each rule, how many times it acted and the energy it saved; a rule in dry run carries a *Dry run* badge.
 
 ![Rules tab](shot:panel-rules|700)
 
@@ -50,13 +50,13 @@ A rule is a few lines of YAML, checked when you save. The type picker fills in a
 
 ## Rooms
 
-One card per room: its lights, windows and doors, presence and light level, shutters, naps. **Discover** fills them from your areas.
+The rooms are listed on the left; pick one to see its sheet: its lights, windows and doors, presence and light level, shutters, naps. On a phone the sheet is under the list, and picking a room goes to it. **Discover** fills them from your areas.
 
 ![Rooms tab](shot:panel-rooms|700)
 
 ## Journal
 
-Everything the rules did, day by day, searchable — and what they did not do, with the reason (**Not done**), and the pauses (**Pauses**: paused, resumed, stepped back, master switch). The first place to look when something surprised you. At the top: today's runs, the alerts, the failures, the actions in all and the energy saved.
+Everything the rules did, day by day, searchable — and what they did not do, with the reason (**Not done**), and the pauses (**Pauses**: paused, resumed, stepped back, master switch). The first place to look when something surprised you. Beside the list (above it on a phone): the search, today's runs, the alerts, the failures, the actions in all and the energy saved.
 
 ![Journal tab](shot:panel-journal|700)
 

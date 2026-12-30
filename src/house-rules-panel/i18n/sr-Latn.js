@@ -75,7 +75,6 @@ export default {
   "rm_discovered": "Prostorije pronađene ili dopunjene: proverite ih, pa sačuvajte.",
   "rm_nothing_found": "Ništa novo u zonama.",
   "rm_collapse": "Skupi sve",
-  "rm_toggle": "Prikaži ili sakrij {name}",
   "rm_up": "Gore",
   "rm_down": "Dole",
   "rm_name": "Naziv",

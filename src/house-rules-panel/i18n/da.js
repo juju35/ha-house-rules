@@ -75,7 +75,6 @@ export default {
   "rm_discovered": "Rum fundet eller udfyldt: tjek dem, og gem.",
   "rm_nothing_found": "Intet nyt i områderne.",
   "rm_collapse": "Fold alle sammen",
-  "rm_toggle": "Vis eller skjul {name}",
   "rm_up": "Flyt op",
   "rm_down": "Flyt ned",
   "rm_name": "Navn",

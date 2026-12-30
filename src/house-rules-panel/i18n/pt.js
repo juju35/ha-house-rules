@@ -75,7 +75,6 @@ export default {
   "rm_discovered": "Divisões encontradas ou completadas: verifique-as e guarde.",
   "rm_nothing_found": "Nada de novo nas áreas.",
   "rm_collapse": "Recolher tudo",
-  "rm_toggle": "Mostrar ou ocultar {name}",
   "rm_up": "Subir",
   "rm_down": "Descer",
   "rm_name": "Nome",

@@ -75,7 +75,6 @@ export default {
   "rm_discovered": "Stanze trovate o completate: verificale, poi salva.",
   "rm_nothing_found": "Niente di nuovo nelle aree.",
   "rm_collapse": "Comprimi tutto",
-  "rm_toggle": "Mostra o nascondi {name}",
   "rm_up": "Sposta su",
   "rm_down": "Sposta giù",
   "rm_name": "Nome",

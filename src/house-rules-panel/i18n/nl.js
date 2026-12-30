@@ -75,7 +75,6 @@ export default {
   "rm_discovered": "Kamers gevonden of aangevuld: controleer ze en sla op.",
   "rm_nothing_found": "Niets nieuws in de ruimtes.",
   "rm_collapse": "Alles inklappen",
-  "rm_toggle": "{name} tonen of verbergen",
   "rm_up": "Omhoog",
   "rm_down": "Omlaag",
   "rm_name": "Naam",

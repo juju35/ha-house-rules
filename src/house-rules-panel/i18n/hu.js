@@ -75,7 +75,6 @@ export default {
   "rm_discovered": "Szobák megtalálva vagy kiegészítve: ellenőrizd, majd mentsd.",
   "rm_nothing_found": "Semmi új a területeken.",
   "rm_collapse": "Mind összecsukása",
-  "rm_toggle": "{name} megjelenítése vagy elrejtése",
   "rm_up": "Fel",
   "rm_down": "Le",
   "rm_name": "Név",

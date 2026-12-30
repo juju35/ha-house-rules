@@ -75,7 +75,6 @@ export default {
   "rm_discovered": "Znaleziono lub uzupełniono pokoje: sprawdź je i zapisz.",
   "rm_nothing_found": "Nic nowego w obszarach.",
   "rm_collapse": "Zwiń wszystko",
-  "rm_toggle": "Pokaż lub ukryj {name}",
   "rm_up": "W górę",
   "rm_down": "W dół",
   "rm_name": "Nazwa",

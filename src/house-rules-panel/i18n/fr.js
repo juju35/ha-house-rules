@@ -75,7 +75,6 @@ export default {
   "rm_discovered": "Pièces trouvées ou complétées : vérifiez-les, puis enregistrez.",
   "rm_nothing_found": "Rien de nouveau dans les zones.",
   "rm_collapse": "Tout replier",
-  "rm_toggle": "Afficher ou masquer {name}",
   "rm_up": "Monter",
   "rm_down": "Descendre",
   "rm_name": "Nom",

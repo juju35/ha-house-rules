@@ -875,7 +875,7 @@ SHOTS = [
     {"file": "panel-simulation", "tab": "activity", "evening": True},
     {"file": "panel-rules", "tab": "rules"},
     {"file": "panel-rule-edit", "tab": "rules", "clicks": ['[data-edit="kitchen_leak"]']},
-    {"file": "panel-rooms", "tab": "rooms", "clicks": ['[data-toggle-room="4"]']},
+    {"file": "panel-rooms", "tab": "rooms", "clicks": ['[data-pick-room="4"]']},
     {"file": "panel-power", "tab": "power"},
     {"file": "panel-journal", "tab": "journal"},
     {"file": "panel-suggestions", "tab": "suggestions"},
