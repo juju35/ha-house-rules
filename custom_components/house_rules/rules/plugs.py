@@ -29,13 +29,26 @@ class KeepOn(Rule):
     # (the app, a dashboard) counts as "by hand", unless the rule says otherwise.
     manual_default = "user"
 
+    def __init__(self, *args: Any) -> None:
+        super().__init__(*args)
+        # Dry run: entities it would have turned back on, until they are seen on.
+        self._on_paper: set[str] = set()
+
     async def async_start(self) -> None:
+        if self.dry_run:
+            # Nothing is tried in dry run, so nothing fails: drop what an earlier version counted.
+            self.data.pop("failed", None)
+            self.data.pop("attempts", None)
+        # The rule may have changed since the repair was made (switched into or out of dry run).
+        self._sync_issue()
         self.track(self.targets(), self._on_change)
         self.every(TICK, self._tick)
 
     @callback
     def _on_change(self, event: Event) -> None:
         _, new = changed(event)
+        if new and new.state == "on":
+            self._on_paper.discard(new.entity_id)
         if new and new.state == "off":
             self.later(self.cfg["delay"].total_seconds(), partial(self._delayed, new.entity_id))
 
@@ -102,6 +115,9 @@ class KeepOn(Rule):
     async def _turn_on(self, entity: str) -> None:
         if not self.active() or self.manager.is_blocked(entity) or entity in self._failed():
             return
+        if self.dry_run:
+            await self._turn_on_dry(entity)
+            return
         attempts = self._attempts(entity)
         if len(attempts) >= self.cfg["max_attempts"]:
             self.data.setdefault("failed", []).append(entity)
@@ -109,17 +125,29 @@ class KeepOn(Rule):
             self._sync_issue()
             return
         attempts.append(dt_util.utcnow().timestamp())
-        domain = entity.split(".", 1)[0]
-        ok = await self.manager.call(
-            domain if domain in ("switch", "light", "fan") else "homeassistant", "turn_on", {"entity_id": entity}
-        )
+        ok = await self._call_on(entity)
         self.log(
             "turned_on",
             f"{self.friendly(entity)} · {len(attempts)}/{self.cfg['max_attempts']}",
             "ok" if ok else "failed",
         )
 
+    async def _turn_on_dry(self, entity: str) -> None:
+        """Said once each time the entity goes off: it stays off since nothing is done, which is no failed attempt."""
+        if entity in self._on_paper:
+            return
+        self._on_paper.add(entity)
+        await self._call_on(entity)
+        self.log("turned_on", self.friendly(entity))
+
+    async def _call_on(self, entity: str) -> bool:
+        domain = entity.split(".", 1)[0]
+        return await self.manager.call(
+            domain if domain in ("switch", "light", "fan") else "homeassistant", "turn_on", {"entity_id": entity}
+        )
+
     async def async_test(self) -> None:
+        self._on_paper.clear()
         for entity in self.targets():
             await self._check(entity)
         self.log("test", f"{len(self.targets())} entities checked", "ok")

@@ -332,7 +332,7 @@ Template variables: `sensor_flash` → `entity`, `level`; `leak_guard` → `sens
 
 #### `keep_on` — keep entities on
 
-Turns the entities back on `delay` after they go off. After `max_attempts` within `window`, the rule gives up on that entity (state `failed`, repair); **Cancel** makes it try again, and an entity that stays on for a minute leaves the failures by itself (the repair names the entities still given up on, and goes with the last one). An entity cut by `leak_guard` stays off.
+Turns the entities back on `delay` after they go off. After `max_attempts` within `window`, the rule gives up on that entity (state `failed`, repair); **Cancel** makes it try again, and an entity that stays on for a minute leaves the failures by itself (the repair names the entities still given up on, and goes with the last one). An entity cut by `leak_guard` stays off. In dry run nothing is tried, so it never gives up: the journal says once, each time the entity goes off, that it would be turned back on.
 
 ```yaml
 - id: fridge_plug

@@ -67,7 +67,8 @@ class ApplianceResume(Rule):
                     translation_placeholders={"rule": self.name, "entity": self.friendly(switch)},
                 )
             return
-        self.data["attempts"] = attempts + 1
+        if not self.dry_run:  # nothing is tried in dry run: no attempt to run out of
+            self.data["attempts"] = attempts + 1
         ok = await self.manager.call("homeassistant", "turn_on", {"entity_id": switch})
         detail = f"{self.friendly(switch)} · {last:.0f} % · {attempts + 1}/{self.cfg['max_attempts']}"
         await self.notify(

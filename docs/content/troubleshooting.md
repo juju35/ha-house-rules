@@ -68,6 +68,10 @@ The press names must be exactly the ones the device sends: look at the button's 
 
 The rule has `dry_run: true`: it only logs what it would do. A rule made with the wizard starts that way. **Edit** the rule and turn **Dry run** off (or remove the line from its YAML).
 
+## A device kept on is marked *failed*
+
+The rule asked for it several times and it went back off each time. Turn it on from its own app or its button: if it doesn't stay on there either, the device is at fault (a filter or cover to check, a tripped safety, a plug to unplug for a minute). Once it stays on for a minute it leaves the failures by itself; **Cancel** makes the rule try again at once.
+
 ## My notifications have no buttons
 
 The buttons are a Companion app feature: other notification services ignore them. Check *Buttons on notifications* in Settings, and that the rule has no `notify_actions: false`. Only alert rules have buttons (light alert, leak, end of cycle, cold guard, departure check, load shedding).
