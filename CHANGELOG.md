@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.9.0 - 2026-12-30
 
 ### Features
 - **Grid dimming** (`grid_dimming`): holds the heat pump, the wallbox, the battery or the air conditioning under a power while the grid operator's signal is on (§ 14a EnWG in Germany), through a switch or a number, and gives them back with the end of the signal. Each signal is kept two years with the power of every minute, shown in the **Load shedding** tab and exported as CSV (juju35/ha-load-shedding-card#9)
