@@ -207,7 +207,8 @@ async def test_a_late_report_is_still_the_rules(hass: HomeAssistant, evening, ca
     """A light read every now and then says it is on long after it was asked: the rule did it, and turns it off."""
     evening.dead.add(LIVING)
     _manager, rule = await evening()
-    await tick(hass, 60, 60)
+    await tick(hass, 120, 60)
+    assert asked(calls, LIVING)
     await tick(hass, 40)
     hass.states.async_set(LIVING, "on")
     evening.dead.clear()
