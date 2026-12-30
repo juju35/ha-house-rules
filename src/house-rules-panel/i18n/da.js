@@ -165,6 +165,7 @@ export default {
   "copied": "Kopieret",
   "revert": "Fortryd ændringer",
   "unsaved": "Ikke gemt",
+  "changed_elsewhere": "Ændret et andet sted i mellemtiden: hvis du gemmer, erstattes den version.",
   "copy": "Kopiér",
   "saved": "Gemt",
   "people_home": "{n} hjemme",

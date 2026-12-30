@@ -165,6 +165,7 @@ export default {
   "copied": "Skopírované",
   "revert": "Zahodiť zmeny",
   "unsaved": "Neuložené",
+  "changed_elsewhere": "Medzitým zmenené inde: uloženie nahradí túto verziu.",
   "copy": "Kopírovať",
   "saved": "Uložené",
   "people_home": "Doma: {n}",

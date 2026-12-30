@@ -165,6 +165,7 @@ export default {
   "copied": "Kopirano",
   "revert": "Zavrzi spremembe",
   "unsaved": "Ni shranjeno",
+  "changed_elsewhere": "Medtem spremenjeno drugje: shranjevanje bo nadomestilo tisto različico.",
   "copy": "Kopiraj",
   "saved": "Shranjeno",
   "people_home": "Doma: {n}",

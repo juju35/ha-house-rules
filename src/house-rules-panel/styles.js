@@ -2,7 +2,7 @@ import { HouseRulesPanel } from "./panel.js";
 import { houseRulesPanelPhoneWatch } from "./phone.js";
 
 export const HRP_CSS = `
-  :host { display: block; height: 100%; background: transparent; color: var(--primary-text-color); }
+  :host { display: block; scroll-margin-top: var(--ph-t, 0px); height: 100%; background: transparent; color: var(--primary-text-color); }
   .page { min-height: 100%; }
   .hdr { position: relative; height: 96px; overflow: hidden; background: var(--hr-sky); container-type: inline-size; }
   .hdrc { position: absolute; left: 16px; right: 24px; top: 22px; display: flex; align-items: center; gap: 12px; }
@@ -93,7 +93,8 @@ export const HRP_CSS = `
   .rname { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
   .rmeta { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
   .rmeta:empty { display: none; }
-  .room { padding: 6px 16px 16px; display: flex; flex-direction: column; min-width: 0; scroll-margin-top: 136px; }
+  .room { padding: 6px 16px 16px; display: flex; flex-direction: column; min-width: 0; }
+  .room, .editor { scroll-margin-top: 136px; }
   .racts { display: flex; justify-content: flex-end; }
   @media (max-width: 900px) { .roomb { grid-template-columns: minmax(0, 1fr); } }
   .ricons { display: inline-flex; gap: 8px; color: var(--secondary-text-color); font-size: 12px; }

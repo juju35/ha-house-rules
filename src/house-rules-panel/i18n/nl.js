@@ -165,6 +165,7 @@ export default {
   "copied": "Gekopieerd",
   "revert": "Wijzigingen ongedaan maken",
   "unsaved": "Niet opgeslagen",
+  "changed_elsewhere": "Intussen elders gewijzigd: opslaan vervangt die versie.",
   "copy": "Kopiëren",
   "saved": "Opgeslagen",
   "people_home": "{n} thuis",

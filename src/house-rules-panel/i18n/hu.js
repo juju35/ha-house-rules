@@ -165,6 +165,7 @@ export default {
   "copied": "Másolva",
   "revert": "Módosítások elvetése",
   "unsaved": "Nincs mentve",
+  "changed_elsewhere": "Közben máshol módosították: a mentés felülírja azt a változatot.",
   "copy": "Másolás",
   "saved": "Mentve",
   "people_home": "{n} otthon",

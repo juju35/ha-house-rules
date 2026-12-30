@@ -50,7 +50,7 @@ A rule is a few lines of YAML, checked when you save. The type picker fills in a
 
 ## Rooms
 
-The rooms are listed on the left; pick one to see its sheet: its lights, windows and doors, presence and light level, shutters, naps. On a phone the sheet is under the list, and picking a room goes to it. **Discover** fills them from your areas.
+The rooms are listed on the left; pick one to see its sheet: its lights, windows and doors, presence and light level, shutters, naps. On a phone the sheet is under the list, and picking a room goes to it. **Discover** fills them from your areas. Pick a rule under *Used by* to edit it. If the rooms changed elsewhere while you edit them (in `house_rules.yaml`, say), the bar at the bottom tells you before you save.
 
 ![Rooms tab](shot:panel-rooms|700)
 

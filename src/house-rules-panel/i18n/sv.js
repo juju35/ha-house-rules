@@ -165,6 +165,7 @@ export default {
   "copied": "Kopierat",
   "revert": "Ångra ändringar",
   "unsaved": "Inte sparat",
+  "changed_elsewhere": "Ändrat på annat håll under tiden: om du sparar ersätts den versionen.",
   "copy": "Kopiera",
   "saved": "Sparat",
   "people_home": "{n} hemma",

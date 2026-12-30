@@ -165,6 +165,7 @@ export default {
   "copied": "Kopirano",
   "revert": "Odbaci izmene",
   "unsaved": "Nije sačuvano",
+  "changed_elsewhere": "U međuvremenu izmenjeno na drugom mestu: čuvanje će zameniti tu verziju.",
   "copy": "Kopiraj",
   "saved": "Sačuvano",
   "people_home": "Kod kuće: {n}",

@@ -147,3 +147,73 @@ test('every tab fits its width: nothing sticks out, on a phone nor on a desktop'
   }
   await page.close();
 });
+
+const viewOf = (sel) => {
+  const box = el.shadowRoot.querySelector(sel)?.getBoundingClientRect();
+  return box && { top: Math.round(box.top), inSight: box.top >= 0 && box.top < innerHeight };
+};
+
+test('Rooms and Settings follow a change made elsewhere; a draft being edited stays, with a warning', { skip: !browser && 'no Chromium' }, async () => {
+  const page = await open('rooms');
+  const look = () =>
+    page.evaluate(() => {
+      const bar = el.shadowRoot.querySelector('.savebar');
+      return { names: [...el.shadowRoot.querySelectorAll('.rname')].map((n) => n.textContent), bar: bar && (bar.textContent.includes('Changed elsewhere') ? 'warned' : 'plain') };
+    });
+  await page.evaluate(() => push({ rooms: { Kitchen: {}, Office: {}, Attic: {} } }));
+  assert.deepEqual(await look(), { names: ['Kitchen', 'Office', 'Attic'], bar: null }, 'nothing edited: the new room shows, nothing to save');
+  await page.locator('[data-room-name]').fill('Cellar');
+  await page.locator('[data-room-name]').blur();
+  assert.deepEqual((await look()).bar, 'plain');
+  await page.evaluate(() => push({ rooms: { Kitchen: {}, Garden: {} } }));
+  assert.deepEqual(await look(), { names: ['Cellar', 'Office', 'Attic'], bar: 'warned' });
+  await page.locator('[data-action="reset-rooms"]').click();
+  assert.deepEqual(await look(), { names: ['Kitchen', 'Garden'], bar: null });
+  const alarm = await page.evaluate(() => {
+    el.go('settings');
+    push({ settings: { alarm: 'alarm_control_panel.a' } });
+    return { value: el.shadowRoot.getElementById('set-alarm').value, bar: Boolean(el.shadowRoot.querySelector('.savebar')) };
+  });
+  assert.deepEqual(alarm, { value: 'alarm_control_panel.a', bar: false });
+  await page.close();
+});
+
+test('Rooms: a renamed room keeps its open sections; a removed one leaves its place to the next', { skip: !browser && 'no Chromium' }, async () => {
+  const page = await open('rooms');
+  await page.evaluate(() => push({ rooms: { A: {}, B: {}, C: {} } }));
+  await page.locator('[data-pick-room="1"]').click();
+  await page.locator('[data-open-sec="1|lights"]').click();
+  await page.locator('[data-room-name]').fill('B2');
+  await page.locator('[data-room-name]').blur();
+  assert.equal(await page.locator('[data-fold-sec="1|lights"]').count(), 1);
+  await page.locator('[data-remove-room="1"]').click();
+  assert.equal(await page.locator('[data-room-name]').inputValue(), 'C');
+  await page.close();
+});
+
+test('the rule editor opens in sight from any tab, and closing it goes back to the rule', { skip: !browser && 'no Chromium' }, async () => {
+  const page = await open('rules');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.evaluate(() => {
+    el._hass.connection.sendMessagePromise = async () => ({ yaml: 'id: r5' });
+    const rules = Array.from({ length: 20 }, (_, i) => ({ id: `r${i}`, type: 'keep_on', name: `Rule ${i}`, state: 'armed', attributes: {} }));
+    push({ rules, raw: { rules: [{ id: 'p', type: 'presence_light', room: 'Kitchen', name: 'Cost $& more' }] } });
+  });
+  await page.locator('.rrow [data-edit="r5"]').click();
+  await page.waitForFunction(() => el.shadowRoot.querySelector('.editor'));
+  assert.ok((await page.evaluate(viewOf, '.editor')).inSight);
+  await page.locator('.editor [data-action="close"]').first().click();
+  assert.ok(await page.evaluate(() => {
+    const box = el.shadowRoot.querySelector('.rrow [data-edit="r5"]').getBoundingClientRect();
+    return box.top > 0 && box.bottom < innerHeight;
+  }));
+  await page.evaluate(() => el.go('rooms'));
+  assert.equal(await page.evaluate(() => Math.round(window.scrollY)), 0, 'another tab starts at its top');
+  assert.match(await page.locator('.rhelp').textContent(), /Used by Cost \$& more\./);
+  await page.locator('.room [data-edit]').click();
+  await page.waitForFunction(() => el.shadowRoot.querySelector('.editor'));
+  assert.equal(await page.evaluate(() => el._ui.tab), 'rules');
+  assert.ok((await page.evaluate(viewOf, '.editor')).inSight);
+  await page.close();
+});

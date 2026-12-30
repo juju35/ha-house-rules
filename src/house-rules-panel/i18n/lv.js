@@ -165,6 +165,7 @@ export default {
   "copied": "Nokopēts",
   "revert": "Atmest izmaiņas",
   "unsaved": "Nav saglabāts",
+  "changed_elsewhere": "Pa to laiku mainīts citur: saglabājot, tā versija tiks aizstāta.",
   "copy": "Kopēt",
   "saved": "Saglabāts",
   "people_home": "Mājās: {n}",

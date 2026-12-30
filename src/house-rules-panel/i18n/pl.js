@@ -165,6 +165,7 @@ export default {
   "copied": "Skopiowano",
   "revert": "Cofnij zmiany",
   "unsaved": "Niezapisane",
+  "changed_elsewhere": "W międzyczasie zmieniono gdzie indziej: zapis zastąpi tamtą wersję.",
   "copy": "Kopiuj",
   "saved": "Zapisano",
   "people_home": "W domu: {n}",

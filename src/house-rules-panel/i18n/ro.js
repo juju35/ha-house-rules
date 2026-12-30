@@ -165,6 +165,7 @@ export default {
   "copied": "Copiat",
   "revert": "Renunță la modificări",
   "unsaved": "Nesalvat",
+  "changed_elsewhere": "Modificat între timp în altă parte: salvarea va înlocui acea versiune.",
   "copy": "Copiază",
   "saved": "Salvat",
   "people_home": "Acasă: {n}",

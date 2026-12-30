@@ -165,6 +165,7 @@ export default {
   "copied": "Copiato",
   "revert": "Annulla le modifiche",
   "unsaved": "Non salvato",
+  "changed_elsewhere": "Modificato altrove nel frattempo: salvando si sostituisce quella versione.",
   "copy": "Copia",
   "saved": "Salvato",
   "people_home": "{n} in casa",
