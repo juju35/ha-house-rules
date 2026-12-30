@@ -93,6 +93,10 @@ class ApplianceResume(Rule):
         ok = await self.manager.call("homeassistant", "turn_on", {"entity_id": self.cfg["switch"]})
         self.log("test", self.friendly(self.cfg["switch"]), "ok" if ok else "failed")
 
+    async def async_removed(self) -> None:
+        """Deleted or renamed: its repair would stay with no rule left to clear it."""
+        await self.async_cancel()
+
     async def async_cancel(self) -> None:
         self.data.pop("failed", None)
         self.data["attempts"] = 0

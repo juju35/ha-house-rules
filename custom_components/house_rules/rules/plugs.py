@@ -152,6 +152,10 @@ class KeepOn(Rule):
             await self._check(entity)
         self.log("test", f"{len(self.targets())} entities checked", "ok")
 
+    async def async_removed(self) -> None:
+        """Deleted or renamed: its repair would stay with no rule left to clear it."""
+        await self.async_cancel()
+
     async def async_cancel(self) -> None:
         """Forget the failures: the rule tries again."""
         self.data.pop("failed", None)

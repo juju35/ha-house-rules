@@ -481,3 +481,24 @@ rules:
     await hass.async_block_till_done()
     await tick(hass, 120)
     assert said() == 2
+
+
+async def test_keep_on_repair_goes_with_the_rule(hass: HomeAssistant, calls):
+    """A rule deleted after it gave up takes its repair with it."""
+    hass.states.async_set("fan.purifier", "off")
+    manager = await start(
+        hass,
+        """
+rules:
+  - {id: purifier, type: keep_on, entity_id: fan.purifier, delay: 5, max_attempts: 1}
+""",
+        calls,
+    )
+    for seconds in (16, 32, 48):
+        await tick(hass, seconds)
+    issues = ir.async_get(hass)
+    assert manager.rules["purifier"].current_state() == "failed"
+    assert issues.async_get_issue("house_rules", "keep_on_failed_purifier")
+    await manager.async_delete_rule("purifier")
+    await hass.async_block_till_done()
+    assert not issues.async_get_issue("house_rules", "keep_on_failed_purifier")

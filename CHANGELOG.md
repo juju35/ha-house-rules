@@ -6,6 +6,7 @@
 - `keep_on` in dry run no longer ends up as failed (*gave up*, with a repair) while nothing was tried: the journal says once, each time the entity goes off, that it would be turned back on
 - `appliance_resume` in dry run no longer counts attempts either
 - `keep_on`: the repair goes away when the rule is switched into or out of dry run
+- `keep_on`, `appliance_resume`: the repair goes away with the rule when it is deleted or renamed
 
 ## 2.8.1 - 2026-12-30
 
