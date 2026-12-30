@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.7.0 - 2026-12-30
 
 ### Features
 - **Presence simulation card** (`custom:house-rules-simulation-card`): the house as it looks from outside, its windows lit as the lights really are, the evening of each room on a time line (done, planned, not done and why) and what last night missed (#87)
