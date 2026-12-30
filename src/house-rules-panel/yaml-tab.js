@@ -225,21 +225,17 @@ const HRP_YAML_METHODS = {
     return `${planCard}<section class="card"><div class="ymsec">${this.icon('mdi:clipboard-check-outline', 'indigo', 36)}<span>${this.t('ym_before')}</span>${count ? `<span class="cnt">${count}</span>` : ''}</div><div class="ymrows">${before}</div></section>`;
   },
 
-  // The band and the side drawn again in place while typing: the editor keeps its caret and its scroll
+  // The band and the side follow what is typed: the editor keeps its caret and its scroll
   ymRefresh() {
     const root = this.shadowRoot;
-    const band = root?.querySelector('.ymband');
-    const side = root?.querySelector('.ymside');
-    // The button that had the focus (Check, a key of the plan…) gets it back once drawn again
-    const focus = root?.activeElement?.closest?.('[data-ym]');
-    const again = focus && (band?.contains(focus) || side?.contains(focus)) ? { ym: focus.dataset.ym, key: focus.dataset.key ?? null, line: focus.dataset.line ?? null } : null;
-    if (band) band.innerHTML = this.ymBand();
-    if (side) side.innerHTML = this.ymSide();
-    if (again) {
-      const same = [...root.querySelectorAll(`[data-ym="${again.ym}"]`)].find((b) => (b.dataset.key ?? null) === again.key && (b.dataset.line ?? null) === again.line);
-      // Disabled meanwhile (Check while it runs): the band keeps the focus, on its next button that can take it
-      (same && !same.disabled ? same : band?.querySelector('button:not([disabled])'))?.focus({ preventScroll: true });
-    }
+    const focus = root?.activeElement?.closest?.('.ymband [data-ym], .ymside [data-ym]');
+    this._render();
+    if (!focus || (focus.isConnected && !focus.disabled)) return;
+    // The button that had the focus is drawn anew (a key of the plan), or disabled meanwhile (Check while it runs): the
+    // same one, else the next of the band that can take it
+    const { ym, key, line } = focus.dataset;
+    const same = [...root.querySelectorAll(`[data-ym="${ym}"]`)].find((b) => b.dataset.key === key && b.dataset.line === line);
+    (same && !same.disabled ? same : root.querySelector('.ymband button:not([disabled])'))?.focus({ preventScroll: true });
   },
 
   async loadYaml() {
