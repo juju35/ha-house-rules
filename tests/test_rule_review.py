@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.core import Context, HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 
 from custom_components.house_rules.const import STORAGE_KEY, STORAGE_VERSION
 from custom_components.house_rules.rules.house import PresenceSim
@@ -449,3 +450,55 @@ rules:
     await hass.async_block_till_done()
     assert manager.rules["off"].stats()["kwh"] == pytest.approx(0.1, abs=0.005)
     assert list(manager.state["off"]["savings"]) == ["switch.b"]
+
+
+async def test_keep_on_dry_run_never_gives_up(hass: HomeAssistant, calls):
+    """Nothing is turned on in dry run: the entity staying off is no failed attempt, and no repair."""
+    hass.states.async_set("fan.purifier", "off")
+    manager = await start(
+        hass,
+        """
+rules:
+  - {id: purifier, type: keep_on, entity_id: fan.purifier, delay: 5, max_attempts: 3, dry_run: true}
+""",
+        calls,
+    )
+    rule = manager.rules["purifier"]
+
+    def said() -> int:
+        return sum(1 for e in manager.journal if e["action"] == "turned_on")
+
+    for seconds in (16, 32, 48, 64, 80, 96):
+        await tick(hass, seconds)
+    assert said() == 1
+    assert rule.current_state() == "armed"
+    assert not any(e["action"] == "gave_up" for e in manager.journal)
+    assert not ir.async_get(hass).async_get_issue("house_rules", "keep_on_failed_purifier")
+    # Off again after it was on: said again.
+    hass.states.async_set("fan.purifier", "on")
+    await hass.async_block_till_done()
+    hass.states.async_set("fan.purifier", "off")
+    await hass.async_block_till_done()
+    await tick(hass, 120)
+    assert said() == 2
+
+
+async def test_keep_on_repair_goes_with_the_rule(hass: HomeAssistant, calls):
+    """A rule deleted after it gave up takes its repair with it."""
+    hass.states.async_set("fan.purifier", "off")
+    manager = await start(
+        hass,
+        """
+rules:
+  - {id: purifier, type: keep_on, entity_id: fan.purifier, delay: 5, max_attempts: 1}
+""",
+        calls,
+    )
+    for seconds in (16, 32, 48):
+        await tick(hass, seconds)
+    issues = ir.async_get(hass)
+    assert manager.rules["purifier"].current_state() == "failed"
+    assert issues.async_get_issue("house_rules", "keep_on_failed_purifier")
+    await manager.async_delete_rule("purifier")
+    await hass.async_block_till_done()
+    assert not issues.async_get_issue("house_rules", "keep_on_failed_purifier")

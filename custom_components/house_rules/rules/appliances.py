@@ -67,7 +67,8 @@ class ApplianceResume(Rule):
                     translation_placeholders={"rule": self.name, "entity": self.friendly(switch)},
                 )
             return
-        self.data["attempts"] = attempts + 1
+        if not self.dry_run:  # nothing is tried in dry run: no attempt to run out of
+            self.data["attempts"] = attempts + 1
         ok = await self.manager.call("homeassistant", "turn_on", {"entity_id": switch})
         detail = f"{self.friendly(switch)} · {last:.0f} % · {attempts + 1}/{self.cfg['max_attempts']}"
         await self.notify(
@@ -91,6 +92,10 @@ class ApplianceResume(Rule):
     async def async_test(self) -> None:
         ok = await self.manager.call("homeassistant", "turn_on", {"entity_id": self.cfg["switch"]})
         self.log("test", self.friendly(self.cfg["switch"]), "ok" if ok else "failed")
+
+    async def async_removed(self) -> None:
+        """Deleted or renamed: its repair would stay with no rule left to clear it."""
+        await self.async_cancel()
 
     async def async_cancel(self) -> None:
         self.data.pop("failed", None)
