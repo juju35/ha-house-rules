@@ -7,8 +7,14 @@
 - **Panel, Activity tab**: the same evening, room by room, in place of the timeline of the plan alone; the header shows the house while the simulation runs, and says how many lights are to check
 - `presence_sim`: a light that does not answer is asked again (after 1, 2, 5, then every 10 minutes, or at once with **Retry**), one that is unreachable is lit as soon as it is back; the journal says it once (`sim_failed`), and the `failing` attribute lists them
 - `presence_sim`: the last seven evenings are kept (**History**)
+- **Panel**: the tabs take the look of Smart Comfort, with the same content: titled blocks in two columns (one on a phone), the rules as a table with their type and their state, the journal with its figures beside
+- **Panel, Rooms tab**: the rooms are a list, and the one picked shows its sheet beside (under it on a phone)
 
 ### Fixes
+- **Panel, Rooms and Settings tabs**: they follow a change made elsewhere (`house_rules.yaml`, another window) instead of showing the old version as an unsaved change; with changes of your own not saved yet, the bar says that saving replaces that version
+- **Panel**: the rule editor opens in sight on a phone, and closing it goes back to the rule; the "Used by" links of the Rooms tab open it
+- **Panel**: another tab starts at its top; a renamed room keeps its open sections, and a removed one leaves its place to the next
+- A name with `$&` in it shows as written
 - `presence_sim`: a light still unavailable right after a restart is no longer forgotten: it goes off at the end of its period
 - `presence_sim`: the journal says a light was turned on once it really is
 

@@ -13,7 +13,7 @@ export function hrLang(hass) {
 export function hrT(hass, key, vars = {}) {
   const table = HR_STRINGS[hrLang(hass)];
   let text = table[key] ?? HR_STRINGS.en[key] ?? key;
-  for (const [k, v] of Object.entries(vars)) text = text.replace(`{${k}}`, v);
+  for (const [k, v] of Object.entries(vars)) text = text.replace(`{${k}}`, () => v);
   return text;
 }
 

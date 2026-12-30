@@ -44,7 +44,7 @@ for (const [file, classes] of [
 
 test('tiles have a 10 px radius', () => {
   for (const [file, sels] of [
-    ['house-rules-panel.js', ['.tile', '.rrow']],
+    ['house-rules-panel.js', ['.kpi', '.rrow']],
     ['house-rules-cards.js', ['.tile', '.ring']],
   ]) {
     const all = rules(built(file));

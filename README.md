@@ -86,9 +86,9 @@ And around the rules:
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-rule-edit.png" alt="Editing a rule as YAML from the Rules tab" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-rule-edit-dark.png" alt="Editing a rule as YAML from the Rules tab, dark mode" width="700"> |
 
-| Rooms tab: a folding card per room, its sections and the rules that use it | Dark mode |
+| Rooms tab: the list of the rooms and the sheet of the one picked, its sections and the rules that use it | Dark mode |
 |---|---|
-| <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-rooms.png" alt="Rooms tab: a folding card per room, its sections and the rules that use it" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-rooms-dark.png" alt="Rooms tab: a folding card per room, its sections and the rules that use it, dark mode" width="700"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-rooms.png" alt="Rooms tab: the list of the rooms and the sheet of the one picked, its sections and the rules that use it" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/screenshots/panel-rooms-dark.png" alt="Rooms tab: the list of the rooms and the sheet of the one picked, its sections and the rules that use it, dark mode" width="700"> |
 
 | Load shedding tab: today's power against the limit, what was shed and given back, the day's figures | Dark mode |
 |---|---|

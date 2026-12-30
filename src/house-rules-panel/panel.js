@@ -41,7 +41,9 @@ export class HouseRulesPanel extends HTMLElement {
     super();
     this.attachShadow({ mode: 'open' });
     this._data = undefined;
-    this._ui = { tab: 'activity', filter: null, editing: null, search: '', jfilter: 'all', pausing: null, rooms: null, settings: null, open: new Set(), secs: new Set() };
+    this._ui = { tab: 'activity', filter: null, editing: null, search: '', jfilter: 'all', pausing: null, rooms: null, settings: null, room: null, secs: new Set(), moved: new Set() };
+    // The configuration the drafts of the Rooms and Settings tabs were made from, as text.
+    this._bases = {};
     this._roomStates = '';
   }
 
@@ -147,7 +149,7 @@ export class HouseRulesPanel extends HTMLElement {
     const table = HRP_STRINGS[lang] || HRP_STRINGS[lang.split('-')[0]] || HRP_STRINGS.en;
     let text = table[key] ?? HRP_STRINGS.en[key];
     if (text === undefined) text = hrs() ? hrs().t(this._hass, key) : key;
-    if (typeof text === 'string') for (const [k, v] of Object.entries(vars)) text = text.replace(`{${k}}`, v);
+    if (typeof text === 'string') for (const [k, v] of Object.entries(vars)) text = text.replace(`{${k}}`, () => v);
     return text;
   }
 
@@ -171,8 +173,10 @@ export class HouseRulesPanel extends HTMLElement {
   }
 
   // Unsaved changes: a bar of its own under the tab, sticky at the bottom so it stays in reach (as on System Hub).
-  saveBar(reset, save, resetLabel = this.t('cancel')) {
-    return `<div class="savebar" role="region" aria-label="${hrpEsc(this.t('unsaved'))}"><span class="grow">${hrpEsc(this.t('unsaved'))}</span><button class="btn" data-action="${reset}">${hrpEsc(resetLabel)}</button><button class="btn primary" data-action="${save}">${hrpEsc(this.t('save'))}</button></div>`;
+  // `moved`: what it edits changed elsewhere meanwhile, and saving would replace that.
+  saveBar(reset, save, resetLabel = this.t('cancel'), moved = false) {
+    const warn = moved ? `<span class="sub small" style="color:var(--hr-amber)">${hrpEsc(this.t('changed_elsewhere'))}</span>` : '';
+    return `<div class="savebar" role="region" aria-label="${hrpEsc(this.t('unsaved'))}"><div class="grow"><div>${hrpEsc(this.t('unsaved'))}</div>${warn}</div><button class="btn" data-action="${reset}">${hrpEsc(resetLabel)}</button><button class="btn primary" data-action="${save}">${hrpEsc(this.t('save'))}</button></div>`;
   }
 
   pill(text, tone) {
@@ -218,6 +222,9 @@ export class HouseRulesPanel extends HTMLElement {
     const focus = this.shadowRoot.activeElement;
     const keep = focus?.id ? { id: focus.id, start: focus.selectionStart, end: focus.selectionEnd } : null;
     const d = this._data;
+    if (d) this._followDrafts();
+    const elsewhere = this._shown !== undefined && this._shown !== this._ui.tab;
+    this._shown = this._ui.tab;
     let content;
     if (d === undefined) content = '<div class="empty">…</div>';
     else if (d === null) content = '<div class="empty">House Rules is not loaded.</div>';
@@ -235,6 +242,7 @@ export class HouseRulesPanel extends HTMLElement {
     if (!this._fold || bar !== this._foldBar) this._attachFold(folded);
     this._foldBar = bar;
     if (this._ui.tab === 'rooms' && d) this.mountPickers();
+    if (elsewhere) this._toTop();
     if (keep) {
       const el = this.shadowRoot.getElementById(keep.id);
       if (el && el !== this.shadowRoot.activeElement) {
@@ -242,6 +250,50 @@ export class HouseRulesPanel extends HTMLElement {
         if (el.setSelectionRange && keep.start != null) el.setSelectionRange(keep.start, keep.end);
       }
     }
+  }
+
+  // Another tab starts at its top, not where the one before was scrolled.
+  _toTop() {
+    if (this.getBoundingClientRect?.().top < 0) this.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
+
+  /** Whether the part `sel` is under the part `after` (a phone) rather than beside it. */
+  _under(sel, after) {
+    const [part, before] = [sel, after].map((x) => this.shadowRoot.querySelector(x)?.getBoundingClientRect());
+    return Boolean(part && before && part.top >= before.bottom);
+  }
+
+  /** Goes to the part `sel` when it is under the part `after`, out of sight. */
+  _reveal(sel, after) {
+    if (!this._under(sel, after)) return;
+    const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    this.shadowRoot.querySelector(sel).scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+  }
+
+  // The drafts of the Rooms and Settings tabs, when the configuration changed elsewhere (house_rules.yaml, another
+  // window): one with nothing changed in it is made again; one being edited stays, and its bar says so.
+  _followDrafts() {
+    for (const [key, clean] of [
+      ['rooms', (v) => this.cleanRooms(v)],
+      ['settings', (v) => this.cleanSettings(v)],
+    ]) {
+      this._ui.moved.delete(key);
+      const base = this._bases[key];
+      const now = JSON.stringify(this._data[key] || {});
+      if (!this._ui[key] || base === undefined || base === now) continue;
+      const mine = JSON.stringify(clean(this._ui[key]));
+      if ([base, now].some((text) => JSON.stringify(clean(JSON.parse(text))) === mine)) this._ui[key] = null;
+      else this._ui.moved.add(key);
+    }
+  }
+
+  /** The draft of `rooms` or `settings`: a copy of the configuration, made when it is first needed. */
+  _draft(key) {
+    if (!this._ui[key]) {
+      this._bases[key] = JSON.stringify(this._data[key] || {});
+      this._ui[key] = JSON.parse(this._bases[key]);
+    }
+    return this._ui[key];
   }
 
   // The page keeps its height until the next frame: the entity pickers of the Rooms tab come in after the rest, and the
@@ -257,7 +309,7 @@ export class HouseRulesPanel extends HTMLElement {
 
   vars() {
     const n = this.dark;
-    return `--hr-sky:${n ? '#1E2533' : '#EEF2F8'};--hr-ground:${n ? '#4B5563' : '#C9CED6'};--hr-tile:${n ? 'color-mix(in srgb, #fff 5%, var(--primary-background-color, #111))' : '#F7F8FA'};--hr-red:${this.tone('red')[0]};--hr-red-bg:${this.tone('red')[1]};--hr-amber:${this.tone('amber')[0]};--hr-amber-bg:${this.tone('amber')[1]};--hr-green:${this.tone('green')[0]};--hr-green-bg:${this.tone('green')[1]};`;
+    return `--hr-sky:${n ? '#1E2533' : '#EEF2F8'};--hr-ground:${n ? '#4B5563' : '#C9CED6'};--hr-tile:${n ? 'color-mix(in srgb, #fff 5%, var(--primary-background-color, #111))' : '#F7F8FA'};--hr-red:${this.tone('red')[0]};--hr-red-bg:${this.tone('red')[1]};--hr-amber:${this.tone('amber')[0]};--hr-amber-bg:${this.tone('amber')[1]};--hr-green:${this.tone('green')[0]};--hr-green-bg:${this.tone('green')[1]};--hr-accent:${this.tone('indigo')[0]};`;
   }
 
   /** The header's drawing for the tab shown (scenes.js). */
@@ -319,9 +371,14 @@ export class HouseRulesPanel extends HTMLElement {
     return `<header class="hdr">${this.scene()}<div class="hdrc"><button class="rbtn menu" data-action="menu" aria-label="Menu"><ha-icon icon="mdi:menu"></ha-icon></button>${this.icon('house-rules:emblem', alerts ? 'red' : 'indigo')}<div class="grow"><div class="ttl" style="font-size:20px;line-height:24px">House Rules</div><div class="sub">${hrpEsc(sub)}</div></div><div class="row">${status}${this.masterSwitch(d)}<button class="rbtn" data-action="reload" aria-label="${this.t('reload')}" title="${this.t('reload')}"><ha-icon icon="mdi:refresh"></ha-icon></button><button class="rbtn" data-action="new" aria-label="${this.t('new_rule')}" title="${this.t('new_rule')}"><ha-icon icon="mdi:plus"></ha-icon></button></div></div></header><nav class="tabs" role="tablist">${tabs}</nav>`;
   }
 
-  tile(icon, tone, name, state, extra = '') {
-    const [fg] = this.tone(tone);
-    return `<div class="tile"><span class="badge" style="background:${fg}"></span>${this.icon(icon, tone)}<div class="grow"><div class="tname">${hrpEsc(name)}</div><div class="tstate" style="color:${fg}">${hrpEsc(state)}</div>${extra}</div></div>`;
+  // A block of a tab: a card with its icon and its title in small capitals, as on Smart Comfort.
+  box(icon, title, body, extra = '') {
+    return `<section class="card box"><h2 class="ch"><ha-icon icon="${icon}"></ha-icon><span>${hrpEsc(title)}</span>${extra}</h2>${body}</section>`;
+  }
+
+  // A state, on a light face of its own colour.
+  tint(text, tone) {
+    return `<span class="tint" style="--c:${this.tone(tone)[0]}">${hrpEsc(text)}</span>`;
   }
 
   ruleLine(r) {
@@ -362,8 +419,8 @@ export class HouseRulesPanel extends HTMLElement {
     const sim = shared.read(this._hass, r);
     const source = r.attributes.source ? ` · ${this.t(`sim_${r.attributes.source}`)}` : '';
     const past = hrpLastNight(r) ? shared.past(this._hass, sim, this._ui.simHistory) : null;
-    const tonight = sim.running || sim.started ? `<section><h2>${hrpEsc(r.name)}${hrpEsc(source)}</h2>${shared.rows(this._hass, sim)}</section>` : '';
-    return `${tonight}${past ? `<section><h2>${hrpEsc(past.title)}</h2>${past.body}</section>` : ''}`;
+    const tonight = sim.running || sim.started ? this.box('mdi:home-lightbulb-outline', `${r.name}${source}`, shared.rows(this._hass, sim)) : '';
+    return `${tonight}${past ? this.box('mdi:weather-night', past.title, past.body) : ''}`;
   }
 
   // An appliance's cycle: its ring (estimated end), or its icon.
@@ -378,7 +435,7 @@ export class HouseRulesPanel extends HTMLElement {
     if (c.cost != null && c.energy_kwh) parts.push(c.cost.toFixed(2));
     parts.push(this.count('cycles', c.cycles || 0));
     const care = c.maintenance_in != null ? `<div class="sub small">${hrpEsc(this.count('maintenance_in', c.maintenance_in))}</div>` : '';
-    return `<div class="tile" style="gap:14px">${ring}<div class="grow"><div class="tname">${hrpEsc(c.name)}</div><div class="tstate" style="color:${this.tone(c.phase === 'done' ? 'red' : 'blue')[0]}">${hrpEsc(line)}</div><div class="sub small">${hrpEsc(parts.join(' · '))}</div>${care}</div></div>`;
+    return `<div class="crow">${ring}<div class="grow"><div class="tname">${hrpEsc(c.name)}</div><div class="tstate" style="color:${this.tone(c.phase === 'done' ? 'red' : 'blue')[0]}">${hrpEsc(line)}</div><div class="sub small">${hrpEsc(parts.join(' · '))}</div>${care}</div></div>`;
   }
 
   // "12 actions · 1.4 kWh saved": what the rule did since its statistics started.
@@ -406,8 +463,8 @@ export class HouseRulesPanel extends HTMLElement {
     const tone = HRP_RESULT_TONE[e.result] || 'grey';
     const icon = hrs().icons[e.type] || 'mdi:information-outline';
     if (!wide)
-      return `<li><span class="when">${this.time(e.ts)}</span>${this.icon(icon, tone, 32)}<div class="grow"><div class="lname">${hrpEsc(e.name || e.rule || '')}</div><div class="sub small">${hrpEsc(e.detail)}</div></div></li>`;
-    return `<tr><td class="when">${this.time(e.ts)}</td><td><div class="row">${this.icon(icon, tone, 32)}<div><div class="lname">${hrpEsc(e.name || e.rule || '')}</div><div class="sub small">${hrpEsc(this.t(`type.${e.type}`))} · ${hrpEsc(e.action)}</div></div></div></td><td class="sub small">${hrpEsc(e.detail)}</td><td>${this.pill(this.t(`result.${e.result}`), tone)}</td></tr>`;
+      return `<li>${this.icon(icon, tone, 32)}<div class="grow"><div class="lname">${hrpEsc(e.name || e.rule || '')}</div><div class="sub small">${hrpEsc(e.detail)}</div></div><span class="when">${this.time(e.ts)}</span></li>`;
+    return `<div class="jrow"><span class="when">${this.time(e.ts)}</span>${this.icon(icon, tone, 32)}<div class="jname"><div class="lname">${hrpEsc(e.name || e.rule || '')}</div><div class="sub small">${hrpEsc(this.t(`type.${e.type}`))} · ${hrpEsc(e.action)}</div></div><div class="jwhat sub small">${hrpEsc(e.detail)}</div><div class="jres">${this.pill(this.t(`result.${e.result}`), tone)}</div></div>`;
   }
 
   // ---------- tab: activity ----------
@@ -422,7 +479,7 @@ export class HouseRulesPanel extends HTMLElement {
     const timers = (d.timers || [])
       .map(
         (t) =>
-          `<div class="tile" style="gap:14px">${this.ring(t)}<div class="grow"><div class="tname">${hrpEsc(t.name)}</div><div class="sub small">${hrpEsc(t.entity_id)}</div><div class="row" style="margin-top:8px"><button class="btn sm" data-extend="${hrpEsc(t.entity_id)}">${this.t('extend')}</button><button class="btn sm" data-off="${hrpEsc(t.entity_id)}">${this.t('turn_off')}</button></div></div></div>`,
+          `<div class="crow">${this.ring(t)}<div class="grow"><div class="tname">${hrpEsc(t.name)}</div><div class="sub small">${hrpEsc(t.entity_id)}</div><div class="row" style="margin-top:8px"><button class="btn sm" data-extend="${hrpEsc(t.entity_id)}">${this.t('extend')}</button><button class="btn sm" data-off="${hrpEsc(t.entity_id)}">${this.t('turn_off')}</button></div></div></div>`,
       )
       .join('');
     const lit = (d.presence || [])
@@ -430,31 +487,34 @@ export class HouseRulesPanel extends HTMLElement {
         const lead = p.ends ? this.ring(p) : this.icon('mdi:motion-sensor', 'blue', 64);
         const state = p.ends ? '' : `<div style="margin-top:4px">${this.pill(this.t('rm_someone'), 'blue')}</div>`;
         const extend = p.ends ? `<button class="btn sm" data-presence-extend="${hrpEsc(p.rule)}">${this.t('extend')}</button>` : '';
-        return `<div class="tile" style="gap:14px">${lead}<div class="grow"><div class="tname">${hrpEsc(p.room)}</div><div class="sub small">${hrpEsc((p.names || []).join(', '))}</div>${state}<div class="row" style="margin-top:8px">${extend}<button class="btn sm" data-presence-off="${hrpEsc(p.rule)}">${this.t('turn_off')}</button></div></div></div>`;
+        return `<div class="crow">${lead}<div class="grow"><div class="tname">${hrpEsc(p.room)}</div><div class="sub small">${hrpEsc((p.names || []).join(', '))}</div>${state}<div class="row" style="margin-top:8px">${extend}<button class="btn sm" data-presence-off="${hrpEsc(p.rule)}">${this.t('turn_off')}</button></div></div></div>`;
       })
       .join('');
     const watch = (d.rules || [])
       .filter((r) => r.state !== 'alert')
-      .map((r) =>
-        this.tile(
-          hrs().icons[r.type],
-          hrs().tone[r.state] || 'grey',
-          r.name,
-          this.ruleLine(r),
-          r.state === 'snoozed' || r.state === 'backoff' ? `<div class="row" style="margin-top:8px">${this.pauseButtons(r)}</div>` : '',
-        ),
-      )
+      .map((r) => {
+        const tone = hrs().tone[r.state] || 'grey';
+        const resume = r.state === 'snoozed' || r.state === 'backoff' ? this.pauseButtons(r) : '';
+        return `<div class="wrow">${this.icon(hrs().icons[r.type], tone)}<div class="tname grow">${hrpEsc(r.name)}</div>${this.tint(this.ruleLine(r), tone)}${resume}</div>`;
+      })
       .join('');
     const cycles = (d.cycles || []).map((c) => this.cycleTile(c)).join('');
     const sims = hrpSims(d).map((r) => this.simSection(r)).join('');
-    const restored = d.restored && Date.now() / 1000 - d.restored.ts < 3600 ? ` ${this.pill(this.t('restored', { time: this.time(d.restored.ts) }), 'blue')}` : '';
+    const restored = d.restored && Date.now() / 1000 - d.restored.ts < 3600 ? `${this.pill(this.t('restored', { time: this.time(d.restored.ts) }), 'blue')}` : '';
     const off = d.master === false ? `<div class="note red"><ha-icon icon="mdi:pause-circle-outline"></ha-icon><b>${hrpEsc(this.t('master_off'))}</b></div>` : '';
     const latest = [...(d.journal || [])]
       .reverse()
       .slice(0, 8)
       .map((e) => this.journalRow(e))
       .join('');
-    return `<div class="cols"><div class="main">${off}${alerts ? `<section><h2>${this.t('in_progress')}</h2>${alerts}</section>` : ''}${sims}${cycles ? `<section><h2>${this.t('cycles_title')} · ${(d.cycles || []).length}</h2><div class="tiles">${cycles}</div></section>` : ''}${timers ? `<section><h2>${this.t('timers')} · ${(d.timers || []).length}${restored}</h2><div class="tiles">${timers}</div></section>` : ''}${lit ? `<section><h2>${this.t('presence_lights')} · ${(d.presence || []).length}</h2><div class="tiles">${lit}</div></section>` : ''}<section><h2>${this.t('watch')}</h2><div class="tiles">${watch}</div></section></div><aside class="card side"><h2>${this.t('latest')}</h2><ul>${latest}</ul><button class="link" data-tab="journal">${this.t('see_journal')}</button></aside></div>`;
+    const main = `${off}${alerts ? this.box('mdi:bell-alert-outline', this.t('in_progress'), alerts) : ''}${sims}${this.box('mdi:eye-outline', this.t('watch'), watch)}`;
+    const side = [
+      timers && this.box('mdi:timer-outline', `${this.t('timers')} · ${(d.timers || []).length}`, timers, restored),
+      cycles && this.box('mdi:washing-machine', `${this.t('cycles_title')} · ${(d.cycles || []).length}`, cycles),
+      lit && this.box('mdi:motion-sensor', `${this.t('presence_lights')} · ${(d.presence || []).length}`, lit),
+      this.box('mdi:history', this.t('latest'), `<ul>${latest}</ul><button class="link" data-tab="journal">${this.t('see_journal')}</button>`),
+    ];
+    return `<div class="split"><div class="sgrid"><div class="scol">${main}</div><div class="scol">${side.filter(Boolean).join('')}</div></div></div>`;
   }
 
   // ---------- tab: rules ----------
@@ -476,24 +536,19 @@ export class HouseRulesPanel extends HTMLElement {
           `<button class="chip ${this._ui.filter === t ? 'on' : ''}" data-filter="${t}">${hrpEsc(this.t(`type.${t}`))} · ${(d.rules || []).filter((r) => r.type === t).length}</button>`,
       ),
     ].join('');
-    const groups = used
+    const rows = used
       .filter((t) => !this._ui.filter || this._ui.filter === t)
-      .map((t) => {
-        const rows = (d.rules || [])
-          .filter((r) => r.type === t)
-          .map((r) => {
-            const tone = hrs().tone[r.state] || 'grey';
-            const sel = this._ui.editing?.previous_id === r.id;
-            return `${this.pauseMenu(r)}<div class="rrow ${sel ? 'sel' : ''}">${this.icon(hrs().icons[r.type], tone)}<div class="grow"><div class="tname">${hrpEsc(r.name)}${r.dry_run ? ` ${this.pill(this.t('dry_run'), 'blue')}` : ''}</div><div class="tstate" style="color:${this.tone(tone)[0]}">${hrpEsc(this.ruleLine(r))}</div><div class="sub small">${hrpEsc(r.id)}${this.ruleStats(r)}</div></div><div class="acts"><button class="btn sm" data-test="${hrpEsc(r.id)}"><ha-icon icon="mdi:play" style="--mdc-icon-size:14px"></ha-icon>${this.t('test')}</button>${this.pauseButtons(r)}<label class="sw"><input type="checkbox" data-enable="${hrpEsc(r.id)}" ${r.state !== 'disabled' ? 'checked' : ''} aria-label="${hrpEsc(r.name)}"><span></span></label><button class="btn sm" data-edit="${hrpEsc(r.id)}">${this.t('edit')}</button></div></div>`;
-          })
-          .join('');
-        return `<section><h2>${hrpEsc(this.t(`type.${t}`))}</h2>${rows}</section>`;
+      .flatMap((t) => (d.rules || []).filter((r) => r.type === t))
+      .map((r) => {
+        const tone = hrs().tone[r.state] || 'grey';
+        const sel = this._ui.editing?.previous_id === r.id;
+        return `${this.pauseMenu(r)}<div class="rrow${sel ? ' sel' : ''}">${this.icon(hrs().icons[r.type], tone)}<div class="rwho"><div class="tname">${hrpEsc(r.name)}${r.dry_run ? ` ${this.pill(this.t('dry_run'), 'blue')}` : ''}</div><div class="sub small">${hrpEsc(r.id)}${this.ruleStats(r)}</div></div><div class="rtype sub">${hrpEsc(this.t(`type.${r.type}`))}</div><div class="rstate">${this.tint(this.ruleLine(r), tone)}</div><div class="acts"><button class="btn sm" data-test="${hrpEsc(r.id)}"><ha-icon icon="mdi:play" style="--mdc-icon-size:14px"></ha-icon>${this.t('test')}</button>${this.pauseButtons(r)}<label class="sw"><input type="checkbox" data-enable="${hrpEsc(r.id)}" ${r.state !== 'disabled' ? 'checked' : ''} aria-label="${hrpEsc(r.name)}"><span></span></label><button class="btn sm" data-edit="${hrpEsc(r.id)}">${this.t('edit')}</button></div></div>`;
       })
       .join('');
     const errors = Object.entries(d.errors || {})
       .map(([k, v]) => `<div class="note red"><b>${hrpEsc(k)}</b> · ${hrpEsc(v)}</div>`)
       .join('');
-    return `<div class="stack">${banner}${errors}<div class="chips">${chips}</div><div class="cols"><div class="main">${groups || `<div class="empty">${this.t('new_rule')} +</div>`}</div>${this.editor()}</div></div>`;
+    return `<div class="stack">${banner}${errors}<div class="cols"><section class="main card box rules"><div class="chips">${chips}</div><div class="rtable">${rows || `<div class="empty">${this.t('new_rule')} +</div>`}</div></section>${this.editor()}</div></div>`;
   }
 
   // button_press: pick the event entity, then add the presses it sends (its event_types) to the YAML.
@@ -545,25 +600,39 @@ export class HouseRulesPanel extends HTMLElement {
   }
 
   // ---------- tab: rooms ----------
-  // As on Smart Comfort's Rooms tab: a folding card per room, its sections (filled ones shown, empty ones offered as
-  // "+" chips), Home Assistant entity pickers, the room's live state in its header and the rules that use it.
+  // As on Smart Comfort's Rooms tab: the rooms on the left, each with its live state and the rules that use it, and the
+  // sheet of the one picked: its sections (filled ones shown, empty ones offered as "+" chips), Home Assistant entity
+  // pickers.
   tab_rooms() {
     const rooms = this.draftRooms();
     const entries = Object.entries(rooms);
-    this._ui.open ||= new Set();
-    this._ui.secs ||= new Set();
+    const picked = this.shownRoom();
     const unavailable = entries.reduce((n, [, room]) => n + this.roomUnavailable(room).length, 0);
-    const head = `<section class="card pad stack"><div class="row wrap">${this.icon('mdi:floor-plan', 'amber')}<div class="grow" style="flex-basis:220px"><div class="row wrap"><div class="ttl">${this.t('tabs').rooms}</div>${unavailable ? this.pill(this.count('rm_unavailable', unavailable), 'amber') : ''}</div><div class="sub small">${this.t('rooms_help')}</div></div>${this._ui.open.size ? `<button class="btn" data-action="rooms-collapse">${this.t('rm_collapse')}</button>` : ''}<button class="btn primary" data-action="rooms-discover">${this.t('rm_discover')}</button></div><p class="sub small" style="margin:0">${this.t('rm_discover_help')}</p></section>`;
-    const cards = entries.map(([name, room], i) => this.roomCard(name, room, i, entries.length)).join('');
+    const fold = picked && this.roomSections(picked).some((s) => !this._ui.secs.has(`${picked}|${s.key}|folded`));
+    const head = `<section class="card pad stack"><div class="row wrap">${this.icon('mdi:floor-plan', 'amber')}<div class="grow" style="flex-basis:220px"><div class="row wrap"><div class="ttl">${this.t('tabs').rooms}</div>${unavailable ? this.pill(this.count('rm_unavailable', unavailable), 'amber') : ''}</div><div class="sub small">${this.t('rooms_help')}</div></div>${fold ? `<button class="btn" data-action="rooms-collapse">${this.t('rm_collapse')}</button>` : ''}<button class="btn primary" data-action="rooms-discover">${this.t('rm_discover')}</button></div><p class="sub small" style="margin:0">${this.t('rm_discover_help')}</p></section>`;
+    const items = entries.map(([name, room], i) => this.roomItem(name, room, i, name === picked)).join('');
     const free = this.freeAreas(rooms);
-    const foot = `<section class="card pad row wrap freeareas"><span class="grow sub">${free.length ? this.t('rm_areas_unused') : ''}</span>${free.map((a) => `<button class="chip" data-add-area="${hrpEsc(a.area_id)}">+ ${hrpEsc(a.name)}</button>`).join('')}<button class="chip dashed" data-action="add-room">+ ${this.t('rm_other_room')}</button></section>`;
-    const dirty = JSON.stringify(this.cleanRooms()) !== JSON.stringify(this._data.rooms || {});
-    return `<div class="stack">${head}${cards}${foot}${dirty ? this.saveBar('reset-rooms', 'save-rooms') : ''}</div>`;
+    const foot = `<section class="card freeareas">${free.length ? `<span class="sub small">${this.t('rm_areas_unused')}</span>` : ''}${free.map((a) => `<button class="chip" data-add-area="${hrpEsc(a.area_id)}">+ ${hrpEsc(a.name)}</button>`).join('')}<button class="chip dashed" data-action="add-room">+ ${this.t('rm_other_room')}</button></section>`;
+    const sheet = picked ? this.roomSheet(picked, rooms[picked], Object.keys(rooms).indexOf(picked), entries.length) : '';
+    const dirty = JSON.stringify(this.cleanRooms()) !== JSON.stringify(this.cleanRooms(this._data.rooms));
+    return `<div class="stack">${head}<div class="roomb"><div class="rlist">${items}${foot}</div>${sheet}</div>${dirty ? this.saveBar('reset-rooms', 'save-rooms', undefined, this._ui.moved.has('rooms')) : ''}</div>`;
+  }
+
+  /** The room of the sheet: the one picked, else the first. */
+  shownRoom() {
+    const names = Object.keys(this.draftRooms());
+    return names.includes(this._ui.room) ? this._ui.room : names[0];
+  }
+
+  /** Shows a room's sheet; with the sheet under the list (a phone), the page goes to it. */
+  showRoom(name) {
+    this._ui.room = name;
+    this._render();
+    this._reveal('.room', '.rlist');
   }
 
   draftRooms() {
-    this._ui.rooms ||= JSON.parse(JSON.stringify(this._data.rooms || {}));
-    return this._ui.rooms;
+    return this._draft('rooms');
   }
 
   // The values of a field of a room as a list ("lights" merges `light` and `lights`).
@@ -623,9 +692,17 @@ export class HouseRulesPanel extends HTMLElement {
     return this._hass.states[entity]?.attributes?.friendly_name || entity;
   }
 
-  roomCard(name, room, i, total) {
-    const open = this._ui.open.has(name);
-    const area = this._hass.areas?.[room.area] || Object.values(this._hass.areas || {}).find((a) => a.name.toLowerCase() === name.toLowerCase());
+  // The Home Assistant area of a room: the one set, else the one of its name.
+  roomArea(name, room) {
+    return this._hass.areas?.[room.area] || Object.values(this._hass.areas || {}).find((a) => a.name.toLowerCase() === name.toLowerCase());
+  }
+
+  roomSections(name) {
+    const room = this.draftRooms()[name];
+    return HRP_ROOM_SECTIONS.filter((s) => this.sectionFilled(room, s) || this._ui.secs.has(`${name}|${s.key}`));
+  }
+
+  roomItem(name, room, i, on) {
     const { users, pausing } = this.roomUsers(name, room);
     const icons = HRP_ROOM_SECTIONS.filter((s) => this.sectionFilled(room, s))
       .map((s) => {
@@ -633,21 +710,24 @@ export class HouseRulesPanel extends HTMLElement {
         return `<span class="ricon" title="${hrpEsc(this.t(`rm_${s.key}`))}"><ha-icon icon="${s.icon}"></ha-icon>${n > 1 ? n : ''}</span>`;
       })
       .join('');
-    const count = users.length ? this.count('rm_rules', users.length) : '';
-    const pause = pausing ? this.count('rm_pausing', pausing) : '';
-    const meta = [count, pause].filter(Boolean).join(' · ');
-    const header = `<div class="rhead"><button class="rbtn plain" data-toggle-room="${i}" aria-expanded="${open}" aria-label="${hrpEsc(this.t('rm_toggle', { name }))}"><ha-icon icon="mdi:chevron-${open ? 'down' : 'right'}"></ha-icon></button><ha-icon class="rarea" icon="${hrpEsc(area?.icon || 'mdi:floor-plan')}"></ha-icon><span class="rname">${hrpEsc(name)}</span><span class="rmeta">${this.roomBadges(name, room)}${open ? '' : `<span class="ricons">${icons}</span>`}<span class="sub small">${hrpEsc(meta)}</span></span><span class="racts"><button class="rbtn plain" data-move-room="${i}|-1" ${i ? '' : 'disabled'} aria-label="${this.t('rm_up')}"><ha-icon icon="mdi:arrow-up"></ha-icon></button><button class="rbtn plain" data-move-room="${i}|1" ${i < total - 1 ? '' : 'disabled'} aria-label="${this.t('rm_down')}"><ha-icon icon="mdi:arrow-down"></ha-icon></button><button class="rbtn plain" data-remove-room="${i}" aria-label="${this.t('remove')}"><ha-icon icon="mdi:delete-outline"></ha-icon></button></span></div>`;
-    if (!open) return `<section class="card room">${header}</section>`;
+    const meta = [users.length ? this.count('rm_rules', users.length) : '', pausing ? this.count('rm_pausing', pausing) : ''].filter(Boolean).join(' · ');
+    return `<button class="ritem${on ? ' on' : ''}" data-pick-room="${i}" aria-current="${on}"><ha-icon icon="${hrpEsc(this.roomArea(name, room)?.icon || 'mdi:floor-plan')}"></ha-icon><span class="rname">${hrpEsc(name)}</span><span class="rmeta">${icons ? `<span class="ricons">${icons}</span>` : ''}${meta ? `<span class="sub small">${hrpEsc(meta)}</span>` : ''}${this.roomBadges(name, room)}</span></button>`;
+  }
+
+  roomSheet(name, room, i, total) {
+    const area = this.roomArea(name, room);
+    const { users, pausing } = this.roomUsers(name, room);
+    const acts = `<div class="racts"><button class="rbtn plain" data-move-room="${i}|-1" ${i ? '' : 'disabled'} aria-label="${this.t('rm_up')}"><ha-icon icon="mdi:arrow-up"></ha-icon></button><button class="rbtn plain" data-move-room="${i}|1" ${i < total - 1 ? '' : 'disabled'} aria-label="${this.t('rm_down')}"><ha-icon icon="mdi:arrow-down"></ha-icon></button><button class="rbtn plain" data-remove-room="${i}" aria-label="${this.t('remove')}"><ha-icon icon="mdi:delete-outline"></ha-icon></button></div>`;
     const areas = Object.values(this._hass.areas || {}).sort((a, b) => a.name.localeCompare(b.name));
     const used = users.length
       ? this.t('rm_used_by', { rules: users.map((r) => `<button class="link" data-edit="${hrpEsc(r.id)}">${hrpEsc(r.name || r.id)}</button>`).join(', ') })
       : this.t('rm_unused');
-    const fields = `<div class="row wrap rfields"><label class="ffield grow"><span>${this.t('rm_name')}</span><input id="room-${i}-name" data-room-name="${i}" value="${hrpEsc(name)}"></label><label class="ffield grow"><span>${this.t('rm_area')}</span><select id="room-${i}-area" data-room-area="${i}"><option value="">${this.t('rm_area_none')}</option>${areas.map((a) => `<option value="${hrpEsc(a.area_id)}" ${a.area_id === (room.area || area?.area_id) ? 'selected' : ''}>${hrpEsc(a.name)}</option>`).join('')}</select></label></div><p class="sub small rhelp">${this.t('rm_name_help')} ${used}${pausing ? ` · ${hrpEsc(pause)}` : ''}</p>`;
-    const shown = HRP_ROOM_SECTIONS.filter((s) => this.sectionFilled(room, s) || this._ui.secs.has(`${name}|${s.key}`));
+    const fields = `<div class="row wrap rfields"><label class="ffield grow"><span>${this.t('rm_name')}</span><input id="room-${i}-name" data-room-name="${i}" value="${hrpEsc(name)}"></label><label class="ffield grow"><span>${this.t('rm_area')}</span><select id="room-${i}-area" data-room-area="${i}"><option value="">${this.t('rm_area_none')}</option>${areas.map((a) => `<option value="${hrpEsc(a.area_id)}" ${a.area_id === (room.area || area?.area_id) ? 'selected' : ''}>${hrpEsc(a.name)}</option>`).join('')}</select></label></div><p class="sub small rhelp">${this.t('rm_name_help')} ${used}${pausing ? ` · ${hrpEsc(this.count('rm_pausing', pausing))}` : ''}</p>`;
+    const shown = this.roomSections(name);
     const empty = HRP_ROOM_SECTIONS.filter((s) => !shown.includes(s));
     const sections = shown.map((s) => this.roomSection(name, room, i, s)).join('');
     const chips = empty.length ? `<div class="row wrap chips">${empty.map((s) => `<button class="chip dashed" data-open-sec="${i}|${s.key}">+ ${this.t(`rm_${s.key}`)}</button>`).join('')}</div>` : '';
-    return `<section class="card room open">${header}${fields}${sections}${chips}</section>`;
+    return `<section class="card room" aria-label="${hrpEsc(name)}">${acts}${fields}${sections}${chips}</section>`;
   }
 
   sectionFilled(room, s) {
@@ -795,14 +875,13 @@ export class HouseRulesPanel extends HTMLElement {
     const d = this._data;
     const today = new Date().toDateString();
     const journal = [...(d.journal || [])].reverse();
-    const stat = (icon, tone, value, label) =>
-      `<div class="tile" style="flex:1 1 150px">${this.icon(icon, tone)}<div><div class="ttl" style="font-size:22px;line-height:26px">${value}</div><div class="sub">${hrpEsc(label)}</div></div></div>`;
+    const stat = (value, label) => `<div class="kpi"><b>${value}</b><span class="sub small">${hrpEsc(label)}</span></div>`;
     const stats = [
-      stat('mdi:play', 'indigo', journal.filter((e) => new Date(e.ts * 1000).toDateString() === today).length, this.t('today')),
-      stat('mdi:alarm-light-outline', 'red', (d.alerts || []).length, this.count('alerts', (d.alerts || []).length)),
-      stat('mdi:close-circle-outline', 'red', journal.filter((e) => e.result === 'failed').length, this.t('failures')),
-      stat('mdi:counter', 'indigo', d.stats?.count || 0, this.t('actions_total')),
-      stat('mdi:lightning-bolt-outline', 'green', `${(d.stats?.kwh || 0).toFixed(2)} kWh`, this.t('energy_saved')),
+      stat(journal.filter((e) => new Date(e.ts * 1000).toDateString() === today).length, this.t('today')),
+      stat((d.alerts || []).length, this.count('alerts', (d.alerts || []).length)),
+      stat(journal.filter((e) => e.result === 'failed').length, this.t('failures')),
+      stat(d.stats?.count || 0, this.t('actions_total')),
+      stat(`${(d.stats?.kwh || 0).toFixed(2)} kWh`, this.t('energy_saved')),
     ].join('');
     const filters = {
       all: null,
@@ -825,7 +904,7 @@ export class HouseRulesPanel extends HTMLElement {
       failures: this.t('failures'),
     };
     const chips = Object.keys(filters)
-      .map((k) => `<button class="chip ${this._ui.jfilter === k ? 'on' : ''}" data-jfilter="${k}">${hrpEsc(labels[k])}</button>`)
+      .map((k) => `<button class="seg${this._ui.jfilter === k ? ' on' : ''}" aria-pressed="${this._ui.jfilter === k}" data-jfilter="${k}">${hrpEsc(labels[k])}</button>`)
       .join('');
     const f = filters[this._ui.jfilter];
     const q = this._ui.search.toLowerCase();
@@ -839,9 +918,10 @@ export class HouseRulesPanel extends HTMLElement {
     const days = {};
     for (const e of items) (days[new Date(e.ts * 1000).toLocaleDateString(this._hass.locale?.language)] ||= []).push(e);
     const tables = Object.entries(days)
-      .map(([day, list]) => `<h2>${hrpEsc(day)}</h2><div class="card scroll"><table>${list.map((e) => this.journalRow(e, true)).join('')}</table></div>`)
+      .map(([day, list]) => `<h2>${hrpEsc(day)}</h2><div>${list.map((e) => this.journalRow(e, true)).join('')}</div>`)
       .join('');
-    return `<div class="stack"><div class="row wrap">${stats}</div><div class="row wrap"><div class="chips">${chips}</div><span class="grow"></span><input id="hrp-search" class="cell" style="width:280px" placeholder="${this.t('search')}" value="${hrpEsc(this._ui.search)}" aria-label="${this.t('search')}"></div>${tables || `<div class="empty">—</div>`}</div>`;
+    const side = `<section class="card box jside"><input id="hrp-search" class="cell" placeholder="${this.t('search')}" value="${hrpEsc(this._ui.search)}" aria-label="${this.t('search')}"><div class="kpis">${stats}</div></section>`;
+    return `<div class="split"><div class="sgrid journal">${side}<section class="card box"><div class="segs">${chips}</div>${tables || '<div class="empty">—</div>'}</section></div></div>`;
   }
 
   // ---------- tab: suggestions ----------
@@ -876,8 +956,7 @@ export class HouseRulesPanel extends HTMLElement {
   tab_settings() {
     const d = this._data;
     const src = d.source || {};
-    const s = this._ui.settings || JSON.parse(JSON.stringify(d.settings || {}));
-    this._ui.settings = s;
+    const s = this._draft('settings');
     const row = (title, help, ctrl) =>
       `<div class="srow"><div class="grow" style="flex:1 1 300px"><div class="lname">${hrpEsc(title)}</div><div class="sub small">${hrpEsc(help)}</div></div>${ctrl}</div>`;
     const sourceBlock =
@@ -885,7 +964,7 @@ export class HouseRulesPanel extends HTMLElement {
         ? `<div class="srcbar">${this.pill(this.t('source_yaml'), 'indigo')}<code class="grow">${hrpEsc(src.path)}</code><span class="sub small">${src.modified ? hrpEsc(this.t('modified', { time: this.time(src.modified) })) : ''}${src.files?.length > 1 ? ` · ${src.files.length} files` : ''}</span><button class="btn sm" data-action="reload"><ha-icon icon="mdi:refresh" style="--mdc-icon-size:14px"></ha-icon>${this.t('reload')}</button></div>${src.error ? `<div class="note red">${hrpEsc(src.error.message)}</div>` : ''}<p class="sub small">${this.t('yaml_help')}</p>`
         : `<div class="srcbar">${this.pill(this.t('source_storage'), 'grey')}<span class="grow sub small">${this.t('switch_yaml_help')}</span><button class="btn primary" data-action="switch-yaml">${this.t('switch_yaml')}</button></div>`;
     const qh = s.quiet_hours || {};
-    const dirty = JSON.stringify(s) !== JSON.stringify(d.settings || {});
+    const dirty = this.settingsDirty();
     const proposals = this._ui.proposals;
     let importBody = `<button class="btn" data-action="analyze">${this.t('analyze')}</button>`;
     if (proposals) {
@@ -916,7 +995,7 @@ export class HouseRulesPanel extends HTMLElement {
       </section>
       <section class="card pad"><div class="row">${this.icon('mdi:microphone', 'indigo')}<div class="ttl">Assist</div></div><p class="sub small">${this.t('assist_help')}</p><div class="row wrap"><button class="btn" data-action="assist">${this.t('assist_install')}</button>${this._ui.assist ? `<span class="sub small">${hrpEsc(this.t('assist_done', { files: this._ui.assist }))}</span>` : ''}</div></section>
       <section class="card pad"><div class="row">${this.icon('mdi:import', 'indigo')}<div class="ttl">${this.t('import')}</div></div><p class="sub small">${this.t('import_help')}</p>${importBody}</section>
-    </div>${dirty ? this.saveBar('reset-settings', 'save-settings') : ''}`;
+    </div>${dirty ? this.saveBar('reset-settings', 'save-settings', undefined, this._ui.moved.has('settings')) : ''}`;
   }
 
   dialog() {
@@ -965,10 +1044,7 @@ export class HouseRulesPanel extends HTMLElement {
     on('[data-sugg-create]', 'click', (el) => {
       const s = (this._data.suggestions || []).find((x) => x.id === el.dataset.suggCreate);
       if (!s) return;
-      this._ui.tab = 'rules';
-      this._ui.editing = { previous_id: null, text: s.yaml, error: null };
-      history.replaceState(null, '', '/house-rules/rules');
-      this._render();
+      this.openEditor({ previous_id: null, text: s.yaml, error: null });
     });
     on('[data-sugg-dismiss]', 'click', (el) => this.ws({ type: 'house_rules/suggestions/dismiss', suggestion: el.dataset.suggDismiss }));
     on('[data-test]', 'click', (el) => this.ws({ type: 'house_rules/action', rule: el.dataset.test, action: 'test' }));
@@ -1045,13 +1121,10 @@ export class HouseRulesPanel extends HTMLElement {
           break;
         }
         case 'new':
-          this._ui.tab = 'rules';
-          this._ui.editing = { previous_id: null, text: HRP_TEMPLATES.keep_on, error: null };
-          this._render();
+          this.openEditor({ previous_id: null, text: HRP_TEMPLATES.keep_on, error: null });
           break;
         case 'close':
-          this._ui.editing = null;
-          this._render();
+          this.closeEditor();
           break;
         case 'save':
           await this.saveRule();
@@ -1060,8 +1133,7 @@ export class HouseRulesPanel extends HTMLElement {
           const id = this._ui.editing.previous_id;
           if (!confirm(this.t('confirm_delete', { name: id }))) return;
           await this.ws({ type: 'house_rules/rule/delete', rule_id: id });
-          this._ui.editing = null;
-          this._render();
+          this.closeEditor();
           break;
         }
         case 'keep-file': {
@@ -1093,12 +1165,11 @@ export class HouseRulesPanel extends HTMLElement {
           let n = 1;
           while (rooms[`${this.t('room')} ${n}`]) n++;
           rooms[`${this.t('room')} ${n}`] = {};
-          this._ui.open.add(`${this.t('room')} ${n}`);
-          this._render();
+          this.showRoom(`${this.t('room')} ${n}`);
           break;
         }
         case 'rooms-collapse':
-          this._ui.open.clear();
+          for (const s of this.roomSections(this.shownRoom())) this._ui.secs.add(`${this.shownRoom()}|${s.key}|folded`);
           this._render();
           break;
         case 'rooms-discover': {
@@ -1175,9 +1246,35 @@ export class HouseRulesPanel extends HTMLElement {
   }
 
   async edit(id) {
-    const res = await this.ws({ type: 'house_rules/rule/yaml', rule_id: id });
-    this._ui.editing = { previous_id: id, text: res.yaml || '', error: null };
+    try {
+      const res = await this.ws({ type: 'house_rules/rule/yaml', rule_id: id });
+      this.openEditor({ previous_id: id, text: res.yaml || '', error: null });
+    } catch (err) {
+      this.toast(err?.message || String(err));
+    }
+  }
+
+  /** The rule editor, on the Rules tab (from any tab); with it under the list (a phone), the page goes to it. */
+  openEditor(editing) {
+    if (this._ui.tab !== 'rules') {
+      this._ui.tab = 'rules';
+      history.replaceState(null, '', '/house-rules/rules');
+    }
+    this._ui.editing = editing;
     this._render();
+    this._reveal('.editor', '.rules');
+  }
+
+  /** Closed under the list, the page goes back to the rule it was opened from. */
+  closeEditor() {
+    const id = this._ui.editing?.previous_id;
+    const under = this._under('.editor', '.rules');
+    this._ui.editing = null;
+    this._render();
+    if (!under) return;
+    const row = [...this.shadowRoot.querySelectorAll('.rrow [data-edit]')].find((b) => b.dataset.edit === id);
+    if (row) row.closest('.rrow').scrollIntoView({ block: 'center', behavior: 'instant' });
+    else this._toTop();
   }
 
   async saveRule() {
@@ -1185,9 +1282,8 @@ export class HouseRulesPanel extends HTMLElement {
     if (!e) return;
     try {
       await this.ws({ type: 'house_rules/rule/save', yaml: e.text, previous_id: e.previous_id || undefined });
-      this._ui.editing = null;
       this.toast(this.t('saved'));
-      this._render();
+      this.closeEditor();
     } catch (err) {
       if (err?.code === 'conflict') {
         this._ui.conflict = { current: err.data?.current || '', mine: e.text, file: err.data?.file };
@@ -1202,19 +1298,19 @@ export class HouseRulesPanel extends HTMLElement {
     const rooms = () => this.draftRooms();
     const at = (i) => Object.entries(rooms())[Number(i)];
     const redraw = () => this._render();
-    on('[data-toggle-room]', 'click', (el) => {
-      const [name] = at(el.dataset.toggleRoom);
-      if (!this._ui.open.delete(name)) this._ui.open.add(name);
-      redraw();
-    });
+    on('[data-pick-room]', 'click', (el) => this.showRoom(at(el.dataset.pickRoom)[0]));
     on('[data-remove-room]', 'click', (el) => {
       const entries = Object.entries(rooms());
-      const [[name]] = entries.splice(Number(el.dataset.removeRoom), 1);
-      this._ui.open.delete(name);
+      const i = Number(el.dataset.removeRoom);
+      const [[name]] = entries.splice(i, 1);
+      this.renameSections(name);
+      // The next room takes its place (the one before, after the last).
+      this._ui.room = (entries[i] || entries[i - 1])?.[0] ?? null;
       this._ui.rooms = Object.fromEntries(entries);
       redraw();
     });
     on('[data-move-room]', 'click', (el) => {
+      this._ui.room = this.shownRoom();
       const [i, step] = el.dataset.moveRoom.split('|').map(Number);
       const entries = Object.entries(rooms());
       const [item] = entries.splice(i, 1);
@@ -1233,7 +1329,8 @@ export class HouseRulesPanel extends HTMLElement {
       }
       entries[i] = [name, room];
       this._ui.rooms = Object.fromEntries(entries);
-      if (this._ui.open.delete(old)) this._ui.open.add(name);
+      this._ui.room = name;
+      this.renameSections(old, name);
       redraw();
     });
     on('[data-room-area]', 'change', (el) => {
@@ -1294,8 +1391,7 @@ export class HouseRulesPanel extends HTMLElement {
     on('[data-add-area]', 'click', (el) => {
       const area = this._hass.areas?.[el.dataset.addArea];
       if (!area) return;
-      this._ui.open.add(this.mergeArea(area));
-      redraw();
+      this.showRoom(this.mergeArea(area));
     });
     on('.picker', 'focusout', () => {
       if (this._ui.later) {
@@ -1305,12 +1401,20 @@ export class HouseRulesPanel extends HTMLElement {
     });
   }
 
-  cleanRooms() {
+  /** What is folded or added in a room's sheet follows its new name; without one (removed), it is forgotten. */
+  renameSections(old, name) {
+    for (const key of [...this._ui.secs].filter((k) => k.startsWith(`${old}|`))) {
+      this._ui.secs.delete(key);
+      if (name) this._ui.secs.add(`${name}${key.slice(old.length)}`);
+    }
+  }
+
+  cleanRooms(rooms = this._ui.rooms) {
     const out = {};
-    for (const [name, room] of Object.entries(this._ui.rooms || {})) {
+    for (const [name, room] of Object.entries(rooms || {})) {
       if (!name.trim()) continue;
       const clean = {};
-      for (const [k, v] of Object.entries(room)) {
+      for (const [k, v] of Object.entries(room || {})) {
         const value = Array.isArray(v) ? v.filter((x) => x !== '' && x != null) : v;
         if (value === '' || value == null || (Array.isArray(value) && !value.length)) continue;
         clean[k] = value;
@@ -1341,14 +1445,18 @@ export class HouseRulesPanel extends HTMLElement {
     s.calendar_match = r.getElementById('set-calendar-match').value.trim() || null;
     // Typing only updates the draft (a redraw would drop the caret); the buttons appear once it differs.
     const shown = Boolean(r.querySelector('[data-action="save-settings"]'));
-    const dirty = JSON.stringify(s) !== JSON.stringify(this._data.settings || {});
+    const dirty = this.settingsDirty();
     if (render || shown !== dirty) this._render();
   }
 
-  cleanSettings() {
+  settingsDirty() {
+    return JSON.stringify(this.cleanSettings()) !== JSON.stringify(this.cleanSettings(this._data.settings));
+  }
+
+  cleanSettings(settings = this._ui.settings) {
     // quiet_hours: null is kept (no quiet hours); other empty values go (their default applies).
     return Object.fromEntries(
-      Object.entries(this._ui.settings || {}).filter(([k, v]) => k === 'quiet_hours' || (v !== null && v !== '')),
+      Object.entries(settings || {}).filter(([k, v]) => k === 'quiet_hours' || (v !== null && v !== '')),
     );
   }
 }
