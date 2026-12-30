@@ -83,6 +83,7 @@ export default {
   "sim_check_other": "{n} att kontrollera",
   "sim_on": "Tänd",
   "sim_until": "till {time}",
+  "sim_stays": "förblir tänd",
   "sim_unavailable": "Går inte att nå",
   "sim_no_answer": "Inget svar",
   "sim_tries_one": "1 försök",

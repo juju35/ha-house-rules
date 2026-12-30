@@ -75,6 +75,13 @@ test('late, turned off by hand, lost once lit', () => {
   const hand = read(simulation({ today: [rec('light.a', 19 * H, 22 * H, [[19 * H, 20 * H]], { hand: true })] }, { failing: [] }), hass({ 'light.a': 'off' }));
   assert.equal(row(hand, 'light.a').line, 'Turned off by hand');
   assert.deepEqual(row(hand, 'light.a').segments.map((s) => s[0]), ['done'], 'not planned any more');
+  // On, but not the rule's any more, or never: it will not be turned off.
+  const theirs = read(simulation({ today: [rec('light.a', 19 * H, 22 * H, [[19 * H, null]], { hand: true })] }, { failing: [], lit: [] }));
+  assert.deepEqual([row(theirs, 'light.a').line, row(theirs, 'light.a').sub], ['On', 'stays on']);
+  assert.deepEqual(row(theirs, 'light.a').segments.map((s) => s[0]), ['done']);
+  const evening = { today: [rec('light.a', 19 * H, 22 * H, [[19 * H, null]])] };
+  assert.equal(row(read(simulation(evening, { failing: [], lit: [] })), 'light.a').sub, 'stays on', 'already on before');
+  assert.equal(row(read(simulation(evening, { failing: [], lit: ['light.a'] })), 'light.a').sub, 'until 22:00');
   const lost = read(undefined, hass({ 'light.a': 'unavailable' }));
   assert.deepEqual([row(lost, 'light.a').line, row(lost, 'light.a').retry], ['Unreachable', false]);
 });

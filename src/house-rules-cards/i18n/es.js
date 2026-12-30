@@ -83,6 +83,7 @@ export default {
   "sim_check_other": "{n} por revisar",
   "sim_on": "Encendida",
   "sim_until": "hasta las {time}",
+  "sim_stays": "seguirá encendida",
   "sim_unavailable": "Inaccesible",
   "sim_no_answer": "Sin respuesta",
   "sim_tries_one": "1 intento",

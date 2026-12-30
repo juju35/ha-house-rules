@@ -83,6 +83,7 @@ export default {
   "sim_check_other": "{n} de verificat",
   "sim_on": "Aprinsă",
   "sim_until": "până la {time}",
+  "sim_stays": "rămâne aprinsă",
   "sim_unavailable": "Inaccesibilă",
   "sim_no_answer": "Fără răspuns",
   "sim_tries_one": "1 încercare",

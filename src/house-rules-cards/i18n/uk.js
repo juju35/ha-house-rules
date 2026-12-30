@@ -83,6 +83,7 @@ export default {
   "sim_check_other": "{n} на перевірку",
   "sim_on": "Увімкнено",
   "sim_until": "до {time}",
+  "sim_stays": "залишиться увімкненим",
   "sim_unavailable": "Недоступно",
   "sim_no_answer": "Немає відповіді",
   "sim_tries_one": "1 спроба",

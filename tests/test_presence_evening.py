@@ -6,19 +6,20 @@ from datetime import datetime
 from unittest.mock import MagicMock, patch
 
 import pytest
-from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import Unauthorized
+from homeassistant.core import Context, HomeAssistant
+from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_mock_service
 
 from custom_components.house_rules.const import STORAGE_KEY, STORAGE_VERSION
+from custom_components.house_rules.rules.base import Rule
 from custom_components.house_rules.rules.evening import Evenings
 from custom_components.house_rules.rules.house import PresenceSim
 from custom_components.house_rules.websocket import ws_simulation_retry
 
-from .test_new_rules import _freeze, calls, start, tick  # noqa: F401 - the fixtures
+from .test_new_rules import _freeze, calls, entities, start, tick  # noqa: F401 - the fixtures
 
 LIVING, OFFICE = "light.living", "light.office"
 H = 3600
@@ -148,6 +149,85 @@ async def test_turned_off_by_hand_is_left_alone(hass: HomeAssistant, evening, ca
     hass.states.async_set(LIVING, "on")
     await tick(hass, 60, 60)
     assert len(rule.status()["simulation"]["today"][0]["spans"]) == 2
+    # Theirs since: still on once the period is over.
+    await tick(hass, 3 * H, 60)
+    assert hass.states.get(LIVING).state == "on" and LIVING not in entities(calls["light.turn_off"])
+
+
+async def test_a_light_already_on_stays_on_even_after_a_restart(hass: HomeAssistant, evening, calls):  # noqa: F811
+    hass.states.async_set(LIVING, "on")
+    manager, rule = await evening()
+    await tick(hass, 120, 60)
+    assert asked(calls, LIVING) == 0 and rule.lit == [OFFICE]
+    assert rule.status()["simulation"]["today"][0]["spans"][0][1] is None  # it plays its part
+    # What a restart does: the same state, a new rule.
+    manager.arbiter.claims.clear()
+    manager.arbiter.was_on.clear()
+    again = PresenceSim(manager, rule.cfg, rule.raw)
+    await Rule.async_stop(rule)
+    manager.rules["sim"] = again
+    await again.async_start()
+    await tick(hass, 3 * H, 60)
+    assert entities(calls["light.turn_off"]) == [OFFICE]
+    await Rule.async_stop(again)
+
+
+@pytest.mark.parametrize("backoff", ["", '\n    manual_backoff: "00:15:00"'])
+@pytest.mark.parametrize("context", [None, Context(user_id="someone"), Context(parent_id="an_automation")])
+async def test_turned_on_again_between_two_checks_is_theirs(hass: HomeAssistant, evening, calls, backoff, context):  # noqa: F811
+    manager, rule = await evening(YAML.replace("jitter: 0", "jitter: 0" + backoff))
+    await tick(hass, 60, 60)
+    assert LIVING in rule.lit
+    await tick(hass, 30)
+    hass.states.async_set(LIVING, "off", context=context)
+    hass.states.async_set(LIVING, "on", context=context)
+    await tick(hass, 60, 60)
+    await tick(hass, 3 * H, 60)
+    assert hass.states.get(LIVING).state == "on" and LIVING not in entities(calls["light.turn_off"])
+    assert hass.states.get(OFFICE).state == "off"  # the simulation's own
+    assert not manager.arbiter.wanted(LIVING)
+
+
+async def test_turned_on_by_someone_after_a_refusal(hass: HomeAssistant, evening, calls):  # noqa: F811
+    _manager, rule = await evening()
+
+    async def broken(call):
+        raise HomeAssistantError("no")
+
+    hass.services.async_register("light", "turn_on", broken)
+    await tick(hass, 60, 60)
+    assert "refused" not in rule.status()["simulation"]["today"][0]
+    await tick(hass, 30)
+    hass.states.async_set(LIVING, "on")
+    await tick(hass, 3 * H + 60, 60)
+    assert hass.states.get(LIVING).state == "on" and not calls["light.turn_off"]
+
+
+async def test_a_late_report_is_still_the_rules(hass: HomeAssistant, evening, calls):  # noqa: F811
+    """A light read every now and then says it is on long after it was asked: the rule did it, and turns it off."""
+    evening.dead.add(LIVING)
+    _manager, rule = await evening()
+    await tick(hass, 120, 60)
+    assert asked(calls, LIVING)
+    await tick(hass, 40)
+    hass.states.async_set(LIVING, "on")
+    evening.dead.clear()
+    await tick(hass, 60, 60)
+    assert LIVING in rule.lit
+    await tick(hass, 3 * H, 60)
+    assert hass.states.get(LIVING).state == "off"
+
+
+async def test_theirs_then_turned_off_is_noted(hass: HomeAssistant, evening, calls):  # noqa: F811
+    _manager, rule = await evening()
+    await tick(hass, 90, 30)
+    hass.states.async_set(LIVING, "off")
+    hass.states.async_set(LIVING, "on")
+    await tick(hass, 60, 60)
+    hass.states.async_set(LIVING, "off")
+    await tick(hass, 60, 60)
+    assert rule.status()["simulation"]["today"][0]["spans"][-1][1] is not None
+    assert asked(calls, LIVING) == 1
 
 
 async def test_stopped_and_resumed_within_a_period(hass: HomeAssistant, evening, calls):  # noqa: F811

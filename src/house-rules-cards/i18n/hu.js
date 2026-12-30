@@ -83,6 +83,7 @@ export default {
   "sim_check_other": "{n} ellenőrizendő",
   "sim_on": "Bekapcsolva",
   "sim_until": "eddig: {time}",
+  "sim_stays": "bekapcsolva marad",
   "sim_unavailable": "Nem elérhető",
   "sim_no_answer": "Nincs válasz",
   "sim_tries_one": "1 próbálkozás",

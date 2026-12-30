@@ -83,6 +83,7 @@ export default {
   "sim_check_other": "{n} at tjekke",
   "sim_on": "Tændt",
   "sim_until": "til {time}",
+  "sim_stays": "forbliver tændt",
   "sim_unavailable": "Kan ikke nås",
   "sim_no_answer": "Intet svar",
   "sim_tries_one": "1 forsøg",
