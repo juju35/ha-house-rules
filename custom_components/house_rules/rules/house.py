@@ -280,6 +280,10 @@ class PresenceSim(SimPlan, Rule):
                 self.evenings.close(day, seconds)
             return
         for light in self.cfg["lights"]:
+            if not self.running():
+                # Someone came home (or the rule was paused) while a light was answering: no other one is lit, and
+                # the next check turns off those that are.
+                break
             period = next(((a, b) for a, b in self.expected(light) if a <= seconds < b), None)
             if period is not None:
                 record = self.evenings.record(day, light, period)
