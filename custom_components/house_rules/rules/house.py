@@ -194,6 +194,7 @@ class PresenceSim(SimPlan, Rule):
         super().__init__(*args)
         self.clear_plan()
         self._lock = asyncio.Lock()  # The minute's check and a retry asked from the panel never act at once.
+        self._stopped = False
 
     @property
     def lit(self) -> list[str]:
@@ -222,6 +223,9 @@ class PresenceSim(SimPlan, Rule):
         self.every(60, self._tick)
 
     async def async_stop(self) -> None:
+        # Not waiting for a check under way, which a slow light may hold: it sees that the rule is gone, and lights
+        # nothing more.
+        self._stopped = True
         await self._release_all()
         await super().async_stop()
 
@@ -271,6 +275,8 @@ class PresenceSim(SimPlan, Rule):
         if self.plan_day != day and self.enabled:
             # Today's plan, once a day, running or not: the Activity tab shows it.
             await self._make_plan(now)
+        if self._stopped:
+            return
         self.evenings.turn(day)
         if not self.running():
             if self.lit:
@@ -280,6 +286,8 @@ class PresenceSim(SimPlan, Rule):
                 self.evenings.close(day, seconds)
             return
         for light in self.cfg["lights"]:
+            if self._stopped:
+                return
             if not self.running():
                 # Someone came home (or the rule was paused) while a light was answering: no other one is lit, and
                 # the next check turns off those that are.
@@ -331,8 +339,15 @@ class PresenceSim(SimPlan, Rule):
             self.lit.append(light)
             # At once: after a crash, the light is still the rule's to turn off.
             self.manager.save()
+        asked = await self.manager.arbiter.claim(self.id, light)
+        if self._stopped or (light not in self.lit and not record["hand"]):
+            # The rule went (or was cancelled) while the light was answering: it was still off when given back, and
+            # nothing else would turn it off.
+            if asked and not self.dry_run and not record["hand"] and not self.manager.arbiter.wanted(light):
+                await self.manager.call("light", "turn_off", {"entity_id": light})
+            return
         # Refused (the service failed): the light is not the rule's if it comes on later.
-        record["refused"] = not await self.manager.arbiter.claim(self.id, light) and self.value(light) != "on"
+        record["refused"] = not asked and self.value(light) != "on"
         self._seen_on(record, seconds)
 
     def _seen_on(self, record: dict[str, Any], seconds: int) -> bool:
