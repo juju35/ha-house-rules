@@ -350,3 +350,76 @@ async def test_someone_back_while_the_lights_come_on(hass: HomeAssistant, evenin
     assert entities(calls["light.turn_on"]) == [LIVING]
     assert entities(calls["light.turn_off"]) == [LIVING]
     assert rule.lit == [] and logged(manager, "sim_on") == [LIVING] and len(logged(manager, "stopped")) == 1
+
+
+@pytest.mark.parametrize("how", ["delete", "disable", "edit", "cancel"])
+async def test_given_up_while_a_light_is_answering(hass: HomeAssistant, evening, calls, how):  # noqa: F811
+    """The rule goes (or is cancelled) while its first light is being turned on: that light goes off again, and a rule
+    that is gone lights no other one."""
+    manager, rule = await evening()
+    done = []
+
+    async def meanwhile(call):
+        calls["light.turn_on"].append(call)
+        if not done:
+            done.append(how)
+            if how == "delete":
+                await manager.async_delete_rule("sim")
+            elif how == "disable":
+                await manager.async_set_rule_enabled("sim", False)
+            elif how == "edit":
+                await manager.async_save_rule({**rule.raw, "name": "Evenings"}, "sim")
+            else:
+                await rule.async_cancel()
+        hass.states.async_set(call.data["entity_id"], "on")
+
+    hass.services.async_register("light", "turn_on", meanwhile)
+    await tick(hass, 60, 60)
+    await hass.async_block_till_done(wait_background_tasks=True)  # the file is written meanwhile
+    assert done and hass.states.get(LIVING).state == "off"
+    assert entities(calls["light.turn_off"]) == [LIVING]
+    assert not manager.arbiter.wanted(LIVING)
+    if how != "cancel":
+        assert entities(calls["light.turn_on"]) == [LIVING]
+    await tick(hass, 120, 60)
+    if how in ("delete", "disable"):
+        assert entities(calls["light.turn_on"]) == [LIVING]
+    if how == "delete":
+        assert "sim" not in manager.rules
+    if how == "edit":
+        # The new version plays the evening, and its lights are its own to turn off.
+        assert sorted(manager.rules["sim"].lit) == [LIVING, OFFICE]
+    await tick(hass, 4 * H, 60)
+    assert [hass.states.get(light).state for light in (LIVING, OFFICE)] == ["off", "off"]
+
+
+async def test_given_up_but_wanted_by_another_rule(hass: HomeAssistant, evening, calls):  # noqa: F811
+    """The rule goes while a light is answering, and another rule wants that light meanwhile: it stays on."""
+    manager, rule = await evening()
+
+    # Reported late: off when the rule stops.
+    async def late(call):
+        calls["light.turn_on"].append(call)
+        await rule.async_stop()
+        manager.arbiter.claims.setdefault(call.data["entity_id"], set()).add("other")
+        hass.states.async_set(call.data["entity_id"], "on")
+
+    hass.services.async_register("light", "turn_on", late)
+    await tick(hass, 120, 60)
+    assert entities(calls["light.turn_on"]) == [LIVING]
+    assert hass.states.get(LIVING).state == "on" and not calls["light.turn_off"]
+
+
+async def test_stopped_while_the_plan_is_made(hass: HomeAssistant, evening, calls):  # noqa: F811
+    """The rule goes while it reads the history: it lights nothing."""
+    _manager, rule = await evening()
+    make = PresenceSim._make_plan
+
+    async def slow(self, when):
+        await make(self, when)
+        await rule.async_stop()
+
+    rule.plan_day = None
+    with patch.object(PresenceSim, "_make_plan", slow):
+        await tick(hass, 120, 60)
+    assert not calls["light.turn_on"]
