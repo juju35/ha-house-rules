@@ -12,6 +12,9 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-house-rules/main/custom_components/house_rules/brand/icon.png" alt="House Rules" width="120"></p>
 
+<p align="center">💛 <b>Free and open source.</b> Support my work with a coffee or a <a href="https://github.com/juju35/ha-house-rules">star on GitHub ⭐</a><br>
+<a href="https://buymeacoffee.com/julienstep9"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="36"></a></p>
+
 <p align="center"><a href="https://juju35.github.io/homeassistant-projects/projects/ha-house-rules/manual/"><img src="https://img.shields.io/badge/User%20manual-Start%20here-4f46e5?style=for-the-badge&logo=bookstack&logoColor=white" alt="User manual — start here" height="36"></a></p>
 
 > [!TIP]
