@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.9.2 - 2026-12-31
 
 ### Fixes
 - **Presence simulation**: deleted, turned off, edited or cancelled while one of its lights is being turned on, it no longer leaves that light on, nor lights the next ones
