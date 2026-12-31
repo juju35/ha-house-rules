@@ -329,3 +329,24 @@ async def test_retry_over_websocket(hass: HomeAssistant, evening, calls, hass_ad
     refused.send_result.assert_not_called()
     assert asked(calls, OFFICE) == before + 1
     assert rule.attributes()["failing"] == [OFFICE]
+
+
+async def test_someone_back_while_the_lights_come_on(hass: HomeAssistant, evening, calls):  # noqa: F811
+    """Someone comes home while the first light is being turned on: the next one is not."""
+    hass.states.async_set("person.a", "not_home")
+    hass.states.async_set("person.b", "not_home")
+    manager, rule = await evening(YAML.replace("jitter: 0", "jitter: 0\n    when: away"))
+
+    async def back_meanwhile(call):
+        calls["light.turn_on"].append(call)
+        hass.states.async_set("person.a", "home")
+        hass.states.async_set(call.data["entity_id"], "on")
+
+    hass.services.async_register("light", "turn_on", back_meanwhile)
+    await tick(hass, 60, 60)
+    assert entities(calls["light.turn_on"]) == [LIVING]
+    assert [r["light"] for r in rule.status()["simulation"]["today"]] == [LIVING]
+    await tick(hass, 60, 60)
+    assert entities(calls["light.turn_on"]) == [LIVING]
+    assert entities(calls["light.turn_off"]) == [LIVING]
+    assert rule.lit == [] and logged(manager, "sim_on") == [LIVING] and len(logged(manager, "stopped")) == 1

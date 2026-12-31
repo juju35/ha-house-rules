@@ -373,7 +373,7 @@ escalation:
 
 > Type in the panel: **`presence_sim`**
 
-While **Vacation mode** is on, between 18:00 and 23:30, the lights do what they did a week before, give or take 15 minutes. **Test** writes today's plan in the Journal, and the **Presence simulation** card shows from afar what really happened. It only turns off the lights it turned on: one already on, or that you turn on again yourself, stays on.
+While **Vacation mode** is on, between 18:00 and 23:30, the lights do what they did a week before, give or take 15 minutes. **Test** writes today's plan in the Journal, and the **Presence simulation** card shows from afar what really happened. It only turns off the lights it turned on: one already on, or that you turn on again yourself, stays on. As soon as the simulation has to stop (you are back), it lights nothing more, and turns its lights off within a minute.
 
 ```yaml
 id: away_lights

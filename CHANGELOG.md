@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.9.1 - 2026-12-31
+
+### Fixes
+- **Presence simulation**: someone coming home while its lights are being turned on one after the other no longer has the next ones lit (#105)
+
 ## 2.9.0 - 2026-12-30
 
 ### Features
