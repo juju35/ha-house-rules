@@ -993,10 +993,10 @@ export class HouseRulesPanel extends HTMLElement {
         : `<div class="sub">${this.t('nothing_found')}</div>`;
     }
     const people = d.conditions?.people_home;
-    return `<div class="grid2">
+    return `<div class="split"><div class="setgrid">
       <section class="card pad"><div class="row">${this.icon('mdi:file-code-outline', 'indigo')}<div class="ttl">${this.t('source')}</div></div>${sourceBlock}
       </section>
-      <section class="card pad"><div class="row">${this.icon('mdi:filter-outline', 'indigo')}<div class="ttl">${this.t('conditions')}</div></div>
+      <section class="card pad sconds"><div class="row">${this.icon('mdi:filter-outline', 'indigo')}<div class="ttl">${this.t('conditions')}</div></div>
         ${row(this.t('quiet_hours'), this.t('quiet_help'), `<div class="row"><input type="time" class="cell" id="qh-start" value="${hrpEsc((qh.start || '').slice(0, 5))}" aria-label="start"><span>→</span><input type="time" class="cell" id="qh-end" value="${hrpEsc((qh.end || '').slice(0, 5))}" aria-label="end"></div>`)}
         ${row(this.t('vacation'), people ? this.t('people_home', { n: people }) : this.t('nobody_home'), `<label class="sw"><input type="checkbox" data-action="vacation" ${d.conditions?.vacation ? 'checked' : ''} aria-label="${this.t('vacation')}"><span></span></label>`)}
         ${row(this.t('alarm'), '', `<input class="cell" id="set-alarm" value="${hrpEsc(s.alarm || '')}" placeholder="alarm_control_panel.…" aria-label="${this.t('alarm')}">`)}
@@ -1010,7 +1010,7 @@ export class HouseRulesPanel extends HTMLElement {
       </section>
       <section class="card pad"><div class="row">${this.icon('mdi:microphone', 'indigo')}<div class="ttl">Assist</div></div><p class="sub small">${this.t('assist_help')}</p><div class="row wrap"><button class="btn" data-action="assist">${this.t('assist_install')}</button>${this._ui.assist ? `<span class="sub small">${hrpEsc(this.t('assist_done', { files: this._ui.assist }))}</span>` : ''}</div></section>
       <section class="card pad"><div class="row">${this.icon('mdi:import', 'indigo')}<div class="ttl">${this.t('import')}</div></div><p class="sub small">${this.t('import_help')}</p>${importBody}</section>
-    </div>${dirty ? this.saveBar('reset-settings', 'save-settings', undefined, this._ui.moved.has('settings')) : ''}`;
+    </div></div>${dirty ? this.saveBar('reset-settings', 'save-settings', undefined, this._ui.moved.has('settings')) : ''}`;
   }
 
   dialog() {

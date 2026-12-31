@@ -39,6 +39,12 @@ export const HRP_CSS = `
     .sgrid.journal > .jside { order: 1; }
     .sgrid.power { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
   }
+  /* Settings: the conditions, the tallest block, alone on the right; the last row takes what they have more, so the others follow each other */
+  .setgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+  @container (min-width: 1060px) {
+    .setgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; }
+    .setgrid > .sconds { grid-column: 2; grid-row: 1 / span 3; }
+  }
   /* Activity: the rules watched, the timers */
   .wrow { display: flex; align-items: center; gap: 12px; padding: 9px 4px; border-bottom: 1px solid var(--divider-color); }
   .wrow:last-child, .crow:last-child { border-bottom: 0; }
