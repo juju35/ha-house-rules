@@ -423,3 +423,29 @@ async def test_stopped_while_the_plan_is_made(hass: HomeAssistant, evening, call
     with patch.object(PresenceSim, "_make_plan", slow):
         await tick(hass, 120, 60)
     assert not calls["light.turn_on"]
+
+
+@pytest.mark.parametrize("gap", ["unavailable", "unknown"])
+@pytest.mark.parametrize("backoff", ["", '\n    manual_backoff: "00:15:00"'])
+async def test_turned_on_again_through_a_dropout_is_theirs(hass: HomeAssistant, evening, calls, backoff, gap):  # noqa: F811
+    _manager, rule = await evening(YAML.replace("jitter: 0", "jitter: 0" + backoff))
+    await tick(hass, 60, 60)
+    assert LIVING in rule.lit
+    await tick(hass, 28)
+    hass.states.async_set(LIVING, "off", context=Context(user_id="someone"))
+    hass.states.async_set(LIVING, gap)
+    hass.states.async_set(LIVING, "on", context=Context(user_id="someone"))
+    await tick(hass, 3 * H + 60, 60)
+    assert hass.states.get(LIVING).state == "on" and LIVING not in entities(calls["light.turn_off"])
+
+
+@pytest.mark.parametrize("gap", ["unavailable", "unknown"])
+async def test_a_dropout_while_on_is_still_the_rules(hass: HomeAssistant, evening, calls, gap):  # noqa: F811
+    _manager, rule = await evening()
+    await tick(hass, 90, 30)
+    hass.states.async_set(LIVING, gap)
+    hass.states.async_set(LIVING, "on")
+    await tick(hass, 60, 60)
+    assert LIVING in rule.lit
+    await tick(hass, 3 * H, 60)
+    assert hass.states.get(LIVING).state == "off"

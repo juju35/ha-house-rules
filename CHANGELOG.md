@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.9.3 - 2026-12-31
+
+### Fixes
+- **Presence simulation**: a light turned off then on again by hand now stays on even when it was unavailable or unknown in between (#99)
+
 ## 2.9.2 - 2026-12-31
 
 ### Fixes

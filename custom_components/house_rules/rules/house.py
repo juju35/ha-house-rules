@@ -195,6 +195,7 @@ class PresenceSim(SimPlan, Rule):
         self.clear_plan()
         self._lock = asyncio.Lock()  # The minute's check and a retry asked from the panel never act at once.
         self._stopped = False
+        self._before: dict[str, str] = {}  # What an unavailable light was before.
 
     @property
     def lit(self) -> list[str]:
@@ -233,9 +234,17 @@ class PresenceSim(SimPlan, Rule):
     def _on_light(self, event: Event) -> None:
         """A light the simulation turned on, turned on again by someone else: theirs from now on, and left on."""
         old, new = changed(event)
-        if old is None or new is None or old.state != "off" or new.state != "on" or new.entity_id not in self.lit:
+        if old is None or new is None:
             return
         light, ctx = new.entity_id, new.context
+        if new.state in UNAVAILABLE:
+            if old.state not in UNAVAILABLE:
+                self._before[light] = old.state
+            return
+        # Turned off, lost for a moment, then on: turned on again all the same.
+        was = self._before.pop(light, None) if old.state in UNAVAILABLE else old.state
+        if was != "off" or new.state != "on" or light not in self.lit:
+            return
         if self.manager.ours(ctx):
             return
         record = self.evenings.open(_clock(dt_util.now())[0], light)

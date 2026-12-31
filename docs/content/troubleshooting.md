@@ -84,6 +84,10 @@ It replays the recorder's history of `days_back` days before; when Home Assistan
 
 The Activity tab and the card say why. **Unreachable**: Home Assistant has lost the device (a plug switched off, a flat battery, a bulb cut at the wall); the rule lights it as soon as it is back. **No answer**: the device was asked and stayed off; it is asked again after 1, 2, 5, then every 10 minutes until its period ends, or at once with **Retry**. A light someone turned off by hand is left alone until its next period.
 
+## The presence simulation turned off a light I had just turned on
+
+It leaves on the lights you turn on yourself, with one exception: a light turned on at its **wall switch** less than 15 seconds after the simulation asked for it. Home Assistant can't tell your press from the lamp answering late, even when the lamp first reported an error, so the simulation takes the light as its own and turns it off at the end of its period. From the app or a dashboard, it is always yours.
+
 ## Load shedding cut a load that was already off
 
 It doesn't: a load already off is skipped, and never turned on when the power comes back. One turned back on by hand while shed is no longer the rule's (the Journal says *taken back*). On a red day, **Fix it** or **Cancel** turns everything back on until the day ends: the rule doesn't cut it again. A device that doesn't answer is tried again a minute later, and the next load is cut meanwhile. Switching the rule off, or deleting it, turns its cut loads back on.
