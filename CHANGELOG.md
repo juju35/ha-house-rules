@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.9.4 - 2026-12-31
+
+### Fixes
+- **Panel, Settings tab**: on a wide screen, no more empty space under the configuration source: Assist and the import follow it, beside the global conditions
+
 ## 2.9.3 - 2026-12-31
 
 ### Fixes
