@@ -1006,6 +1006,8 @@ The presence simulation card has the house as its header; the others share an il
 
 The round button at the top right of the header opens the panel on the tab of the card: **Activity**, **Journal** for the activity card, **Load shedding** for the power margin card (administrators, like the panel).
 
+Every card takes `animations` (`true` by default): `false` stops everything that moves in that card, its animations and its transitions, as the reduced motion setting of the system does for all of them.
+
 | Card | Shows | Options |
 |---|---|---|
 | `custom:house-rules-card` | Alert banners (**Acknowledge**), then a tile per rule type | `title`, `illustration_theme` (`auto`/`day`/`night`), `types` (YAML only) |

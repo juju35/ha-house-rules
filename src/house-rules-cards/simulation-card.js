@@ -16,6 +16,7 @@ export class HouseRulesSimulationCard extends HouseRulesBase {
         { name: 'rule', selector: { text: {} } },
         { name: 'title', selector: { text: {} } },
         { name: 'illustration_theme', selector: { select: { mode: 'dropdown', options: ['auto', 'day', 'night'] } } },
+        { name: 'animations', default: true, selector: { boolean: {} } },
       ],
     };
   }

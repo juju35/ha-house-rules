@@ -10,7 +10,12 @@ export class HouseRulesTimersCard extends HouseRulesBase {
   }
 
   static getConfigForm() {
-    return { schema: [{ name: 'title', selector: { text: {} } }] };
+    return {
+      schema: [
+        { name: 'title', selector: { text: {} } },
+        { name: 'animations', default: true, selector: { boolean: {} } },
+      ],
+    };
   }
 
   connectedCallback() {

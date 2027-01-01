@@ -77,6 +77,7 @@ export class HouseRulesPowerCard extends HouseRulesBase {
       schema: [
         { name: 'title', selector: { text: {} } },
         { name: 'rule', selector: { text: {} } },
+        { name: 'animations', default: true, selector: { boolean: {} } },
       ],
     };
   }
