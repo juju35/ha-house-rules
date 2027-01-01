@@ -448,7 +448,11 @@ async def test_a_number_that_does_not_tell_its_value_goes_back_to_its_highest(ha
     assert [c.data["value"] for c in sets] == [4.2, 16]
 
 
-async def test_unavailable_at_the_end_a_group_is_given_back_once_it_answers(hass: HomeAssistant, calls):  # noqa: F811
+async def test_unavailable_at_the_end_a_group_is_given_back_once_it_answers(
+    hass: HomeAssistant, calls, freezer  # noqa: F811
+):
+    # Keep the ten-minute window clear of the 04:10 local suggestions job, which also calls save().
+    freezer.move_to(dt_util.now().replace(hour=12, minute=0, second=0, microsecond=0))
     manager = await running(hass, calls)
     await state(hass, "binary_sensor.signal", "on")
     await state(hass, "switch.pump_dimming", "unavailable")
