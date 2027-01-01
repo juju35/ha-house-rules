@@ -18,6 +18,7 @@ export class HouseRulesActivityCard extends HouseRulesBase {
       schema: [
         { name: 'title', selector: { text: {} } },
         { name: 'limit', selector: { number: { min: 1, max: 50, mode: 'box' } } },
+        { name: 'animations', default: true, selector: { boolean: {} } },
       ],
     };
   }
