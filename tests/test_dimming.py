@@ -449,7 +449,9 @@ async def test_a_number_that_does_not_tell_its_value_goes_back_to_its_highest(ha
 
 
 async def test_unavailable_at_the_end_a_group_is_given_back_once_it_answers(
-    hass: HomeAssistant, calls, freezer  # noqa: F811
+    hass: HomeAssistant,
+    calls,  # noqa: F811
+    freezer,
 ):
     # Keep the ten-minute window clear of the 04:10 local suggestions job, which also calls save().
     freezer.move_to(dt_util.now().replace(hour=12, minute=0, second=0, microsecond=0))
