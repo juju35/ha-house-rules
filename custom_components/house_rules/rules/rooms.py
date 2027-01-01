@@ -534,7 +534,8 @@ class PresenceLight(Rule):
             await self._release(lights, dt_util.now())
 
     async def _release(self, lights: list[str], _now: datetime) -> None:
-        params = {"transition": self.cfg["transition"]} if self.cfg.get("transition") is not None else {}
+        fade = self.cfg.get("transition_off", self.cfg.get("transition"))
+        params = {"transition": fade} if fade is not None else {}
         for light in lights:
             self._ends.pop(light, None)
             self._totals.pop(light, None)

@@ -610,6 +610,8 @@ TYPE_SCHEMAS: dict[str, vol.Schema] = {
             vol.Optional("on_after", default=0): DELAY,
             vol.Optional("off_delay", default="00:00:30"): DURATION,
             vol.Optional("transition"): vol.All(vol.Coerce(float), vol.Range(min=0)),
+            # The fade when the lights go off; `transition` when not set.
+            vol.Optional("transition_off"): vol.All(vol.Coerce(float), vol.Range(min=0)),
             vol.Optional("windows", default=list): [WINDOW],
             vol.Optional("brightness"): PERCENT,
             vol.Optional("brightness_entity"): cv.entity_id,

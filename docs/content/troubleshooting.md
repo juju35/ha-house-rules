@@ -56,6 +56,10 @@ The room names must be exactly the ones the robot's current-room sensor reports.
 
 The **Journal** shows which rule did it and why. A light already on before a rule claimed it is never turned off by that rule.
 
+## The lights are slow to come on with presence
+
+Two options of the rule make them wait. `transition` is a fade, in seconds: at `10`, the light takes ten seconds to reach its brightness. `on_after` is how long someone must be there before anything turns on. For a light that comes on fast and still goes off slowly, use a short `transition` and a long `transition_off`, and remove `on_after`.
+
 ## The panel says house_rules.yaml is invalid
 
 The last valid configuration keeps running and a repair points to the faulty line. Fix the file (or the YAML tab); editing in the panel resumes on its own.
