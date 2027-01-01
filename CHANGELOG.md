@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.0 - 2027-01-01
+
+### Features
+- **Lights on presence, `transition_off`**: a fade of its own when the lights turn off, so they can come on fast and go off slowly. Without it, `transition` still applies to both.
+
 ## 2.10.0 - 2027-01-01
 
 ### Features

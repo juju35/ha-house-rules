@@ -653,6 +653,38 @@ rules:
     assert calls["light.turn_on"][-1].data == {"entity_id": "light.hall", "transition": 2.0}
 
 
+@pytest.mark.parametrize(
+    ("fades", "fade_on", "fade_off"),
+    [
+        ("transition: 1, transition_off: 10", {"transition": 1.0}, {"transition": 10.0}),
+        ("transition: 2", {"transition": 2.0}, {"transition": 2.0}),
+        ("transition: 2, transition_off: 0", {"transition": 2.0}, {"transition": 0.0}),
+        ("transition_off: 10", {}, {"transition": 10.0}),
+    ],
+)
+async def test_presence_light_transition_off(hass: HomeAssistant, calls, fades, fade_on, fade_off):
+    hass.states.async_set("binary_sensor.presence", "off")
+    hass.states.async_set("light.hall", "off")
+    await setup(
+        hass,
+        f"""
+rooms:
+  Hall: {{light: light.hall, presence: binary_sensor.presence}}
+rules:
+  - {{id: hall, type: presence_light, room: Hall, off_delay: 30, {fades}}}
+""",
+    )
+    hass.states.async_set("binary_sensor.presence", "on")
+    await hass.async_block_till_done()
+    assert calls["light.turn_on"][-1].data == {"entity_id": "light.hall", **fade_on}
+    hass.states.async_set("light.hall", "on")
+    hass.states.async_set("binary_sensor.presence", "off")
+    await hass.async_block_till_done()
+    later(hass, 31)
+    await hass.async_block_till_done()
+    assert calls["light.turn_off"][-1].data == {"entity_id": "light.hall", **fade_off}
+
+
 async def test_presence_light_slots(hass: HomeAssistant, calls):
     hass.states.async_set("binary_sensor.presence", "off")
     for light in ("light.lamp", "light.ceiling"):

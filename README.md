@@ -537,7 +537,7 @@ Turns the room's lights on when someone is there and it's dark, and off after th
 | `sensors` / `lights` | the room's | Presence sensors and lights to use instead (any light can be added) |
 | `dark_below` / `hysteresis` | none / `5` | Lux threshold, plus margin once on |
 | `on_after` / `off_delay` | `0` / `00:00:30` | Presence needed before on, absence before off |
-| `transition` | none | Fade, in seconds |
+| `transition` / `transition_off` | none / same as `transition` | Fade in seconds, when the lights turn on / off |
 | `windows` | always | When lights may be turned on |
 | `brightness` / `brightness_entity` | light's own / none | Brightness in %, or read from an entity |
 | `slots` | none | `start`/`end` or `during_naps: true` (the hours following naps), optional `days`, `lights`, then `off: true` or `brightness`/`color`, optional `off_delay` |
