@@ -354,8 +354,8 @@ async def test_someone_back_while_the_lights_come_on(hass: HomeAssistant, evenin
 
 @pytest.mark.parametrize("how", ["delete", "disable", "edit", "cancel"])
 async def test_given_up_while_a_light_is_answering(hass: HomeAssistant, evening, calls, how):  # noqa: F811
-    """The rule goes (or is cancelled) while its first light is being turned on: that light goes off again, and a rule
-    that is gone lights no other one."""
+    """The rule goes (or is cancelled) while its first light is being turned on: that light goes off again, and the
+    check under way lights no other one."""
     manager, rule = await evening()
     done = []
 
@@ -379,8 +379,7 @@ async def test_given_up_while_a_light_is_answering(hass: HomeAssistant, evening,
     assert done and hass.states.get(LIVING).state == "off"
     assert entities(calls["light.turn_off"]) == [LIVING]
     assert not manager.arbiter.wanted(LIVING)
-    if how != "cancel":
-        assert entities(calls["light.turn_on"]) == [LIVING]
+    assert entities(calls["light.turn_on"]) == [LIVING]
     await tick(hass, 120, 60)
     if how in ("delete", "disable"):
         assert entities(calls["light.turn_on"]) == [LIVING]

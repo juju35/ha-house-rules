@@ -195,6 +195,7 @@ class PresenceSim(SimPlan, Rule):
         self.clear_plan()
         self._lock = asyncio.Lock()  # The minute's check and a retry asked from the panel never act at once.
         self._stopped = False
+        self._cancels = 0  # How many times it was cancelled: a check under way then lights nothing more.
         self._before: dict[str, str] = {}  # What an unavailable light was before.
 
     @property
@@ -279,6 +280,7 @@ class PresenceSim(SimPlan, Rule):
                 await self._advance(retry=light)
 
     async def _advance(self, retry: str | None = None) -> None:
+        cancels = self._cancels
         now = dt_util.now()
         day, seconds = _clock(now)
         if self.plan_day != day and self.enabled:
@@ -297,9 +299,9 @@ class PresenceSim(SimPlan, Rule):
         for light in self.cfg["lights"]:
             if self._stopped:
                 return
-            if not self.running():
-                # Someone came home (or the rule was paused) while a light was answering: no other one is lit, and
-                # the next check turns off those that are.
+            if self._cancels != cancels or not self.running():
+                # Cancelled, paused, or someone came home while a light was answering: no other one is lit, and the
+                # next check turns off those that are.
                 break
             period = next(((a, b) for a, b in self.expected(light) if a <= seconds < b), None)
             if period is not None:
@@ -398,6 +400,7 @@ class PresenceSim(SimPlan, Rule):
         self.log("test", f"{self.source}: " + " · ".join(parts), "ok")
 
     async def async_cancel(self) -> None:
+        self._cancels += 1
         await self._release_all()
         self.manager.update()
 

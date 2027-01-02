@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.1 - 2027-01-02
+
+### Fixes
+- **Presence simulation**: cancelled while one of its lights is being turned on, it no longer lights the next ones in the same check (#105)
+
 ## 2.11.0 - 2027-01-01
 
 ### Features
