@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
 from datetime import datetime
 from functools import partial
 from typing import Any
@@ -15,6 +16,8 @@ from homeassistant.util import dt as dt_util
 
 from ..const import LEAK_GUARD, SENSOR_CHIME, SENSOR_FLASH, ST_ALERT, ST_ARMED, ST_IDLE, ST_WAITING, TICK
 from .base import UNAVAILABLE, Rule, changed
+
+_LOGGER = logging.getLogger(__name__)
 
 RATES = {"1hz": 0.5, "2hz": 0.25, "pulse": 1.0}
 COLOR_MODES = {"hs", "xy", "rgb", "rgbw", "rgbww"}
@@ -241,7 +244,7 @@ WAKE_TIMEOUT = 10.0
 
 
 def _ready(st: State | None) -> bool:
-    """An unavailable / off player (e.g. an Apple TV that dropped off) rejects volume_set and play_media."""
+    """Whether the player is on and answering: volume_set needs it, and wake() waits for it."""
     return st is not None and st.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN, STATE_OFF)
 
 
@@ -275,6 +278,11 @@ async def wake(rule: Rule, player: str) -> State | None:
     return rule.state(player)
 
 
+def _reachable(st: State | None) -> bool:
+    """A player that stays off can still play: a HomePod reads off while connected, and turn_on doesn't change it."""
+    return st is not None and st.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+
+
 async def play(
     rule: Rule, player: str, media: str | None, script: str | None, volume: float | None = None, duration: float = 20.0
 ) -> bool:
@@ -285,9 +293,13 @@ async def play(
     before = st.attributes.get("volume_level") if ready else None
     if volume is not None and ready:
         await manager.call("media_player", "volume_set", {"entity_id": player, "volume_level": volume})
-    if script:
+    if script and rule.state(script) is None:
+        # script.turn_on accepts a missing script without an error: the journal would say the sound was played.
+        _LOGGER.warning("%s: %s does not exist, no sound played", rule.id, script)
+        ok = False
+    elif script:
         ok = await manager.call("script", "turn_on", {"entity_id": script}, blocking=False)
-    elif media and ready:
+    elif media and _reachable(st):
         ok = await manager.call(
             "media_player",
             "play_media",
