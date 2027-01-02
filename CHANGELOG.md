@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.11.2 - 2027-01-02
+
+### Fixes
+- **Sounds** (`sensor_chime`, `doorbell`, `leak_guard`, escalation steps…): `media` is now played on a player that stays `off` once turned on, such as a HomePod, which reads `off` while it is connected. Its volume is then left as it is. A player that stays unavailable is still skipped
+- **Sounds with a `script`**: a script that no longer exists is now marked *failed* in the journal, with a warning in the logs, instead of *ok* with no sound
+
 ## 2.11.1 - 2027-01-02
 
 ### Fixes

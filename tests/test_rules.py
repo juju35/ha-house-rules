@@ -1254,6 +1254,41 @@ async def test_chime_wakes_player_first(hass: HomeAssistant, calls):
     assert play
 
 
+async def test_chime_plays_on_player_that_stays_off(hass: HomeAssistant, calls):
+    """A HomePod reads off while connected: turn_on changes nothing, play_media works."""
+    play = async_mock_service(hass, "media_player", "play_media")
+    volume = async_mock_service(hass, "media_player", "volume_set")
+    turn_on = async_mock_service(hass, "media_player", "turn_on")
+    hass.states.async_set("binary_sensor.door", "off")
+    hass.states.async_set("media_player.apple_tv", "off")
+    manager = await setup(hass, CHIME_APPLE_TV)
+    hass.states.async_set("binary_sensor.door", "on")
+    for _ in range(200):  # until play() has armed its wake timer and called turn_on
+        if turn_on:
+            break
+        await asyncio.sleep(0)
+    assert turn_on
+    later(hass, 10)
+    await hass.async_block_till_done()
+    assert play[-1].data["media_content_id"] == "media-source://chime.mp3"
+    assert not volume, "no volume known to restore on a player that is off"
+    assert manager.journal[-1]["result"] == "ok"
+
+
+@pytest.mark.parametrize("exists", [True, False])
+async def test_chime_script_missing_is_failed(hass: HomeAssistant, calls, exists):
+    run = async_mock_service(hass, "script", "turn_on")
+    hass.states.async_set("binary_sensor.door", "off")
+    hass.states.async_set("media_player.apple_tv", "idle", {"volume_level": 0.2})
+    if exists:
+        hass.states.async_set("script.chime", "off")
+    manager = await setup(hass, CHIME_APPLE_TV.replace("media: media-source://chime.mp3", "script: script.chime"))
+    hass.states.async_set("binary_sensor.door", "on")
+    await hass.async_block_till_done()
+    assert len(run) == exists
+    assert manager.journal[-1]["result"] == ("ok" if exists else "failed")
+
+
 async def test_chime_skips_player_that_stays_unavailable(hass: HomeAssistant, calls):
     play = async_mock_service(hass, "media_player", "play_media")
     volume = async_mock_service(hass, "media_player", "volume_set")

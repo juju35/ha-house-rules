@@ -64,6 +64,10 @@ Two options of the rule make them wait. `transition` is a fade, in seconds: at `
 
 The last valid configuration keeps running and a repair points to the faulty line. Fix the file (or the YAML tab); editing in the panel resumes on its own.
 
+## The chime makes no sound
+
+Look at the **Journal**: *failed* means the speaker stayed unavailable, or the rule's `script` no longer exists (renamed or deleted). Use `media` to play a sound file without a script. A speaker that Home Assistant shows as off, such as a HomePod, is given 10 seconds to turn on, then the sound is played anyway, at its current volume.
+
 ## My button does nothing
 
 The press names must be exactly the ones the device sends: look at the button's `event` entity (attribute `event_type` after a press, the list in `event_types`) — or pick the button in the wizard, which lists them. For a ZHA remote, listen to `zha_event` and watch its `command` in **Developer tools → Events**. The **Journal** shows each press, and *skipped* when a condition paused the rule. With a Zigbee2MQTT `action` sensor, the same press twice in a row is seen only if the sensor goes back to empty in between (Z2M's default); otherwise prefer the button's `event` entity. A `nap` press only works on a room whose nap is an `input_boolean` or a `switch`.
