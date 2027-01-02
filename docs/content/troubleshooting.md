@@ -66,7 +66,7 @@ The last valid configuration keeps running and a repair points to the faulty lin
 
 ## The chime makes no sound
 
-Look at the **Journal**: *failed* means the speaker stayed unavailable, or the rule's `script` no longer exists (renamed or deleted). Use `media` to play a sound file without a script. A speaker that Home Assistant shows as off, such as a HomePod, is given 10 seconds to turn on, then the sound is played anyway, at its current volume.
+Look at the **Journal**: *failed* means the speaker stayed unavailable, or the rule's `script` no longer exists (renamed or deleted). Use `media` to play a sound file without a script. A speaker that Home Assistant shows as off, such as a HomePod, is given 10 seconds to turn on, then the sound is played anyway, at its current volume. That wait happens once: the next sounds are played at once, until Home Assistant restarts.
 
 ## My button does nothing
 

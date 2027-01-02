@@ -249,10 +249,16 @@ def _ready(st: State | None) -> bool:
 
 
 async def wake(rule: Rule, player: str) -> State | None:
-    """Turn a player that is off or unavailable on, and wait for it to come back. Returns its state."""
+    """Turn a player that is off or unavailable on, and wait for it to come back. Returns its state.
+
+    One still off after the whole wait is remembered until the next restart: it is no longer waited for."""
     st = rule.state(player)
     if st is None or _ready(st):
         return st
+    known = rule.manager.stays_off
+    if st.state == STATE_OFF and player in known:
+        await rule.manager.call("media_player", "turn_on", {"entity_id": player}, blocking=False)
+        return rule.state(player)
     done = asyncio.Event()
 
     @callback
@@ -275,7 +281,11 @@ async def wake(rule: Rule, player: str) -> State | None:
     finally:
         for unsub in unsubs:
             unsub()
-    return rule.state(player)
+    after = rule.state(player)
+    # Off from start to end: one that was unavailable may only be slow. In dry run, turn_on was not sent.
+    if not rule.dry_run and st.state == STATE_OFF and after is not None and after.state == STATE_OFF:
+        known.add(player)
+    return after
 
 
 def _reachable(st: State | None) -> bool:

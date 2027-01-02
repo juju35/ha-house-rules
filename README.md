@@ -401,7 +401,7 @@ While the trigger holds, the lights flash; when it ends (or is acknowledged), th
 
 #### `sensor_chime` — a sound on a sensor
 
-Plays a sound when the sensor turns on (from `off`, so a sensor coming back online doesn't ring), within `windows`. A slow or unresponsive speaker never blocks the rule. A player that is off is turned on first and given 10 seconds; if it still reads `off` (a HomePod does, even connected), the sound is played anyway, at its current volume.
+Plays a sound when the sensor turns on (from `off`, so a sensor coming back online doesn't ring), within `windows`. A slow or unresponsive speaker never blocks the rule. A player that is off is turned on first and given 10 seconds; if it still reads `off` (a HomePod does, even connected), the sound is played anyway, at its current volume, and the next ones without waiting (until Home Assistant restarts).
 
 ```yaml
 - id: front_door_chime

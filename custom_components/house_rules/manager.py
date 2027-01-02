@@ -162,6 +162,8 @@ class HouseRules:
         self.journal: deque[dict[str, Any]] = deque(maxlen=JOURNAL_SIZE)
         self.state: dict[str, Any] = {}
         self.vacation = False
+        # The players turn_on leaves off (a HomePod): their sounds no longer wait for them (see alerts.wake).
+        self.stays_off: set[str] = set()
         # The master switch: off, no rule acts (they keep watching, and their timers keep running).
         self.master = True
         # Home Assistant is starting: the timers kept from before the restart are restored (see AutoOff).

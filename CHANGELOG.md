@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.3 - 2027-01-02
+
+### Performance
+- **Sounds**: a player that stays `off` once turned on, such as a HomePod, is waited for only once. House Rules remembers it until Home Assistant restarts, and its next sounds are played at once instead of 10 seconds later
+
 ## 2.11.2 - 2027-01-02
 
 ### Fixes

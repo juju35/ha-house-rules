@@ -1273,6 +1273,25 @@ async def test_chime_plays_on_player_that_stays_off(hass: HomeAssistant, calls):
     assert play[-1].data["media_content_id"] == "media-source://chime.mp3"
     assert not volume, "no volume known to restore on a player that is off"
     assert manager.journal[-1]["result"] == "ok"
+    hass.states.async_set("binary_sensor.door", "off")
+    hass.states.async_set("binary_sensor.door", "on")
+    await hass.async_block_till_done()
+    assert len(play) == 2, "known to stay off: played at once"
+    assert len(turn_on) == 2
+
+
+async def test_chime_dry_run_learns_nothing_about_the_player(hass: HomeAssistant, calls):
+    """turn_on is not sent in dry run: a player still off then says nothing about it."""
+    hass.states.async_set("binary_sensor.door", "off")
+    hass.states.async_set("media_player.apple_tv", "off")
+    manager = await setup(hass, CHIME_APPLE_TV + "    dry_run: true\n")
+    hass.states.async_set("binary_sensor.door", "on")
+    for _ in range(50):
+        await asyncio.sleep(0)
+    later(hass, 10)
+    await hass.async_block_till_done()
+    assert manager.journal[-1]["action"] == "chime"
+    assert not manager.stays_off
 
 
 @pytest.mark.parametrize("exists", [True, False])
